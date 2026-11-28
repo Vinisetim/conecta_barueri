@@ -77,14 +77,14 @@ def criar_apresentacao():
             except (ValueError, TypeError):
                 pass
         tpl_arg = (request.args.get('template') or '').strip()
-        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador'):
+        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
             form.template_inicial.data = tpl_arg
 
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
-        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador'):
+        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
             tpl_escolhido = 'capa'
 
         # Criação da entidade Apresentacao apontando para a pasta (projeto_id) escolhida
@@ -230,8 +230,8 @@ def salvar_apresentacao():
         for idx, item in enumerate(slides_data, start=1):
             codigo_template = item.get('template') or 'capa'
             template = Templates.query.filter_by(codigo=codigo_template).first()
-            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador'):
-                nomes_tpl = {'encerramento': 'Encerramento', 'mapa': 'Mapa Interativo', 'apresentador': 'Apresentador / Perfil de Autoridade'}
+            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador', 'premios_marcos'):
+                nomes_tpl = {'encerramento': 'Encerramento', 'mapa': 'Mapa Interativo', 'apresentador': 'Apresentador / Perfil de Autoridade', 'premios_marcos': 'Prêmios e Reconhecimentos'}
                 template = Templates(nome=nomes_tpl.get(codigo_template, 'Template'), codigo=codigo_template, descricao='Template institucional')
                 db.session.add(template)
                 db.session.flush()
@@ -275,7 +275,8 @@ def salvar_apresentacao():
                 'apresCargo': item.get('apresCargo'),
                 'apresSecretaria': item.get('apresSecretaria'),
                 'apresFoto': item.get('apresFoto'),
-                'apresConquistas': json.dumps(item.get('apresConquistas') or []) if item.get('apresConquistas') is not None else None
+                'apresConquistas': json.dumps(item.get('apresConquistas') or []) if item.get('apresConquistas') is not None else None,
+                'premiosMarcos': json.dumps(item.get('premiosMarcos') or []) if item.get('premiosMarcos') is not None else None
             }
 
             origens_campos = item.get('origens_campos') or {}
@@ -382,6 +383,7 @@ def editar_apresentacao(id):
             'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
             'apresFoto': None,
             'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
+            'premiosMarcos': [],
             'origens_campos': {}
         }
 
@@ -400,7 +402,7 @@ def editar_apresentacao(id):
                     slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
                 except (ValueError, TypeError):
                     slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
-            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas'):
+            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos'):
                 try:
                     slide_dict[campo.chave_campo] = json.loads(val) if val else []
                 except Exception:
@@ -416,7 +418,7 @@ def editar_apresentacao(id):
         slides_iniciais.append(slide_dict)
 
     tpl_query = (request.args.get('template') or '').strip()
-    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador') and len(slides_iniciais) == 1:
+    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:
         slides_iniciais[0]['template'] = tpl_query
 
     if not slides_iniciais:

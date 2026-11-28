@@ -221,6 +221,30 @@
                         </div>
                     </div>
 
+                    <!-- PRÊMIOS E RECONHECIMENTOS LAYOUT (Template 10 - premios_marcos) -->
+                    <div class="layout-premios-marcos" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+
+                        <div class="premios-header" style="margin-top: 1cqw; margin-bottom: 1.2cqw;">
+                            <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 0.3cqw 1cqw; font-size: 0.9cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5cqw;">
+                                <i class="bi bi-trophy-fill text-warning"></i>
+                                <span>Excelência & Reconhecimento Público</span>
+                            </div>
+                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.35cqw 0; font-size: 3.3cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Prêmios e Reconhecimentos Oficiais</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; font-size: 1.38cqw; color: #64748b; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
+                        </div>
+
+                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2cqw; align-content: center;">
+                            <!-- Renderizado dinamicamente via JS (3 a 4 troféus/selos) -->
+                        </div>
+                    </div>
+
                     <!-- APRESENTADOR / PERFIL DE AUTORIDADE LAYOUT (Template 7) -->
                     <div class="layout-apresentador" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
                         <div class="slide-top-brand">
@@ -369,7 +393,8 @@
                             <option value="indicadores">Indicadores</option>
                             <option value="grafico">Gráfico</option>
                             <option value="mapa">Mapa Interativo</option>
-                            <option value="apresentador">Apresentador / Perfil de Autoridade</option>
+                            <option value="premios_marcos">Prêmios e Reconhecimentos</option>
+                        <option value="apresentador">Apresentador / Perfil de Autoridade</option>
                         <option value="encerramento">Encerramento</option>
                         </select>
                         <i class="bi bi-chevron-down select-chevron"></i>
@@ -583,6 +608,34 @@
                         <div id="mapaPinsListEdit" style="display: flex; flex-direction: column; gap: 6px;">
                             <!-- Gerado dinamicamente via JS -->
                         </div>
+                    </div>
+                </div>
+
+                <!-- Prêmios e Reconhecimentos específicos (Template 10 - premios_marcos) -->
+                <div class="form-group-ap tpl-premios" style="display: none;">
+                    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <label for="selectPremioCatalogo" style="font-size: 0.82rem; font-weight: 700; color: #92400e; margin: 0;">
+                                <i class="bi bi-trophy-fill me-1 text-warning"></i> Adicionar Troféu / Selo (3 a 4)
+                            </label>
+                            <span id="premiosCountBadge" style="font-size: 0.74rem; background: #fef3c7; color: #b45309; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #fcd34d;">4 / 4</span>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <select id="selectPremioCatalogo" class="form-control-ap" style="flex: 1; font-size: 0.8rem; padding: 6px 8px; background: #ffffff;">
+                                <option value="smart_cities">Ranking Smart Cities 2025 (Urban Systems)</option>
+                                <option value="gfhs">Prêmio GFHS — ONU (Sustentabilidade)</option>
+                                <option value="inovacidade">Prêmio InovaCidade (Smart City Business)</option>
+                                <option value="sem_papel">Barueri Sem Papel (Governo Digital)</option>
+                                <option value="custom">+ Novo Troféu / Selo Personalizado</option>
+                            </select>
+                            <button type="button" id="btnAddPremioMarco" style="background: #d97706; color: #ffffff; border: none; border-radius: 6px; padding: 0 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer;" title="Adicionar ao slide">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="premiosListEdit" style="display: flex; flex-direction: column; gap: 10px;">
+                        <!-- Cards editáveis (Nome do Prêmio, Ano, Entidade Concedente e Badge da Categoria) gerados via JS -->
                     </div>
                 </div>
 
@@ -902,6 +955,7 @@
                         <option value="grafico">Gráfico</option>
                         <option value="indicadores">Indicadores</option>
                         <option value="mapa">Mapa Interativo</option>
+                        <option value="premios_marcos">Prêmios e Reconhecimentos</option>
                         <option value="apresentador">Apresentador / Perfil de Autoridade</option>
                         <option value="encerramento">Encerramento</option>
                     </select>

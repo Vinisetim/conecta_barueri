@@ -146,6 +146,57 @@ document.addEventListener("DOMContentLoaded", function() {
     const previewApresConq2 = document.getElementById("previewApresConq2");
     const previewApresConq3 = document.getElementById("previewApresConq3");
     const previewApresConq4 = document.getElementById("previewApresConq4");
+    const layoutPremiosMarcos = document.querySelector(".layout-premios-marcos");
+    const tplPremios = document.querySelectorAll(".tpl-premios");
+    const premiosGridPreview = document.getElementById("premiosGridPreview");
+    const premiosListEdit = document.getElementById("premiosListEdit");
+    const premiosCountBadge = document.getElementById("premiosCountBadge");
+    const selectPremioCatalogo = document.getElementById("selectPremioCatalogo");
+    const btnAddPremioMarco = document.getElementById("btnAddPremioMarco");
+
+    const PREMIOS_CATALOGO_PRESETS = {
+        smart_cities: {
+            nome: "Ranking Smart Cities 2025",
+            ano: "2025",
+            entidade: "Urban Systems / Necta",
+            categoria: "1º Lugar • Governança & Tecnologia",
+            icone: "bi-trophy-fill",
+            cor: "#d97706"
+        },
+        gfhs: {
+            nome: "Prêmio GFHS — Cidades Sustentáveis",
+            ano: "2024",
+            entidade: "Global Forum on Human Settlements (ONU)",
+            categoria: "Reconhecimento Internacional",
+            icone: "bi-globe-americas",
+            cor: "#0052ff"
+        },
+        inovacidade: {
+            nome: "Prêmio InovaCidade",
+            ano: "2024",
+            entidade: "Smart City Business America",
+            categoria: "Inovação & Transformação Digital",
+            icone: "bi-award-fill",
+            cor: "#10b981"
+        },
+        sem_papel: {
+            nome: "Barueri Sem Papel — Governo Digital",
+            ano: "2025",
+            entidade: "CIT Barueri / Rede Cidade Digital",
+            categoria: "Eficiência & Desburocratização",
+            icone: "bi-patch-check-fill",
+            cor: "#7c3aed"
+        }
+    };
+
+    function getDefaultPremiosList() {
+        return [
+            { id: 1, ...PREMIOS_CATALOGO_PRESETS.smart_cities },
+            { id: 2, ...PREMIOS_CATALOGO_PRESETS.gfhs },
+            { id: 3, ...PREMIOS_CATALOGO_PRESETS.inovacidade },
+            { id: 4, ...PREMIOS_CATALOGO_PRESETS.sem_papel }
+        ];
+    }
 
     const DEFAULT_APRES_FOTO = "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80";
     let catalogoAutoridades = [
@@ -483,6 +534,38 @@ document.addEventListener("DOMContentLoaded", function() {
             `;
         }
 
+        if (tpl === 'premios_marcos') {
+            const logoHtml = buildLogosHtml(slide, true);
+            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const textColor = slide.corTitulo || defaultTextColor;
+            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.4) + 'px' : '5.5px';
+            const listaP = Array.isArray(slide.premiosMarcos) && slide.premiosMarcos.length ? slide.premiosMarcos : getDefaultPremiosList();
+            const cols = listaP.length === 3 ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)';
+
+            return `
+                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : ''}
+                    <div style="position:relative; z-index:1;">
+                        ${logoHtml}
+                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1; margin-top:1px;">${title || 'Prêmios e Reconhecimentos'}</div>
+                    </div>
+                    <div style="position:relative; z-index:1; display:grid; grid-template-columns:${cols}; gap:1.5px; margin-top:2px; flex:1; align-content:center;">
+                        ${listaP.slice(0, 4).map(p => `
+                            <div style="background:#fffbeb; border:0.5px solid #fde68a; border-left:1.2px solid ${p.cor || '#d97706'}; border-radius:1.5px; padding:1px 1.5px; overflow:hidden;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span style="font-size:2px; font-weight:800; color:${p.cor || '#d97706'}; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.categoria || 'Premiação')}</span>
+                                    <span style="font-size:2px; font-weight:900; color:#92400e;">${escapeHtml(p.ano || '2025')}</span>
+                                </div>
+                                <div style="font-size:2.6px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${escapeHtml(p.nome)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${odsBadge}
+                    ${qrBadge}
+                </div>
+            `;
+        }
+
         if (tpl === 'apresentador') {
             const logoHtml = buildLogosHtml(slide, true);
             const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
@@ -679,6 +762,18 @@ document.addEventListener("DOMContentLoaded", function() {
         updatePreviewMedia();
         if(slide.template === "grafico") renderChart(slide);
         if(slide.template === "indicadores") renderIndicadores(slide);
+        if(slide.template === "premios_marcos") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!" || slide.titulo === "Jonatas Randal") {
+                slide.titulo = "Prêmios e Reconhecimentos Oficiais";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
+                slide.subtitulo = "Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            renderPremiosMarcos(slide);
+        }
         if(slide.template === "apresentador") {
             if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
                 slide.titulo = "Jonatas Randal";
@@ -936,7 +1031,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const oldInd = document.getElementById('dyn-ind-slots');
         if(oldInd) oldInd.remove();
 
-        if (tpl === "capa" || tpl === "grafico" || tpl === "encerramento" || tpl === "apresentador") {
+        if (tpl === "capa" || tpl === "grafico" || tpl === "encerramento" || tpl === "apresentador" || tpl === "premios_marcos") {
             if(globalContainer) globalContainer.innerHTML = combinedHtml;
         } else if (tpl === "imagem_texto") {
             // itOdsSlot is no longer used for ODS, but we can leave it empty
@@ -1086,6 +1181,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (layoutMapa) layoutMapa.style.display = "none";
         if (layoutEncerramento) layoutEncerramento.style.display = "none";
         if (layoutApresentador) layoutApresentador.style.display = "none";
+        if (layoutPremiosMarcos) layoutPremiosMarcos.style.display = "none";
 
         tplCapa.forEach(el => el.style.display = "none");
         tplImgTexto.forEach(el => el.style.display = "none");
@@ -1094,6 +1190,7 @@ document.addEventListener("DOMContentLoaded", function() {
         tplMapa.forEach(el => el.style.display = "none");
         tplEncerramento.forEach(el => el.style.display = "none");
         tplApresentador.forEach(el => el.style.display = "none");
+        tplPremios.forEach(el => el.style.display = "none");
 
         document.getElementById("activeSlideSurface").className = "slide-surface template-" + val;
 
@@ -1121,6 +1218,12 @@ document.addEventListener("DOMContentLoaded", function() {
             labelTitulo.textContent = "Título";
             labelSubtitulo.textContent = "Texto Introdutório";
             fgSubtitulo.style.display = "flex";
+        } else if(val === "premios_marcos") {
+            if (layoutPremiosMarcos) layoutPremiosMarcos.style.display = "flex";
+            tplPremios.forEach(el => el.style.display = "block");
+            labelTitulo.textContent = "Título do Slide";
+            labelSubtitulo.textContent = "Subtítulo / Contexto";
+            fgSubtitulo.style.display = "flex";
         } else if(val === "apresentador") {
             if (layoutApresentador) layoutApresentador.style.display = "flex";
             tplApresentador.forEach(el => el.style.display = "block");
@@ -1142,6 +1245,178 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         updateSlotsVisibility();
+    }
+
+    function renderPremiosMarcos(slide) {
+        if (!slide) return;
+        if (!Array.isArray(slide.premiosMarcos) || slide.premiosMarcos.length === 0) {
+            slide.premiosMarcos = getDefaultPremiosList();
+        }
+        const lista = slide.premiosMarcos;
+
+        if (premiosCountBadge) {
+            premiosCountBadge.textContent = `${lista.length} / 4`;
+        }
+
+        // Renderiza no Palco do Slide (Grid de 3 ou 4 troféus/selos)
+        if (premiosGridPreview) {
+            premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+            premiosGridPreview.innerHTML = lista.map((p, idx) => {
+                const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
+                const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
+                return `
+                    <div style="background: rgba(255, 255, 255, 0.96); border: 1px solid #e2e8f0; border-top: 0.4cqw solid ${cor}; border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; box-shadow: 0 0.5cqw 1.5cqw rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqw;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6cqw;">
+                            <div style="display: flex; align-items: center; gap: 0.65cqw; min-width: 0;">
+                                <div style="width: 3cqw; height: 3cqw; border-radius: 0.8cqw; background: ${cor}18; color: ${cor}; display: flex; align-items: center; justify-content: center; font-size: 1.45cqw; flex-shrink: 0;">
+                                    <i class="bi ${icone}"></i>
+                                </div>
+                                <span style="background: ${cor}15; color: ${cor}; border: 1px solid ${cor}35; font-size: 0.85cqw; font-weight: 800; padding: 0.25cqw 0.7cqw; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    ${escapeHtml(p.categoria || "Reconhecimento Oficial")}
+                                </span>
+                            </div>
+                            <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.95cqw; font-weight: 900; padding: 0.22cqw 0.7cqw; border-radius: 0.5cqw; flex-shrink: 0;">
+                                ${escapeHtml(p.ano || "2025")}
+                            </span>
+                        </div>
+
+                        <div>
+                            <h3 style="margin: 0 0 0.35cqw 0; font-size: 1.48cqw; font-weight: 800; color: #0f172a; line-height: 1.22;">
+                                ${escapeHtml(p.nome || "Nome do Prêmio")}
+                            </h3>
+                            <div style="display: flex; align-items: center; gap: 0.45cqw; font-size: 1.02cqw; font-weight: 600; color: #64748b;">
+                                <i class="bi bi-building-check" style="color: ${cor};"></i>
+                                <span>${escapeHtml(p.entidade || "Entidade Concedente")}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Renderiza os cards de edição na Sidebar Direita
+        if (premiosListEdit) {
+            premiosListEdit.innerHTML = lista.map((p, idx) => `
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid ${p.cor || '#d97706'}; border-radius: 8px; padding: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <strong style="font-size: 0.78rem; color: #1e293b;">
+                            <i class="bi bi-trophy-fill text-warning me-1"></i> Troféu / Selo #${idx + 1}
+                        </strong>
+                        ${lista.length > 1 ? `
+                        <button type="button" class="btn-del-premio" data-idx="${idx}" style="background: none; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 0 4px;" title="Remover troféu">
+                            <i class="bi bi-trash"></i>
+                        </button>` : ''}
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 74px; gap: 6px; margin-bottom: 6px;">
+                        <div>
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Nome do Prêmio</label>
+                            <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="nome" value="${escapeHtml(p.nome || '')}" placeholder="Ex: Ranking Smart Cities" style="font-size: 0.78rem; padding: 5px 8px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Ano</label>
+                            <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="ano" value="${escapeHtml(p.ano || '')}" placeholder="2025" style="font-size: 0.78rem; padding: 5px 8px; text-align: center;">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 6px;">
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Entidade Concedente</label>
+                        <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="entidade" value="${escapeHtml(p.entidade || '')}" placeholder="Ex: Urban Systems / ONU" style="font-size: 0.78rem; padding: 5px 8px;">
+                    </div>
+
+                    <div>
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Badge da Categoria</label>
+                        <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="categoria" value="${escapeHtml(p.categoria || '')}" placeholder="Ex: 1º Lugar • Governança" style="font-size: 0.78rem; padding: 5px 8px;">
+                    </div>
+                </div>
+            `).join("");
+
+            premiosListEdit.querySelectorAll(".inp-premio-field").forEach(inp => {
+                inp.addEventListener("input", (e) => {
+                    const i = Number(e.target.dataset.idx);
+                    const field = e.target.dataset.field;
+                    if (slide.premiosMarcos && slide.premiosMarcos[i]) {
+                        slide.premiosMarcos[i][field] = e.target.value;
+                        // Atualiza apenas o palco e a miniatura para não perder o foco do input
+                        if (premiosGridPreview) {
+                            const temp = premiosListEdit;
+                            renderPremiosMarcosPalcoOnly(slide);
+                        }
+                        updateActiveThumbnail();
+                    }
+                });
+            });
+
+            premiosListEdit.querySelectorAll(".btn-del-premio").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const i = Number(e.currentTarget.dataset.idx);
+                    slide.premiosMarcos.splice(i, 1);
+                    renderPremiosMarcos(slide);
+                    updateActiveThumbnail();
+                });
+            });
+        }
+    }
+
+    function renderPremiosMarcosPalcoOnly(slide) {
+        if (!premiosGridPreview || !slide || !Array.isArray(slide.premiosMarcos)) return;
+        const lista = slide.premiosMarcos;
+        premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+        premiosGridPreview.innerHTML = lista.map((p, idx) => {
+            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
+            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
+            return `
+                <div style="background: rgba(255, 255, 255, 0.96); border: 1px solid #e2e8f0; border-top: 0.4cqw solid ${cor}; border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; box-shadow: 0 0.5cqw 1.5cqw rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqw;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6cqw;">
+                        <div style="display: flex; align-items: center; gap: 0.65cqw; min-width: 0;">
+                            <div style="width: 3cqw; height: 3cqw; border-radius: 0.8cqw; background: ${cor}18; color: ${cor}; display: flex; align-items: center; justify-content: center; font-size: 1.45cqw; flex-shrink: 0;">
+                                <i class="bi ${icone}"></i>
+                            </div>
+                            <span style="background: ${cor}15; color: ${cor}; border: 1px solid ${cor}35; font-size: 0.85cqw; font-weight: 800; padding: 0.25cqw 0.7cqw; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                ${escapeHtml(p.categoria || "Reconhecimento Oficial")}
+                            </span>
+                        </div>
+                        <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.95cqw; font-weight: 900; padding: 0.22cqw 0.7cqw; border-radius: 0.5cqw; flex-shrink: 0;">
+                            ${escapeHtml(p.ano || "2025")}
+                        </span>
+                    </div>
+
+                    <div>
+                        <h3 style="margin: 0 0 0.35cqw 0; font-size: 1.48cqw; font-weight: 800; color: #0f172a; line-height: 1.22;">
+                            ${escapeHtml(p.nome || "Nome do Prêmio")}
+                        </h3>
+                        <div style="display: flex; align-items: center; gap: 0.45cqw; font-size: 1.02cqw; font-weight: 600; color: #64748b;">
+                            <i class="bi bi-building-check" style="color: ${cor};"></i>
+                            <span>${escapeHtml(p.entidade || "Entidade Concedente")}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    if (btnAddPremioMarco) {
+        btnAddPremioMarco.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            if (!Array.isArray(s.premiosMarcos)) s.premiosMarcos = getDefaultPremiosList();
+            if (s.premiosMarcos.length >= 4) {
+                alert("O grid comporta no máximo 4 troféus/selos por slide. Remova um item caso queira substituí-lo.");
+                return;
+            }
+            const key = selectPremioCatalogo ? selectPremioCatalogo.value : "custom";
+            const preset = PREMIOS_CATALOGO_PRESETS[key] || {
+                nome: "Novo Prêmio / Reconhecimento",
+                ano: "2025",
+                entidade: "Entidade Concedente Oficial",
+                categoria: "Destaque Institucional",
+                icone: "bi-trophy-fill",
+                cor: "#d97706"
+            };
+            s.premiosMarcos.push({ id: Date.now(), ...preset });
+            renderPremiosMarcos(s);
+            updateActiveThumbnail();
+        });
     }
 
     function syncApresentadorSlide(slide) {
@@ -1396,6 +1671,18 @@ document.addEventListener("DOMContentLoaded", function() {
             updatePreviewMedia();
             if(slide.template === "grafico") renderChart(slide);
             if(slide.template === "indicadores") renderIndicadores(slide);
+        if(slide.template === "premios_marcos") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!" || slide.titulo === "Jonatas Randal") {
+                slide.titulo = "Prêmios e Reconhecimentos Oficiais";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
+                slide.subtitulo = "Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            renderPremiosMarcos(slide);
+        }
         if(slide.template === "apresentador") {
             if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
                 slide.titulo = "Jonatas Randal";
