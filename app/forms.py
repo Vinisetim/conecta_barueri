@@ -55,6 +55,7 @@ class CriarApresentacaoForm(FlaskForm):
         ('grafico', 'Gráficos com Chart.js'),
         ('imagem_texto', 'Imagem + Texto'),
         ('mapa', 'Mapa Interativo'),
+        ('modulos_pilares', 'Módulos e Pilares (Kit CIT)'),
         ('video', 'Vídeo em Tela Cheia'),
         ('encerramento', 'Slide de Encerramento')
     ], default='capa')

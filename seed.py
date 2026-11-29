@@ -1,9 +1,14 @@
+import sys
+try:
+    sys.stdout.reconfigure(encoding='utf-8')
+except Exception:
+    pass
 """
 Script de Seed: Catálogo Oficial dos 17 ODS da ONU (Conecta Barueri)
 Popula a tabela apresentacao.ods com títulos oficiais, números, resumos, cores hex e caminhos de ícone.
 """
 from app import create_app, db
-from app.models import Ods
+from app.models import Ods, Templates
 
 app = create_app()
 
@@ -166,3 +171,39 @@ def rodar_seed_ods():
 
 # Executa o seed diretamente (funciona tanto via terminal 'python seed.py' quanto via 'flask run' do PyCharm)
 rodar_seed_ods()
+
+
+TEMPLATES_PADRAO = [
+    {"codigo": "capa", "nome": "Capa / Abertura", "descricao": "Slide de capa oficial institucional com brasão e data."},
+    {"codigo": "modulos_pilares", "nome": "Módulos e Pilares", "descricao": "Apresentação de 3 pilares ou etapas conceituais com cards."},
+    {"codigo": "indicadores", "nome": "Indicadores Socioeconômicos", "descricao": "Cards destacados para indicadores e métricas oficiais."},
+    {"codigo": "grafico", "nome": "Gráfico de Dados", "descricao": "Gráficos dinâmicos com Chart.js."},
+    {"codigo": "imagem_texto", "nome": "Imagem + Texto", "descricao": "Registro fotográfico com bloco de texto."},
+    {"codigo": "mapa", "nome": "Mapa de Barueri", "descricao": "Mapeamento territorial interativo com pins e popups."},
+    {"codigo": "video", "nome": "Vídeo Institucional", "descricao": "Player de vídeo em tela cheia 16:9 sem bordas."},
+    {"codigo": "encerramento", "nome": "Encerramento", "descricao": "Slide de encerramento com canais de contato."}
+]
+
+def rodar_seed_templates():
+    with app.app_context():
+        db.create_all()
+        print("🔍 Verificando a tabela apresentacao.templates...")
+        tpls_existentes = {t.codigo: t for t in Templates.query.all()}
+        
+        for t_data in TEMPLATES_PADRAO:
+            codigo = t_data["codigo"]
+            if codigo in tpls_existentes:
+                t = tpls_existentes[codigo]
+                t.nome = t_data["nome"]
+                t.descricao = t_data["descricao"]
+            else:
+                novo_tpl = Templates(
+                    codigo=codigo,
+                    nome=t_data["nome"],
+                    descricao=t_data["descricao"]
+                )
+                db.session.add(novo_tpl)
+        db.session.commit()
+        print("✅ Sucesso! Catálogo de templates (incluindo modulos_pilares) sincronizado no banco de dados.")
+
+rodar_seed_templates()

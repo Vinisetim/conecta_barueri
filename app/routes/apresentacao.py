@@ -77,14 +77,14 @@ def criar_apresentacao():
             except (ValueError, TypeError):
                 pass
         tpl_arg = (request.args.get('template') or '').strip()
-        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video'):
+        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video', 'modulos_pilares'):
             form.template_inicial.data = tpl_arg
 
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
-        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video'):
+        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video', 'modulos_pilares'):
             tpl_escolhido = 'capa'
 
         # Criação da entidade Apresentacao apontando para a pasta (projeto_id) escolhida
@@ -112,9 +112,10 @@ def criar_apresentacao():
             # Define subtítulo e campos padrão de acordo com o template inicial escolhido
             subtitulos_padrao = {
                 'capa': 'Apresentação Executiva - Indicadores Municipais',
+                'modulos_pilares': 'DADOS GERAIS',
                 'indicadores': 'Plataforma integrada de dados da cidade.',
                 'grafico': 'Evolução no número de atendimentos e métricas setoriais.',
-                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.', 'video': 'Exibição de vídeo institucional em tela cheia.'
+                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.', 'video': 'Exibição de vídeo institucional em tela cheia.', 'modulos_pilares': 'Barueri é um dos principais polos empresariais do Estado de São Paulo. Situada na região oeste da Grande São Paulo, com acesso principal pela rodovia Castello Branco, a 26 quilômetros da capital Sao Paulo, neste ano completa 73 anos de emancipação política.'
             }
 
             campos_iniciais = [
@@ -197,6 +198,25 @@ def criar_apresentacao():
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='encTelefone', valor_manual='(11) 4199-8000'),
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='encSite', valor_manual='www.barueri.sp.gov.br')
                 ])
+            elif tpl_escolhido == 'modulos_pilares':
+                campos_iniciais.extend([
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_estilo', valor_manual='linha_tempo'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_qtd_itens', valor_manual='5'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_fonte', valor_manual='¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_icones', valor_manual=json.dumps(['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'])),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_titulo', valor_manual='População¹'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_texto', valor_manual='297 Mil pessoas'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_titulo', valor_manual='Área¹'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_texto', valor_manual='65,701 km²'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_titulo', valor_manual='15º PIB do País ²'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_texto', valor_manual='R$ 58 Bilhões'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_titulo', valor_manual='IDHM³'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_texto', valor_manual='0,786 Alto'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_titulo', valor_manual='FIRJAN'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_texto', valor_manual='0,8529 42º do Estado'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='odsNums', valor_manual=json.dumps(['9', '11', '12', '16', '17'])),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='ods', valor_manual='true')
+                ])
             elif tpl_escolhido == 'video':
                 campos_iniciais.append(
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='videoUrl', valor_manual='https://www.youtube.com/watch?v=ScMzIvxBSi4')
@@ -270,8 +290,8 @@ def salvar_apresentacao():
         for idx, item in enumerate(slides_data, start=1):
             codigo_template = item.get('template') or 'capa'
             template = Templates.query.filter_by(codigo=codigo_template).first()
-            if not template and codigo_template in ('encerramento', 'mapa', 'video'):
-                nome_tpl = 'Vídeo Institucional' if codigo_template == 'video' else ('Encerramento' if codigo_template == 'encerramento' else 'Mapa Interativo')
+            if not template and codigo_template in ('encerramento', 'mapa', 'video', 'modulos_pilares'):
+                nome_tpl = 'Módulos e Pilares' if codigo_template == 'modulos_pilares' else ('Vídeo Institucional' if codigo_template == 'video' else ('Encerramento' if codigo_template == 'encerramento' else 'Mapa Interativo'))
                 template = Templates(nome=nome_tpl, codigo=codigo_template, descricao='Template institucional')
                 db.session.add(template)
                 db.session.flush()
@@ -309,12 +329,21 @@ def salvar_apresentacao():
                 'indicadores': json.dumps(item.get('indicadores') or []) if item.get('indicadores') is not None else None,
                 'mapaTipo': item.get('mapaTipo', 'barueri'),
                 'mapaPins': json.dumps(item.get('mapaPins') or []) if item.get('mapaPins') is not None else None,
+                'mp_estilo': item.get('mp_estilo', 'linha_tempo'),
+                'mp_qtd_itens': item.get('mp_qtd_itens', 5),
+                'mp_fonte': item.get('mp_fonte'),
+                'mp_imagem': item.get('mp_imagem'),
+                'mp_icones': json.dumps(item.get('mp_icones') or []) if item.get('mp_icones') is not None else None,
                 'pilar_1_titulo': item.get('pilar_1_titulo'),
                 'pilar_1_texto': item.get('pilar_1_texto'),
                 'pilar_2_titulo': item.get('pilar_2_titulo'),
                 'pilar_2_texto': item.get('pilar_2_texto'),
                 'pilar_3_titulo': item.get('pilar_3_titulo'),
                 'pilar_3_texto': item.get('pilar_3_texto'),
+                'pilar_4_titulo': item.get('pilar_4_titulo'),
+                'pilar_4_texto': item.get('pilar_4_texto'),
+                'pilar_5_titulo': item.get('pilar_5_titulo'),
+                'pilar_5_texto': item.get('pilar_5_texto'),
                 'encEmail': item.get('encEmail'),
                 'encTelefone': item.get('encTelefone'),
                 'encSite': item.get('encSite'),
@@ -418,12 +447,21 @@ def editar_apresentacao(id):
             'indicadores': [],
             'mapaTipo': 'barueri',
             'mapaPins': [],
-            'pilar_1_titulo': '',
-            'pilar_1_texto': '',
-            'pilar_2_titulo': '',
-            'pilar_2_texto': '',
-            'pilar_3_titulo': '',
-            'pilar_3_texto': '',
+            'mp_estilo': 'linha_tempo',
+            'mp_qtd_itens': 5,
+            'mp_fonte': '¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal',
+            'mp_imagem': '',
+            'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+            'pilar_1_titulo': 'População¹',
+            'pilar_1_texto': '297 Mil pessoas',
+            'pilar_2_titulo': 'Área¹',
+            'pilar_2_texto': '65,701 km²',
+            'pilar_3_titulo': '15º PIB do País ²',
+            'pilar_3_texto': 'R$ 58 Bilhões',
+            'pilar_4_titulo': 'IDHM³',
+            'pilar_4_texto': '0,786 Alto',
+            'pilar_5_titulo': 'FIRJAN',
+            'pilar_5_texto': '0,8529 42º do Estado',
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
@@ -446,11 +484,16 @@ def editar_apresentacao(id):
                     slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
                 except (ValueError, TypeError):
                     slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
-            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins'):
+            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'mp_icones'):
                 try:
                     slide_dict[campo.chave_campo] = json.loads(val) if val else []
                 except Exception:
                     slide_dict[campo.chave_campo] = []
+            elif campo.chave_campo == 'mp_qtd_itens':
+                try:
+                    slide_dict['mp_qtd_itens'] = int(val) if val else 5
+                except (ValueError, TypeError):
+                    slide_dict['mp_qtd_itens'] = 5
             elif campo.chave_campo == 'chartIndicador':
                 try:
                     slide_dict[campo.chave_campo] = int(val) if val else 1
@@ -462,7 +505,7 @@ def editar_apresentacao(id):
         slides_iniciais.append(slide_dict)
 
     tpl_query = (request.args.get('template') or '').strip()
-    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video') and len(slides_iniciais) == 1:
+    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video', 'modulos_pilares') and len(slides_iniciais) == 1:
         slides_iniciais[0]['template'] = tpl_query
 
     if not slides_iniciais:

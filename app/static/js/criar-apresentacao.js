@@ -120,6 +120,20 @@ document.addEventListener("DOMContentLoaded", function() {
     const tplMapa = document.querySelectorAll(".tpl-mapa");
     const layoutEncerramento = document.querySelector(".layout-encerramento");
     const tplEncerramento = document.querySelectorAll(".tpl-encerramento");
+    const layoutModulosPilares = document.querySelector(".layout-modulos-pilares");
+    const tplModulosPilares = document.querySelectorAll(".tpl-modulos-pilares");
+    const inputPilar1Titulo = document.getElementById("inputPilar1Titulo");
+    const inputPilar1Texto = document.getElementById("inputPilar1Texto");
+    const inputPilar2Titulo = document.getElementById("inputPilar2Titulo");
+    const inputPilar2Texto = document.getElementById("inputPilar2Texto");
+    const inputPilar3Titulo = document.getElementById("inputPilar3Titulo");
+    const inputPilar3Texto = document.getElementById("inputPilar3Texto");
+    const previewPilar1Titulo = document.querySelector(".preview-pilar-1-titulo");
+    const previewPilar1Texto = document.querySelector(".preview-pilar-1-texto");
+    const previewPilar2Titulo = document.querySelector(".preview-pilar-2-titulo");
+    const previewPilar2Texto = document.querySelector(".preview-pilar-2-texto");
+    const previewPilar3Titulo = document.querySelector(".preview-pilar-3-titulo");
+    const previewPilar3Texto = document.querySelector(".preview-pilar-3-texto");
     const layoutVideo = document.querySelector(".layout-video");
     const tplVideo = document.querySelectorAll(".tpl-video");
     const inputVideoUrl = document.getElementById("inputVideoUrl");
@@ -279,6 +293,201 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 
+    function syncPilaresSlide(slide) {
+        if (!slide) return;
+
+        // Default estilo is linha_tempo (the Canva Dados Gerais model from Barueri)
+        slide.mp_estilo = slide.mp_estilo || 'linha_tempo';
+        slide.mp_qtd_itens = parseInt(slide.mp_qtd_itens) || 5;
+        slide.mp_fonte = (slide.mp_fonte !== undefined) ? slide.mp_fonte : "¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal";
+        slide.mp_imagem = slide.mp_imagem || "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80";
+        slide.mp_icones = Array.isArray(slide.mp_icones) && slide.mp_icones.length >= 3 ? slide.mp_icones : ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'];
+
+        // Default values for items
+        slide.pilar_1_titulo = (slide.pilar_1_titulo !== undefined) ? slide.pilar_1_titulo : (slide.mp_estilo === 'linha_tempo' ? "População¹" : "Pilar 1");
+        slide.pilar_1_texto = (slide.pilar_1_texto !== undefined) ? slide.pilar_1_texto : (slide.mp_estilo === 'linha_tempo' ? "297 Mil pessoas" : "Descrição do pilar 1");
+        slide.pilar_2_titulo = (slide.pilar_2_titulo !== undefined) ? slide.pilar_2_titulo : (slide.mp_estilo === 'linha_tempo' ? "Área¹" : "Pilar 2");
+        slide.pilar_2_texto = (slide.pilar_2_texto !== undefined) ? slide.pilar_2_texto : (slide.mp_estilo === 'linha_tempo' ? "65,701 km²" : "Descrição do pilar 2");
+        slide.pilar_3_titulo = (slide.pilar_3_titulo !== undefined) ? slide.pilar_3_titulo : (slide.mp_estilo === 'linha_tempo' ? "15º PIB do País ²" : "Pilar 3");
+        slide.pilar_3_texto = (slide.pilar_3_texto !== undefined) ? slide.pilar_3_texto : (slide.mp_estilo === 'linha_tempo' ? "R$ 58 Bilhões" : "Descrição do pilar 3");
+        slide.pilar_4_titulo = (slide.pilar_4_titulo !== undefined) ? slide.pilar_4_titulo : "IDHM³";
+        slide.pilar_4_texto = (slide.pilar_4_texto !== undefined) ? slide.pilar_4_texto : "0,786 Alto";
+        slide.pilar_5_titulo = (slide.pilar_5_titulo !== undefined) ? slide.pilar_5_titulo : "FIRJAN";
+        slide.pilar_5_texto = (slide.pilar_5_texto !== undefined) ? slide.pilar_5_texto : "0,8529 42º do Estado";
+
+        if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide") {
+            slide.titulo = (slide.mp_estilo === 'linha_tempo') ? "DADOS GERAIS" : "Pilares de Sustentação";
+            if (inputTitulo) inputTitulo.value = slide.titulo;
+        }
+        if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide") {
+            slide.subtitulo = (slide.mp_estilo === 'linha_tempo')
+                ? "Barueri é um dos principais polos empresariais do Estado de São Paulo. Situada na região oeste da Grande São Paulo, com acesso principal pela rodovia Castello Branco, a 26 quilômetros da capital Sao Paulo, neste ano completa 73 anos de emancipação política."
+                : "Diretrizes estratégicas do projeto";
+            if (inputSubtitulo) inputSubtitulo.value = slide.subtitulo;
+        }
+
+        // Toggle UI views
+        const mpViewLinhaTempo = document.getElementById("mpViewLinhaTempo");
+        const mpViewCards = document.getElementById("mpViewCards");
+        const mpConfigLinhaTempo = document.getElementById("mpConfigLinhaTempo");
+        const mpConfigCards = document.getElementById("mpConfigCards");
+        const btnMpEstiloLinhaTempo = document.getElementById("btnMpEstiloLinhaTempo");
+        const btnMpEstiloCards = document.getElementById("btnMpEstiloCards");
+
+        if (btnMpEstiloLinhaTempo && btnMpEstiloCards) {
+            btnMpEstiloLinhaTempo.classList.toggle("active", slide.mp_estilo === 'linha_tempo');
+            btnMpEstiloCards.classList.toggle("active", slide.mp_estilo === 'cards');
+        }
+
+        const surface = document.getElementById("activeSlideSurface");
+        if (surface) {
+            if (slide.mp_estilo === 'linha_tempo') {
+                surface.style.background = "#081026";
+            } else {
+                surface.style.background = slide.corFundo || "#ffffff";
+            }
+        }
+
+        if (mpViewLinhaTempo && mpViewCards) {
+            if (slide.mp_estilo === 'linha_tempo') {
+                mpViewLinhaTempo.style.display = "flex";
+                mpViewCards.style.display = "none";
+                if (mpConfigLinhaTempo) mpConfigLinhaTempo.style.display = "block";
+                if (mpConfigCards) mpConfigCards.style.display = "none";
+            } else {
+                mpViewLinhaTempo.style.display = "none";
+                mpViewCards.style.display = "flex";
+                if (mpConfigLinhaTempo) mpConfigLinhaTempo.style.display = "none";
+                if (mpConfigCards) mpConfigCards.style.display = "block";
+            }
+        }
+
+        // Sync inputs
+        if (inputPilar1Titulo) inputPilar1Titulo.value = slide.pilar_1_titulo || "";
+        if (inputPilar1Texto) inputPilar1Texto.value = slide.pilar_1_texto || "";
+        if (inputPilar2Titulo) inputPilar2Titulo.value = slide.pilar_2_titulo || "";
+        if (inputPilar2Texto) inputPilar2Texto.value = slide.pilar_2_texto || "";
+        if (inputPilar3Titulo) inputPilar3Titulo.value = slide.pilar_3_titulo || "";
+        if (inputPilar3Texto) inputPilar3Texto.value = slide.pilar_3_texto || "";
+        const inputPilar4Titulo = document.getElementById("inputPilar4Titulo");
+        const inputPilar4Texto = document.getElementById("inputPilar4Texto");
+        const inputPilar5Titulo = document.getElementById("inputPilar5Titulo");
+        const inputPilar5Texto = document.getElementById("inputPilar5Texto");
+        if (inputPilar4Titulo) inputPilar4Titulo.value = slide.pilar_4_titulo || "";
+        if (inputPilar4Texto) inputPilar4Texto.value = slide.pilar_4_texto || "";
+        if (inputPilar5Titulo) inputPilar5Titulo.value = slide.pilar_5_titulo || "";
+        if (inputPilar5Texto) inputPilar5Texto.value = slide.pilar_5_texto || "";
+
+        const inputMpFonte = document.getElementById("inputMpFonte");
+        if (inputMpFonte) inputMpFonte.value = slide.mp_fonte || "";
+        const selectMpQtdItens = document.getElementById("selectMpQtdItens");
+        if (selectMpQtdItens) selectMpQtdItens.value = String(slide.mp_qtd_itens || 5);
+
+        // Sync icon selects
+        document.querySelectorAll(".select-mp-icone").forEach(sel => {
+            const idx = parseInt(sel.getAttribute("data-idx"));
+            if (slide.mp_icones && slide.mp_icones[idx]) {
+                sel.value = slide.mp_icones[idx];
+            }
+        });
+
+        // Sync visibility of points 4 and 5 in sidebar
+        const mpBoxPonto4 = document.getElementById("mpBoxPonto4");
+        const mpBoxPonto5 = document.getElementById("mpBoxPonto5");
+        if (mpBoxPonto4) mpBoxPonto4.style.display = (slide.mp_qtd_itens >= 4) ? "block" : "none";
+        if (mpBoxPonto5) mpBoxPonto5.style.display = (slide.mp_qtd_itens >= 5) ? "block" : "none";
+
+        // Render Canvas: Mode Cards
+        if (previewPilar1Titulo) previewPilar1Titulo.textContent = slide.pilar_1_titulo || "Pilar 1";
+        if (previewPilar1Texto) previewPilar1Texto.textContent = slide.pilar_1_texto || "Descrição do pilar 1";
+        if (previewPilar2Titulo) previewPilar2Titulo.textContent = slide.pilar_2_titulo || "Pilar 2";
+        if (previewPilar2Texto) previewPilar2Texto.textContent = slide.pilar_2_texto || "Descrição do pilar 2";
+        if (previewPilar3Titulo) previewPilar3Titulo.textContent = slide.pilar_3_titulo || "Pilar 3";
+        if (previewPilar3Texto) previewPilar3Texto.textContent = slide.pilar_3_texto || "Descrição do pilar 3";
+
+        // Render Canvas: Mode Linha Conectada
+        const mpBgImage = document.getElementById("mpBgImage");
+        if (mpBgImage) {
+            mpBgImage.src = slide.mp_imagem || "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80";
+        }
+        const previewMpFonte = document.getElementById("previewMpFonte");
+        if (previewMpFonte) {
+            previewMpFonte.textContent = slide.mp_fonte || "";
+        }
+
+        // Render White Logos for Dark Mode
+        const mpLogosContainers = document.querySelectorAll(".mp-logos-container");
+        const whiteLogosHtml = buildLogosHtml({ ...slide, corTitulo: "#ffffff" }, false);
+        mpLogosContainers.forEach(container => {
+            container.innerHTML = whiteLogosHtml;
+        });
+
+        // Render Timeline items dynamically in Canvas
+        renderMpTimelineItems(slide);
+
+        // Render ODS in Dark Mode
+        renderMpOdsBadges(slide);
+
+        updatePreviewTexts();
+    }
+
+    function renderMpTimelineItems(slide) {
+        const container = document.getElementById("mpTimelineItemsRow");
+        if (!container) return;
+
+        const qtd = parseInt(slide.mp_qtd_itens) || 5;
+        const icones = slide.mp_icones || ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'];
+
+        const items = [
+            { titulo: slide.pilar_1_titulo || 'População¹', valor: slide.pilar_1_texto || '297 Mil pessoas', icon: icones[0] || 'bi-person-fill' },
+            { titulo: slide.pilar_2_titulo || 'Área¹', valor: slide.pilar_2_texto || '65,701 km²', icon: icones[1] || 'bi-globe2' },
+            { titulo: slide.pilar_3_titulo || '15º PIB do País ²', valor: slide.pilar_3_texto || 'R$ 58 Bilhões', icon: icones[2] || 'bi-currency-dollar' },
+            { titulo: slide.pilar_4_titulo || 'IDHM³', valor: slide.pilar_4_texto || '0,786 Alto', icon: icones[3] || 'bi-heart-fill' },
+            { titulo: slide.pilar_5_titulo || 'FIRJAN', valor: slide.pilar_5_texto || '0,8529 42º do Estado', icon: icones[4] || 'bi-award-fill' }
+        ];
+
+        let html = '';
+        for (let i = 0; i < qtd; i++) {
+            const it = items[i];
+            html += `
+                <div class="mp-timeline-item" style="display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; min-width: 0;">
+                    <div class="mp-timeline-circle" style="width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: #ffffff; color: #0a1330; display: flex; align-items: center; justify-content: center; font-size: 1.6cqw; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); margin-bottom: 0.8cqw; transition: transform 0.2s ease;">
+                        <i class="${escapeHtml(it.icon)}"></i>
+                    </div>
+                    <div class="mp-item-title" style="font-size: 1.15cqw; font-weight: 700; color: #ffffff; line-height: 1.25; margin-bottom: 0.3cqw; white-space: normal; word-break: break-word;">${escapeHtml(it.titulo)}</div>
+                    <div class="mp-item-value" style="font-size: 1.05cqw; font-weight: 400; color: rgba(255, 255, 255, 0.85); line-height: 1.3; white-space: normal; word-break: break-word;">${escapeHtml(it.valor)}</div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    function renderMpOdsBadges(slide) {
+        const row = document.getElementById("mpOdsBadgesRow");
+        if (!row) return;
+
+        const nums = (slide.ods && slide.odsNums && slide.odsNums.length > 0)
+            ? slide.odsNums
+            : ["9", "11", "12", "16", "17"];
+
+        let html = `
+            <div style="width: 2.2cqw; height: 2.2cqw; background: #00689D; color: #fff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.4cqw; font-weight: 900; line-height: 1; padding: 0.2cqw; text-align: center; margin-right: 2px;">
+                <span>OBJETIVOS</span>
+                <span style="font-size: 0.3cqw;">DE SUSTENTÁVEL</span>
+            </div>
+        `;
+        nums.forEach(num => {
+            const opt = ODS_OPTIONS[num];
+            if (!opt) return;
+            html += `
+                <div style="width: 2.2cqw; height: 2.2cqw; background: ${opt.color}; color: #ffffff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); text-align: center; padding: 0.2cqw;">
+                    <span style="font-size: 0.9cqw; font-weight: 900; line-height: 1;">${opt.num}</span>
+                </div>
+            `;
+        });
+        row.innerHTML = html;
+    }
+
     function escapeHtml(str) {
         if (!str) return '';
         return String(str)
@@ -408,6 +617,97 @@ document.addEventListener("DOMContentLoaded", function() {
                     <div style="position:relative; z-index:1; margin-bottom:2px;">
                         <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'Capa'}</div>
                         <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${subtitle || 'Apresentação Executiva'}</div>
+                    </div>
+                    ${odsBadge}
+                    ${qrBadge}
+                </div>
+            `;
+        }
+
+        if (tpl === 'modulos_pilares') {
+            const isLinhaTempo = (slide.mp_estilo !== 'cards');
+            if (isLinhaTempo) {
+                const qtd = parseInt(slide.mp_qtd_itens) || 5;
+                const items = [
+                    slide.pilar_1_titulo || 'População¹',
+                    slide.pilar_2_titulo || 'Área¹',
+                    slide.pilar_3_titulo || 'PIB²',
+                    slide.pilar_4_titulo || 'IDHM³',
+                    slide.pilar_5_titulo || 'FIRJAN'
+                ];
+                let dotsHtml = '';
+                for (let i = 0; i < qtd; i++) {
+                    dotsHtml += `
+                        <div style="display:flex; flex-direction:column; align-items:center; flex:1; min-width:0;">
+                            <div style="width:5.5px; height:5.5px; border-radius:50%; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.4); margin-bottom:1.5px;"></div>
+                            <span style="font-size:2.2px; font-weight:700; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">${escapeHtml(items[i])}</span>
+                        </div>
+                    `;
+                }
+                const whiteLogosMini = buildLogosHtml({ ...slide, corTitulo: '#ffffff' }, true);
+                return `
+                    <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; background:#081026; box-sizing:border-box; overflow:hidden;">
+                        <div style="position:absolute; left:0; top:0; bottom:0; width:45%; background:url(https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=80) center/cover; opacity:0.45;"></div>
+                        <div style="position:absolute; inset:0; background:linear-gradient(to right, rgba(8,16,38,0.2) 0%, rgba(8,16,38,0.7) 45%, #081026 65%);"></div>
+                        <div style="position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div style="font-size:5.5px; font-weight:800; color:#ffffff; text-transform:uppercase; line-height:1.1;">${title || 'DADOS GERAIS'}</div>
+                                <div style="font-size:2.8px; color:rgba(255,255,255,0.85); line-height:1.1; margin-top:0.5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:55px;">${subtitle || 'Barueri polo empresarial...'}</div>
+                            </div>
+                            <div style="transform:scale(0.85); transform-origin:top right;">${whiteLogosMini}</div>
+                        </div>
+                        <div style="position:relative; z-index:2; width:100%; margin:2px 0;">
+                            <div style="position:absolute; top:2.8px; left:5px; right:5px; height:0; border-top:0.5px dashed rgba(255,255,255,0.4);"></div>
+                            <div style="position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start;">
+                                ${dotsHtml}
+                            </div>
+                        </div>
+                        <div style="position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:2px; color:rgba(255,255,255,0.45); font-style:italic;">¹Fonte: IBGE, SEADE...</span>
+                            <div style="display:flex; gap:1px;">
+                                <div style="width:3px; height:3px; border-radius:0.5px; background:#fd6925;"></div>
+                                <div style="width:3px; height:3px; border-radius:0.5px; background:#fd9d24;"></div>
+                                <div style="width:3px; height:3px; border-radius:0.5px; background:#bf8b2e;"></div>
+                                <div style="width:3px; height:3px; border-radius:0.5px; background:#00689d;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const logoHtml = buildLogosHtml(slide, true);
+            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
+            const textColor = slide.corTitulo || defaultTextColor;
+            const subColor = slide.corSubtitulo || defaultSubColor;
+            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '5.5px';
+            const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.3) + 'px' : '3.8px';
+
+            const p1 = escapeHtml(slide.pilar_1_titulo || 'Pilar 1');
+            const p2 = escapeHtml(slide.pilar_2_titulo || 'Pilar 2');
+            const p3 = escapeHtml(slide.pilar_3_titulo || 'Pilar 3');
+
+            return `
+                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.7); z-index:0;"></div>' : ''}
+                    <div style="position:relative; z-index:1; display:flex; flex-direction:column;">
+                        ${logoHtml}
+                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'Pilares de Sustentação'}</div>
+                        <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; margin-top:1px;">${subtitle || 'Diretrizes estratégicas do projeto'}</div>
+                    </div>
+                    <div style="position:relative; z-index:1; display:grid; grid-template-columns:repeat(3, 1fr); gap:2px; flex:1; margin-top:2px; align-items:stretch;">
+                        <div style="background:#f8fafc; border:0.5px solid #e2e8f0; border-top:1.5px solid #0052ff; border-radius:1.5px; padding:1.5px 1px; display:flex; flex-direction:column; justify-content:center; text-align:center;">
+                            <span style="font-size:3px; font-weight:800; color:#0052ff; line-height:1;">1</span>
+                            <span style="font-size:2.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:0.5px;">${p1}</span>
+                        </div>
+                        <div style="background:#f8fafc; border:0.5px solid #e2e8f0; border-top:1.5px solid #0052ff; border-radius:1.5px; padding:1.5px 1px; display:flex; flex-direction:column; justify-content:center; text-align:center;">
+                            <span style="font-size:3px; font-weight:800; color:#0052ff; line-height:1;">2</span>
+                            <span style="font-size:2.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:0.5px;">${p2}</span>
+                        </div>
+                        <div style="background:#f8fafc; border:0.5px solid #e2e8f0; border-top:1.5px solid #0052ff; border-radius:1.5px; padding:1.5px 1px; display:flex; flex-direction:column; justify-content:center; text-align:center;">
+                            <span style="font-size:3px; font-weight:800; color:#0052ff; line-height:1;">3</span>
+                            <span style="font-size:2.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:0.5px;">${p3}</span>
+                        </div>
                     </div>
                     ${odsBadge}
                     ${qrBadge}
@@ -1138,6 +1438,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const val = selectTemplate.value;
 
         if (layoutCapa) layoutCapa.style.display = "none";
+        if (layoutModulosPilares) layoutModulosPilares.style.display = "none";
         if (layoutImgTexto) layoutImgTexto.style.display = "none";
         if (layoutIndicadores) layoutIndicadores.style.display = "none";
         if (layoutGrafico) layoutGrafico.style.display = "none";
@@ -1146,6 +1447,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (layoutVideo) layoutVideo.style.display = "none";
 
         tplCapa.forEach(el => el.style.display = "none");
+        tplModulosPilares.forEach(el => el.style.display = "none");
         tplImgTexto.forEach(el => el.style.display = "none");
         tplIndicadores.forEach(el => el.style.display = "none");
         tplGrafico.forEach(el => el.style.display = "none");
@@ -1163,7 +1465,7 @@ document.addEventListener("DOMContentLoaded", function() {
             fgSubtitulo.style.display = "flex";
         } else if(val === "modulos_pilares") {
             if (layoutModulosPilares) layoutModulosPilares.style.display = "flex";
-            tplModulosPilares.forEach(el => el.style.display = "flex");
+            tplModulosPilares.forEach(el => el.style.display = "block");
             labelTitulo.textContent = "Título dos Pilares";
             labelSubtitulo.textContent = "Subtítulo / Introdução";
             fgSubtitulo.style.display = "flex";
@@ -1207,6 +1509,165 @@ document.addEventListener("DOMContentLoaded", function() {
         updateSlotsVisibility();
     }
 
+
+    function bindPilarField(inputEl, previewEl, key, defaultVal) {
+        if (!inputEl) return;
+        inputEl.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (slide) {
+                slide[key] = e.target.value;
+                if (previewEl) previewEl.textContent = e.target.value || defaultVal;
+                updateActiveThumbnail();
+            }
+        });
+    }
+    bindPilarField(inputPilar1Titulo, previewPilar1Titulo, "pilar_1_titulo", "Pilar 1");
+    bindPilarField(inputPilar1Texto, previewPilar1Texto, "pilar_1_texto", "Descrição do pilar 1");
+    bindPilarField(inputPilar2Titulo, previewPilar2Titulo, "pilar_2_titulo", "Pilar 2");
+    bindPilarField(inputPilar2Texto, previewPilar2Texto, "pilar_2_texto", "Descrição do pilar 2");
+    bindPilarField(inputPilar3Titulo, previewPilar3Titulo, "pilar_3_titulo", "Pilar 3");
+    bindPilarField(inputPilar3Texto, previewPilar3Texto, "pilar_3_texto", "Descrição do pilar 3");
+
+    const inputPilar4Titulo = document.getElementById("inputPilar4Titulo");
+    const inputPilar4Texto = document.getElementById("inputPilar4Texto");
+    const inputPilar5Titulo = document.getElementById("inputPilar5Titulo");
+    const inputPilar5Texto = document.getElementById("inputPilar5Texto");
+    const inputMpFonte = document.getElementById("inputMpFonte");
+    const selectMpQtdItens = document.getElementById("selectMpQtdItens");
+    const btnMpEstiloLinhaTempo = document.getElementById("btnMpEstiloLinhaTempo");
+    const btnMpEstiloCards = document.getElementById("btnMpEstiloCards");
+    const btnCarregarDadosCanva = document.getElementById("btnCarregarDadosCanva");
+    const btnUploadMpImagem = document.getElementById("btnUploadMpImagem");
+    const inputUploadMpImagem = document.getElementById("inputUploadMpImagem");
+
+    if (inputPilar4Titulo) {
+        inputPilar4Titulo.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) { s.pilar_4_titulo = e.target.value; renderMpTimelineItems(s); updateActiveThumbnail(); }
+        });
+    }
+    if (inputPilar4Texto) {
+        inputPilar4Texto.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) { s.pilar_4_texto = e.target.value; renderMpTimelineItems(s); updateActiveThumbnail(); }
+        });
+    }
+    if (inputPilar5Titulo) {
+        inputPilar5Titulo.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) { s.pilar_5_titulo = e.target.value; renderMpTimelineItems(s); updateActiveThumbnail(); }
+        });
+    }
+    if (inputPilar5Texto) {
+        inputPilar5Texto.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) { s.pilar_5_texto = e.target.value; renderMpTimelineItems(s); updateActiveThumbnail(); }
+        });
+    }
+
+    if (btnMpEstiloLinhaTempo && btnMpEstiloCards) {
+        btnMpEstiloLinhaTempo.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) {
+                s.mp_estilo = 'linha_tempo';
+                syncPilaresSlide(s);
+                updateActiveThumbnail();
+            }
+        });
+        btnMpEstiloCards.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) {
+                s.mp_estilo = 'cards';
+                syncPilaresSlide(s);
+                updateActiveThumbnail();
+            }
+        });
+    }
+
+    if (selectMpQtdItens) {
+        selectMpQtdItens.addEventListener("change", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) {
+                s.mp_qtd_itens = parseInt(e.target.value);
+                syncPilaresSlide(s);
+                updateActiveThumbnail();
+            }
+        });
+    }
+
+    document.querySelectorAll(".select-mp-icone").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) {
+                const idx = parseInt(sel.getAttribute("data-idx"));
+                if (!s.mp_icones) s.mp_icones = ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'];
+                s.mp_icones[idx] = e.target.value;
+                renderMpTimelineItems(s);
+                updateActiveThumbnail();
+            }
+        });
+    });
+
+    if (inputMpFonte) {
+        inputMpFonte.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) {
+                s.mp_fonte = e.target.value;
+                const preview = document.getElementById("previewMpFonte");
+                if (preview) preview.textContent = e.target.value;
+                updateActiveThumbnail();
+            }
+        });
+    }
+
+    if (btnCarregarDadosCanva) {
+        btnCarregarDadosCanva.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) {
+                s.mp_estilo = 'linha_tempo';
+                s.titulo = 'DADOS GERAIS';
+                s.subtitulo = 'Barueri é um dos principais polos empresariais do Estado de São Paulo. Situada na região oeste da Grande São Paulo, com acesso principal pela rodovia Castello Branco, a 26 quilômetros da capital Sao Paulo, neste ano completa 73 anos de emancipação política.';
+                s.mp_qtd_itens = 5;
+                s.pilar_1_titulo = 'População¹';
+                s.pilar_1_texto = '297 Mil pessoas';
+                s.pilar_2_titulo = 'Área¹';
+                s.pilar_2_texto = '65,701 km²';
+                s.pilar_3_titulo = '15º PIB do País ²';
+                s.pilar_3_texto = 'R$ 58 Bilhões';
+                s.pilar_4_titulo = 'IDHM³';
+                s.pilar_4_texto = '0,786 Alto';
+                s.pilar_5_titulo = 'FIRJAN';
+                s.pilar_5_texto = '0,8529 42º do Estado';
+                s.mp_fonte = '¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal';
+                s.mp_icones = ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'];
+                s.ods = true;
+                s.odsNums = ['9', '11', '12', '16', '17'];
+                if (inputTitulo) inputTitulo.value = s.titulo;
+                if (inputSubtitulo) inputSubtitulo.value = s.subtitulo;
+                syncPilaresSlide(s);
+                updateActiveThumbnail();
+            }
+        });
+    }
+
+    if (btnUploadMpImagem && inputUploadMpImagem) {
+        btnUploadMpImagem.addEventListener("click", () => {
+            inputUploadMpImagem.click();
+        });
+        inputUploadMpImagem.addEventListener("change", (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                const s = slides.find(item => item.id === activeSlideId);
+                if (s) {
+                    s.mp_imagem = url;
+                    const img = document.getElementById("mpBgImage");
+                    if (img) img.src = url;
+                    updateActiveThumbnail();
+                }
+            }
+        });
+    }
 
     if (inputVideoUrl) {
         inputVideoUrl.addEventListener("input", (e) => {
@@ -1353,6 +1814,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 slide.mapaPins = slide.mapaPins || [];
                 syncMapaSidebar(slide);
                 renderSlideMap(slide);
+            }
+            if(slide.template === "modulos_pilares") {
+                syncPilaresSlide(slide);
             }
             if(slide.template === "video") {
                 slide.videoUrl = (slide.videoUrl !== undefined) ? slide.videoUrl : "https://www.youtube.com/watch?v=ScMzIvxBSi4";
@@ -1685,6 +2149,12 @@ document.addEventListener("DOMContentLoaded", function() {
             mapaTipo: "barueri",
             mapaPins: [],
             videoUrl: "",
+            pilar_1_titulo: "Pilar 1",
+            pilar_1_texto: "Descrição do pilar 1",
+            pilar_2_titulo: "Pilar 2",
+            pilar_2_texto: "Descrição do pilar 2",
+            pilar_3_titulo: "Pilar 3",
+            pilar_3_texto: "Descrição do pilar 3",
             encEmail: "contato@barueri.sp.gov.br",
             encTelefone: "(11) 4199-8000",
             encSite: "www.barueri.sp.gov.br" ,
