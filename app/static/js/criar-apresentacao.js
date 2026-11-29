@@ -118,6 +118,103 @@ document.addEventListener("DOMContentLoaded", function() {
     const tplGrafico = document.querySelectorAll(".tpl-grafico");
     const layoutMapa = document.querySelector(".layout-mapa");
     const tplMapa = document.querySelectorAll(".tpl-mapa");
+    const layoutEncerramento = document.querySelector(".layout-encerramento");
+    const tplEncerramento = document.querySelectorAll(".tpl-encerramento");
+    const inputEncEmail = document.getElementById("inputEncEmail");
+    const inputEncTelefone = document.getElementById("inputEncTelefone");
+    const inputEncSite = document.getElementById("inputEncSite");
+    const previewEncEmail = document.getElementById("previewEncEmail");
+    const previewEncTelefone = document.getElementById("previewEncTelefone");
+    const previewEncSite = document.getElementById("previewEncSite");
+    const layoutApresentador = document.querySelector(".layout-apresentador");
+    const tplApresentador = document.querySelectorAll(".tpl-apresentador");
+    const selectImportarAutoridade = document.getElementById("selectImportarAutoridade");
+    const btnSalvarAutoridadeCatalogo = document.getElementById("btnSalvarAutoridadeCatalogo");
+    const inputApresCargo = document.getElementById("inputApresCargo");
+    const inputApresSecretaria = document.getElementById("inputApresSecretaria");
+    const btnUploadApresFoto = document.getElementById("btnUploadApresFoto");
+    const inputUploadApresFoto = document.getElementById("inputUploadApresFoto");
+    const apresFotoThumbPreview = document.getElementById("apresFotoThumbPreview");
+    const inputApresConq1 = document.getElementById("inputApresConq1");
+    const inputApresConq2 = document.getElementById("inputApresConq2");
+    const inputApresConq3 = document.getElementById("inputApresConq3");
+    const inputApresConq4 = document.getElementById("inputApresConq4");
+    const previewApresFoto = document.getElementById("previewApresFoto");
+    const previewApresCargoBadge = document.getElementById("previewApresCargoBadge");
+    const previewApresSecretariaBadge = document.getElementById("previewApresSecretariaBadge");
+    const previewApresConq1 = document.getElementById("previewApresConq1");
+    const previewApresConq2 = document.getElementById("previewApresConq2");
+    const previewApresConq3 = document.getElementById("previewApresConq3");
+    const previewApresConq4 = document.getElementById("previewApresConq4");
+    const layoutPremiosMarcos = document.querySelector(".layout-premios-marcos");
+    const tplPremios = document.querySelectorAll(".tpl-premios");
+    const premiosGridPreview = document.getElementById("premiosGridPreview");
+    const premiosListEdit = document.getElementById("premiosListEdit");
+    const premiosCountBadge = document.getElementById("premiosCountBadge");
+    const selectPremioCatalogo = document.getElementById("selectPremioCatalogo");
+    const btnAddPremioMarco = document.getElementById("btnAddPremioMarco");
+
+    const PREMIOS_CATALOGO_PRESETS = {
+        smart_cities: {
+            nome: "Ranking Smart Cities 2025",
+            ano: "2025",
+            entidade: "Urban Systems / Necta",
+            categoria: "1º Lugar • Governança & Tecnologia",
+            icone: "bi-trophy-fill",
+            cor: "#d97706"
+        },
+        gfhs: {
+            nome: "Prêmio GFHS — Cidades Sustentáveis",
+            ano: "2024",
+            entidade: "Global Forum on Human Settlements (ONU)",
+            categoria: "Reconhecimento Internacional",
+            icone: "bi-globe-americas",
+            cor: "#0052ff"
+        },
+        inovacidade: {
+            nome: "Prêmio InovaCidade",
+            ano: "2024",
+            entidade: "Smart City Business America",
+            categoria: "Inovação & Transformação Digital",
+            icone: "bi-award-fill",
+            cor: "#10b981"
+        },
+        sem_papel: {
+            nome: "Barueri Sem Papel — Governo Digital",
+            ano: "2025",
+            entidade: "CIT Barueri / Rede Cidade Digital",
+            categoria: "Eficiência & Desburocratização",
+            icone: "bi-patch-check-fill",
+            cor: "#7c3aed"
+        }
+    };
+
+    function getDefaultPremiosList() {
+        return [
+            { id: 1, ...PREMIOS_CATALOGO_PRESETS.smart_cities },
+            { id: 2, ...PREMIOS_CATALOGO_PRESETS.gfhs },
+            { id: 3, ...PREMIOS_CATALOGO_PRESETS.inovacidade },
+            { id: 4, ...PREMIOS_CATALOGO_PRESETS.sem_papel }
+        ];
+    }
+
+    const DEFAULT_APRES_FOTO = "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80";
+    let catalogoAutoridades = [
+        {
+            id: "randal_jonatas",
+            nome: "Jonatas Randal",
+            cargo: "Secretário Municipal",
+            secretaria: "Secretaria de Inovação e Tecnologia (SIT)",
+            biografia: "Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.",
+            foto_url: DEFAULT_APRES_FOTO,
+            conquistas: [
+                "+27 anos na política",
+                "Criador do Barueri sem Papel",
+                "+20 prêmios",
+                "1º Secretário do Metaverso"
+            ]
+        }
+    ];
     const slideMapContainer = document.getElementById("slideMapContainer");
     const mapaTipoRadios = document.querySelectorAll("input[name='mapaTipoRadio']");
     const mapaPinsBadge = document.getElementById("mapaPinsBadge");
@@ -437,6 +534,104 @@ document.addEventListener("DOMContentLoaded", function() {
             `;
         }
 
+        if (tpl === 'premios_marcos') {
+            const logoHtml = buildLogosHtml(slide, true);
+            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const textColor = slide.corTitulo || defaultTextColor;
+            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.4) + 'px' : '5.5px';
+            const listaP = Array.isArray(slide.premiosMarcos) && slide.premiosMarcos.length ? slide.premiosMarcos : getDefaultPremiosList();
+            const cols = listaP.length === 3 ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)';
+
+            return `
+                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : ''}
+                    <div style="position:relative; z-index:1;">
+                        ${logoHtml}
+                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1; margin-top:1px;">${title || 'Prêmios e Reconhecimentos'}</div>
+                    </div>
+                    <div style="position:relative; z-index:1; display:grid; grid-template-columns:${cols}; gap:1.5px; margin-top:2px; flex:1; align-content:center;">
+                        ${listaP.slice(0, 4).map(p => `
+                            <div style="background:#fffbeb; border:0.5px solid #fde68a; border-left:1.2px solid ${p.cor || '#d97706'}; border-radius:1.5px; padding:1px 1.5px; overflow:hidden;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span style="font-size:2px; font-weight:800; color:${p.cor || '#d97706'}; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.categoria || 'Premiação')}</span>
+                                    <span style="font-size:2px; font-weight:900; color:#92400e;">${escapeHtml(p.ano || '2025')}</span>
+                                </div>
+                                <div style="font-size:2.6px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${escapeHtml(p.nome)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${odsBadge}
+                    ${qrBadge}
+                </div>
+            `;
+        }
+
+        if (tpl === 'apresentador') {
+            const logoHtml = buildLogosHtml(slide, true);
+            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#475569';
+            const textColor = slide.corTitulo || defaultTextColor;
+            const subColor = slide.corSubtitulo || defaultSubColor;
+            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.4) + 'px' : '5.8px';
+            const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.2) + 'px' : '3.4px';
+            const fotoSrc = slide.apresFoto || DEFAULT_APRES_FOTO;
+            const cargoVal = escapeHtml(slide.apresCargo || 'Secretário Municipal');
+            const conqs = Array.isArray(slide.apresConquistas) && slide.apresConquistas.length ? slide.apresConquistas : ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'];
+
+            return `
+                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : ''}
+                    <div style="position:relative; z-index:1;">${logoHtml}</div>
+                    <div style="position:relative; z-index:1; flex:1; display:grid; grid-template-columns:34% 63%; gap:3%; align-items:center; min-height:0;">
+                        <div style="height:92%; border-radius:2px; overflow:hidden; border:0.6px solid #0052ff; position:relative; background:#0f172a;">
+                            <img src="${fotoSrc}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                            <span style="position:absolute; bottom:1px; left:1px; right:1px; background:rgba(0,82,255,0.9); color:#fff; font-size:2.2px; font-weight:800; padding:0.5px 1px; border-radius:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${cargoVal}</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; justify-content:center; min-width:0; gap:1px;">
+                            <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Jonatas Randal'}</div>
+                            <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${subtitle || 'Perfil de Autoridade'}</div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; margin-top:1px;">
+                                ${conqs.slice(0, 4).map(c => `<span style="font-size:2.1px; background:#f8fafc; border-left:1px solid #0052ff; padding:0.8px 1px; color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c)}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    ${odsBadge}
+                    ${qrBadge}
+                </div>
+            `;
+        }
+
+        if (tpl === 'encerramento') {
+            const logoHtml = buildLogosHtml(slide, true);
+            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
+            const textColor = slide.corTitulo || defaultTextColor;
+            const subColor = slide.corSubtitulo || defaultSubColor;
+            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '7px';
+            const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.3) + 'px' : '4px';
+            const emailVal = escapeHtml(slide.encEmail || 'contato@barueri.sp.gov.br');
+            const telVal = escapeHtml(slide.encTelefone || '(11) 4199-8000');
+            const siteVal = escapeHtml(slide.encSite || 'www.barueri.sp.gov.br');
+
+            return `
+                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:0;"></div>' : ''}
+                    <div style="position:relative; z-index:1;">${logoHtml}</div>
+                    <div style="position:relative; z-index:1; text-align:center; padding:0 4px;">
+                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'Obrigado!'}</div>
+                        <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; margin-top:1px;">${subtitle || 'Encerramento Institucional'}</div>
+                    </div>
+                    <div style="position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,1fr); gap:1.5px; border-top:0.5px solid #e2e8f0; padding-top:1.5px;">
+                        <span style="font-size:2.4px; color:#334155; background:rgba(248,250,252,0.9); border-radius:1px; padding:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${emailVal}</span>
+                        <span style="font-size:2.4px; color:#334155; background:rgba(248,250,252,0.9); border-radius:1px; padding:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${telVal}</span>
+                        <span style="font-size:2.4px; color:#334155; background:rgba(248,250,252,0.9); border-radius:1px; padding:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${siteVal}</span>
+                    </div>
+                    ${odsBadge}
+                    ${qrBadge}
+                </div>
+            `;
+        }
+
         if (tpl === 'mapa') {
             const logoHtml = buildLogosHtml(slide, true);
             const pinCount = (slide.mapaPins || []).length;
@@ -567,6 +762,50 @@ document.addEventListener("DOMContentLoaded", function() {
         updatePreviewMedia();
         if(slide.template === "grafico") renderChart(slide);
         if(slide.template === "indicadores") renderIndicadores(slide);
+        if(slide.template === "premios_marcos") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!" || slide.titulo === "Jonatas Randal") {
+                slide.titulo = "Prêmios e Reconhecimentos Oficiais";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
+                slide.subtitulo = "Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            renderPremiosMarcos(slide);
+        }
+        if(slide.template === "apresentador") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
+                slide.titulo = "Jonatas Randal";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo")) {
+                slide.subtitulo = "Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            syncApresentadorSlide(slide);
+        }
+        if(slide.template === "encerramento") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide") {
+                slide.titulo = "Obrigado!";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide") {
+                slide.subtitulo = "Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            slide.encEmail = slide.encEmail || "contato@barueri.sp.gov.br";
+            slide.encTelefone = slide.encTelefone || "(11) 4199-8000";
+            slide.encSite = slide.encSite || "www.barueri.sp.gov.br";
+            if (inputEncEmail) inputEncEmail.value = slide.encEmail;
+            if (inputEncTelefone) inputEncTelefone.value = slide.encTelefone;
+            if (inputEncSite) inputEncSite.value = slide.encSite;
+            if (previewEncEmail) previewEncEmail.textContent = slide.encEmail;
+            if (previewEncTelefone) previewEncTelefone.textContent = slide.encTelefone;
+            if (previewEncSite) previewEncSite.textContent = slide.encSite;
+        }
         if(slide.template === "mapa") {
             slide.mapaTipo = slide.mapaTipo || "barueri";
             slide.mapaPins = slide.mapaPins || [];
@@ -792,7 +1031,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const oldInd = document.getElementById('dyn-ind-slots');
         if(oldInd) oldInd.remove();
 
-        if (tpl === "capa" || tpl === "grafico") {
+        if (tpl === "capa" || tpl === "grafico" || tpl === "encerramento" || tpl === "apresentador" || tpl === "premios_marcos") {
             if(globalContainer) globalContainer.innerHTML = combinedHtml;
         } else if (tpl === "imagem_texto") {
             // itOdsSlot is no longer used for ODS, but we can leave it empty
@@ -940,12 +1179,18 @@ document.addEventListener("DOMContentLoaded", function() {
         if (layoutIndicadores) layoutIndicadores.style.display = "none";
         if (layoutGrafico) layoutGrafico.style.display = "none";
         if (layoutMapa) layoutMapa.style.display = "none";
+        if (layoutEncerramento) layoutEncerramento.style.display = "none";
+        if (layoutApresentador) layoutApresentador.style.display = "none";
+        if (layoutPremiosMarcos) layoutPremiosMarcos.style.display = "none";
 
         tplCapa.forEach(el => el.style.display = "none");
         tplImgTexto.forEach(el => el.style.display = "none");
         tplIndicadores.forEach(el => el.style.display = "none");
         tplGrafico.forEach(el => el.style.display = "none");
         tplMapa.forEach(el => el.style.display = "none");
+        tplEncerramento.forEach(el => el.style.display = "none");
+        tplApresentador.forEach(el => el.style.display = "none");
+        tplPremios.forEach(el => el.style.display = "none");
 
         document.getElementById("activeSlideSurface").className = "slide-surface template-" + val;
 
@@ -973,6 +1218,24 @@ document.addEventListener("DOMContentLoaded", function() {
             labelTitulo.textContent = "Título";
             labelSubtitulo.textContent = "Texto Introdutório";
             fgSubtitulo.style.display = "flex";
+        } else if(val === "premios_marcos") {
+            if (layoutPremiosMarcos) layoutPremiosMarcos.style.display = "flex";
+            tplPremios.forEach(el => el.style.display = "block");
+            labelTitulo.textContent = "Título do Slide";
+            labelSubtitulo.textContent = "Subtítulo / Contexto";
+            fgSubtitulo.style.display = "flex";
+        } else if(val === "apresentador") {
+            if (layoutApresentador) layoutApresentador.style.display = "flex";
+            tplApresentador.forEach(el => el.style.display = "block");
+            labelTitulo.textContent = "Nome Completo da Autoridade";
+            labelSubtitulo.textContent = "Minibiografia Profissional Oficial";
+            fgSubtitulo.style.display = "flex";
+        } else if(val === "encerramento") {
+            if (layoutEncerramento) layoutEncerramento.style.display = "flex";
+            tplEncerramento.forEach(el => el.style.display = "block");
+            labelTitulo.textContent = "Título de Encerramento";
+            labelSubtitulo.textContent = "Mensagem Final";
+            fgSubtitulo.style.display = "flex";
         } else if(val === "mapa") {
             if (layoutMapa) layoutMapa.style.display = "flex";
             tplMapa.forEach(el => el.style.display = "block");
@@ -982,6 +1245,372 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         updateSlotsVisibility();
+    }
+
+    function renderPremiosMarcos(slide) {
+        if (!slide) return;
+        if (!Array.isArray(slide.premiosMarcos) || slide.premiosMarcos.length === 0) {
+            slide.premiosMarcos = getDefaultPremiosList();
+        }
+        const lista = slide.premiosMarcos;
+
+        if (premiosCountBadge) {
+            premiosCountBadge.textContent = `${lista.length} / 4`;
+        }
+
+        // Renderiza no Palco do Slide (Grid de 3 ou 4 troféus/selos)
+        if (premiosGridPreview) {
+            premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+            premiosGridPreview.innerHTML = lista.map((p, idx) => {
+                const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
+                const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
+                return `
+                    <div style="background: rgba(255, 255, 255, 0.96); border: 1px solid #e2e8f0; border-top: 0.4cqw solid ${cor}; border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; box-shadow: 0 0.5cqw 1.5cqw rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqw;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6cqw;">
+                            <div style="display: flex; align-items: center; gap: 0.65cqw; min-width: 0;">
+                                <div style="width: 3cqw; height: 3cqw; border-radius: 0.8cqw; background: ${cor}18; color: ${cor}; display: flex; align-items: center; justify-content: center; font-size: 1.45cqw; flex-shrink: 0;">
+                                    <i class="bi ${icone}"></i>
+                                </div>
+                                <span style="background: ${cor}15; color: ${cor}; border: 1px solid ${cor}35; font-size: 0.85cqw; font-weight: 800; padding: 0.25cqw 0.7cqw; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    ${escapeHtml(p.categoria || "Reconhecimento Oficial")}
+                                </span>
+                            </div>
+                            <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.95cqw; font-weight: 900; padding: 0.22cqw 0.7cqw; border-radius: 0.5cqw; flex-shrink: 0;">
+                                ${escapeHtml(p.ano || "2025")}
+                            </span>
+                        </div>
+
+                        <div>
+                            <h3 style="margin: 0 0 0.35cqw 0; font-size: 1.48cqw; font-weight: 800; color: #0f172a; line-height: 1.22;">
+                                ${escapeHtml(p.nome || "Nome do Prêmio")}
+                            </h3>
+                            <div style="display: flex; align-items: center; gap: 0.45cqw; font-size: 1.02cqw; font-weight: 600; color: #64748b;">
+                                <i class="bi bi-building-check" style="color: ${cor};"></i>
+                                <span>${escapeHtml(p.entidade || "Entidade Concedente")}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Renderiza os cards de edição na Sidebar Direita
+        if (premiosListEdit) {
+            premiosListEdit.innerHTML = lista.map((p, idx) => `
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid ${p.cor || '#d97706'}; border-radius: 8px; padding: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <strong style="font-size: 0.78rem; color: #1e293b;">
+                            <i class="bi bi-trophy-fill text-warning me-1"></i> Troféu / Selo #${idx + 1}
+                        </strong>
+                        ${lista.length > 1 ? `
+                        <button type="button" class="btn-del-premio" data-idx="${idx}" style="background: none; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 0 4px;" title="Remover troféu">
+                            <i class="bi bi-trash"></i>
+                        </button>` : ''}
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 74px; gap: 6px; margin-bottom: 6px;">
+                        <div>
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Nome do Prêmio</label>
+                            <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="nome" value="${escapeHtml(p.nome || '')}" placeholder="Ex: Ranking Smart Cities" style="font-size: 0.78rem; padding: 5px 8px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Ano</label>
+                            <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="ano" value="${escapeHtml(p.ano || '')}" placeholder="2025" style="font-size: 0.78rem; padding: 5px 8px; text-align: center;">
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 6px;">
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Entidade Concedente</label>
+                        <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="entidade" value="${escapeHtml(p.entidade || '')}" placeholder="Ex: Urban Systems / ONU" style="font-size: 0.78rem; padding: 5px 8px;">
+                    </div>
+
+                    <div>
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Badge da Categoria</label>
+                        <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="categoria" value="${escapeHtml(p.categoria || '')}" placeholder="Ex: 1º Lugar • Governança" style="font-size: 0.78rem; padding: 5px 8px;">
+                    </div>
+                </div>
+            `).join("");
+
+            premiosListEdit.querySelectorAll(".inp-premio-field").forEach(inp => {
+                inp.addEventListener("input", (e) => {
+                    const i = Number(e.target.dataset.idx);
+                    const field = e.target.dataset.field;
+                    if (slide.premiosMarcos && slide.premiosMarcos[i]) {
+                        slide.premiosMarcos[i][field] = e.target.value;
+                        // Atualiza apenas o palco e a miniatura para não perder o foco do input
+                        if (premiosGridPreview) {
+                            const temp = premiosListEdit;
+                            renderPremiosMarcosPalcoOnly(slide);
+                        }
+                        updateActiveThumbnail();
+                    }
+                });
+            });
+
+            premiosListEdit.querySelectorAll(".btn-del-premio").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const i = Number(e.currentTarget.dataset.idx);
+                    slide.premiosMarcos.splice(i, 1);
+                    renderPremiosMarcos(slide);
+                    updateActiveThumbnail();
+                });
+            });
+        }
+    }
+
+    function renderPremiosMarcosPalcoOnly(slide) {
+        if (!premiosGridPreview || !slide || !Array.isArray(slide.premiosMarcos)) return;
+        const lista = slide.premiosMarcos;
+        premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+        premiosGridPreview.innerHTML = lista.map((p, idx) => {
+            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
+            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
+            return `
+                <div style="background: rgba(255, 255, 255, 0.96); border: 1px solid #e2e8f0; border-top: 0.4cqw solid ${cor}; border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; box-shadow: 0 0.5cqw 1.5cqw rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqw;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6cqw;">
+                        <div style="display: flex; align-items: center; gap: 0.65cqw; min-width: 0;">
+                            <div style="width: 3cqw; height: 3cqw; border-radius: 0.8cqw; background: ${cor}18; color: ${cor}; display: flex; align-items: center; justify-content: center; font-size: 1.45cqw; flex-shrink: 0;">
+                                <i class="bi ${icone}"></i>
+                            </div>
+                            <span style="background: ${cor}15; color: ${cor}; border: 1px solid ${cor}35; font-size: 0.85cqw; font-weight: 800; padding: 0.25cqw 0.7cqw; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                ${escapeHtml(p.categoria || "Reconhecimento Oficial")}
+                            </span>
+                        </div>
+                        <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.95cqw; font-weight: 900; padding: 0.22cqw 0.7cqw; border-radius: 0.5cqw; flex-shrink: 0;">
+                            ${escapeHtml(p.ano || "2025")}
+                        </span>
+                    </div>
+
+                    <div>
+                        <h3 style="margin: 0 0 0.35cqw 0; font-size: 1.48cqw; font-weight: 800; color: #0f172a; line-height: 1.22;">
+                            ${escapeHtml(p.nome || "Nome do Prêmio")}
+                        </h3>
+                        <div style="display: flex; align-items: center; gap: 0.45cqw; font-size: 1.02cqw; font-weight: 600; color: #64748b;">
+                            <i class="bi bi-building-check" style="color: ${cor};"></i>
+                            <span>${escapeHtml(p.entidade || "Entidade Concedente")}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    if (btnAddPremioMarco) {
+        btnAddPremioMarco.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            if (!Array.isArray(s.premiosMarcos)) s.premiosMarcos = getDefaultPremiosList();
+            if (s.premiosMarcos.length >= 4) {
+                alert("O grid comporta no máximo 4 troféus/selos por slide. Remova um item caso queira substituí-lo.");
+                return;
+            }
+            const key = selectPremioCatalogo ? selectPremioCatalogo.value : "custom";
+            const preset = PREMIOS_CATALOGO_PRESETS[key] || {
+                nome: "Novo Prêmio / Reconhecimento",
+                ano: "2025",
+                entidade: "Entidade Concedente Oficial",
+                categoria: "Destaque Institucional",
+                icone: "bi-trophy-fill",
+                cor: "#d97706"
+            };
+            s.premiosMarcos.push({ id: Date.now(), ...preset });
+            renderPremiosMarcos(s);
+            updateActiveThumbnail();
+        });
+    }
+
+    function syncApresentadorSlide(slide) {
+        if (!slide) return;
+        slide.apresCargo = slide.apresCargo || "Secretário Municipal";
+        slide.apresSecretaria = slide.apresSecretaria || "Secretaria de Inovação e Tecnologia (SIT)";
+        slide.apresFoto = slide.apresFoto || DEFAULT_APRES_FOTO;
+        if (!Array.isArray(slide.apresConquistas) || slide.apresConquistas.length === 0) {
+            slide.apresConquistas = [
+                "+27 anos na política",
+                "Criador do Barueri sem Papel",
+                "+20 prêmios",
+                "1º Secretário do Metaverso"
+            ];
+        }
+        while (slide.apresConquistas.length < 4) {
+            slide.apresConquistas.push("");
+        }
+
+        if (inputApresCargo) inputApresCargo.value = slide.apresCargo;
+        if (inputApresSecretaria) inputApresSecretaria.value = slide.apresSecretaria;
+        if (apresFotoThumbPreview) apresFotoThumbPreview.src = slide.apresFoto;
+        if (previewApresFoto) previewApresFoto.src = slide.apresFoto;
+        if (previewApresCargoBadge) previewApresCargoBadge.textContent = slide.apresCargo;
+        if (previewApresSecretariaBadge) previewApresSecretariaBadge.textContent = slide.apresSecretaria;
+
+        if (inputApresConq1) inputApresConq1.value = slide.apresConquistas[0] || "";
+        if (inputApresConq2) inputApresConq2.value = slide.apresConquistas[1] || "";
+        if (inputApresConq3) inputApresConq3.value = slide.apresConquistas[2] || "";
+        if (inputApresConq4) inputApresConq4.value = slide.apresConquistas[3] || "";
+
+        if (previewApresConq1) previewApresConq1.textContent = slide.apresConquistas[0] || "Destaque 1";
+        if (previewApresConq2) previewApresConq2.textContent = slide.apresConquistas[1] || "Destaque 2";
+        if (previewApresConq3) previewApresConq3.textContent = slide.apresConquistas[2] || "Destaque 3";
+        if (previewApresConq4) previewApresConq4.textContent = slide.apresConquistas[3] || "Destaque 4";
+    }
+
+    function popularSelectAutoridades() {
+        if (!selectImportarAutoridade) return;
+        selectImportarAutoridade.innerHTML =
+            `<option value="">-- Selecionar autoridade cadastrada (1 clique) --</option>` +
+            catalogoAutoridades.map((a, idx) => `<option value="${idx}">${escapeHtml(a.nome)} — ${escapeHtml(a.cargo || '')}</option>`).join("");
+    }
+
+    async function carregarCatalogoAutoridadesBanco() {
+        popularSelectAutoridades();
+        try {
+            const resp = await fetch("/apresentacao/api/apresentadores");
+            if (resp.ok) {
+                const dados = await resp.json();
+                if (dados.status === "sucesso" && Array.isArray(dados.apresentadores) && dados.apresentadores.length > 0) {
+                    catalogoAutoridades = dados.apresentadores;
+                    popularSelectAutoridades();
+                }
+            }
+        } catch (err) {
+            console.warn("Usando catálogo local de autoridades:", err);
+        }
+    }
+    carregarCatalogoAutoridadesBanco();
+
+    if (selectImportarAutoridade) {
+        selectImportarAutoridade.addEventListener("change", (e) => {
+            const idx = e.target.value;
+            if (idx === "") return;
+            const aut = catalogoAutoridades[Number(idx)];
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!aut || !s) return;
+
+            s.titulo = aut.nome || "Jonatas Randal";
+            s.subtitulo = aut.biografia || "";
+            s.apresCargo = aut.cargo || "Secretário Municipal";
+            s.apresSecretaria = aut.secretaria || "Secretaria Municipal de Barueri";
+            s.apresFoto = aut.foto_url || DEFAULT_APRES_FOTO;
+            const topicos = Array.isArray(aut.conquistas) && aut.conquistas.length
+                ? [...aut.conquistas]
+                : ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
+            while (topicos.length < 4) topicos.push("");
+            s.apresConquistas = topicos.slice(0, 4);
+
+            inputTitulo.value = s.titulo;
+            inputSubtitulo.value = s.subtitulo;
+            updatePreviewTexts();
+            syncApresentadorSlide(s);
+            updateActiveThumbnail();
+        });
+    }
+
+    if (btnSalvarAutoridadeCatalogo) {
+        btnSalvarAutoridadeCatalogo.addEventListener("click", async () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            const payload = {
+                nome: (s.titulo || "").trim(),
+                cargo: (s.apresCargo || "").trim(),
+                secretaria: (s.apresSecretaria || "").trim(),
+                biografia: (s.subtitulo || "").trim(),
+                foto_url: s.apresFoto || DEFAULT_APRES_FOTO,
+                conquistas: Array.isArray(s.apresConquistas) ? s.apresConquistas : []
+            };
+            try {
+                const resp = await fetch("/apresentacao/api/apresentadores", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const dados = await resp.json();
+                if (resp.ok && dados.status === "sucesso") {
+                    await carregarCatalogoAutoridadesBanco();
+                    alert(dados.mensagem || "Autoridade salva no catálogo com sucesso!");
+                } else {
+                    alert(dados.mensagem || "Não foi possível salvar no catálogo.");
+                }
+            } catch (err) {
+                console.error("Erro ao salvar autoridade no catálogo:", err);
+            }
+        });
+    }
+
+    if (inputApresCargo) {
+        inputApresCargo.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) s.apresCargo = e.target.value;
+            if (previewApresCargoBadge) previewApresCargoBadge.textContent = e.target.value || "Cargo";
+            updateActiveThumbnail();
+        });
+    }
+
+    if (inputApresSecretaria) {
+        inputApresSecretaria.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) s.apresSecretaria = e.target.value;
+            if (previewApresSecretariaBadge) previewApresSecretariaBadge.textContent = e.target.value || "Secretaria";
+            updateActiveThumbnail();
+        });
+    }
+
+    if (btnUploadApresFoto && inputUploadApresFoto) {
+        btnUploadApresFoto.addEventListener("click", () => inputUploadApresFoto.click());
+        inputUploadApresFoto.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    const s = slides.find(item => item.id === activeSlideId);
+                    if (s) {
+                        s.apresFoto = ev.target.result;
+                        syncApresentadorSlide(s);
+                        updateActiveThumbnail();
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    [inputApresConq1, inputApresConq2, inputApresConq3, inputApresConq4].forEach((inp, idx) => {
+        if (!inp) return;
+        inp.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            if (!Array.isArray(s.apresConquistas)) {
+                s.apresConquistas = ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
+            }
+            s.apresConquistas[idx] = e.target.value;
+            const previews = [previewApresConq1, previewApresConq2, previewApresConq3, previewApresConq4];
+            if (previews[idx]) previews[idx].textContent = e.target.value || `Destaque ${idx + 1}`;
+            updateActiveThumbnail();
+        });
+    });
+
+    if (inputEncEmail) {
+        inputEncEmail.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) s.encEmail = e.target.value;
+            if (previewEncEmail) previewEncEmail.textContent = e.target.value || "contato@barueri.sp.gov.br";
+            updateActiveThumbnail();
+        });
+    }
+    if (inputEncTelefone) {
+        inputEncTelefone.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) s.encTelefone = e.target.value;
+            if (previewEncTelefone) previewEncTelefone.textContent = e.target.value || "(11) 4199-8000";
+            updateActiveThumbnail();
+        });
+    }
+    if (inputEncSite) {
+        inputEncSite.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) s.encSite = e.target.value;
+            if (previewEncSite) previewEncSite.textContent = e.target.value || "www.barueri.sp.gov.br";
+            updateActiveThumbnail();
+        });
     }
 
     inputTitulo.addEventListener("input", (e) => {
@@ -1042,6 +1671,50 @@ document.addEventListener("DOMContentLoaded", function() {
             updatePreviewMedia();
             if(slide.template === "grafico") renderChart(slide);
             if(slide.template === "indicadores") renderIndicadores(slide);
+        if(slide.template === "premios_marcos") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!" || slide.titulo === "Jonatas Randal") {
+                slide.titulo = "Prêmios e Reconhecimentos Oficiais";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
+                slide.subtitulo = "Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            renderPremiosMarcos(slide);
+        }
+        if(slide.template === "apresentador") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
+                slide.titulo = "Jonatas Randal";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo")) {
+                slide.subtitulo = "Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            syncApresentadorSlide(slide);
+        }
+        if(slide.template === "encerramento") {
+            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide") {
+                slide.titulo = "Obrigado!";
+                inputTitulo.value = slide.titulo;
+            }
+            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide") {
+                slide.subtitulo = "Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.";
+                inputSubtitulo.value = slide.subtitulo;
+            }
+            updatePreviewTexts();
+            slide.encEmail = slide.encEmail || "contato@barueri.sp.gov.br";
+            slide.encTelefone = slide.encTelefone || "(11) 4199-8000";
+            slide.encSite = slide.encSite || "www.barueri.sp.gov.br";
+            if (inputEncEmail) inputEncEmail.value = slide.encEmail;
+            if (inputEncTelefone) inputEncTelefone.value = slide.encTelefone;
+            if (inputEncSite) inputEncSite.value = slide.encSite;
+            if (previewEncEmail) previewEncEmail.textContent = slide.encEmail;
+            if (previewEncTelefone) previewEncTelefone.textContent = slide.encTelefone;
+            if (previewEncSite) previewEncSite.textContent = slide.encSite;
+        }
             if(slide.template === "mapa") {
                 slide.mapaTipo = slide.mapaTipo || "barueri";
                 slide.mapaPins = slide.mapaPins || [];
@@ -1053,6 +1726,33 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 
     function syncSlideLogos() {
+        if (inputEncEmail && !inputEncEmail.dataset.bound) {
+            inputEncEmail.dataset.bound = "1";
+            inputEncEmail.addEventListener("input", (e) => {
+                const s = slides.find(item => item.id === activeSlideId);
+                if (s) s.encEmail = e.target.value;
+                if (previewEncEmail) previewEncEmail.textContent = e.target.value || "contato@barueri.sp.gov.br";
+                updateActiveThumbnail();
+            });
+        }
+        if (inputEncTelefone && !inputEncTelefone.dataset.bound) {
+            inputEncTelefone.dataset.bound = "1";
+            inputEncTelefone.addEventListener("input", (e) => {
+                const s = slides.find(item => item.id === activeSlideId);
+                if (s) s.encTelefone = e.target.value;
+                if (previewEncTelefone) previewEncTelefone.textContent = e.target.value || "(11) 4199-8000";
+                updateActiveThumbnail();
+            });
+        }
+        if (inputEncSite && !inputEncSite.dataset.bound) {
+            inputEncSite.dataset.bound = "1";
+            inputEncSite.addEventListener("input", (e) => {
+                const s = slides.find(item => item.id === activeSlideId);
+                if (s) s.encSite = e.target.value;
+                if (previewEncSite) previewEncSite.textContent = e.target.value || "www.barueri.sp.gov.br";
+                updateActiveThumbnail();
+            });
+        }
         const slide = slides.find(s => s.id === activeSlideId);
         if (!slide) return;
         slide.logos = [];
