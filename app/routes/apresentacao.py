@@ -2,7 +2,7 @@ import json
 from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash
 from flask_login import login_required, current_user
 from app import db
-from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Pasta, Projeto, Indicador, Ods
+from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador
 from app.forms import CriarApresentacaoForm
 
 apresentacao_bp = Blueprint('apresentacao', __name__)
@@ -77,14 +77,14 @@ def criar_apresentacao():
             except (ValueError, TypeError):
                 pass
         tpl_arg = (request.args.get('template') or '').strip()
-        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video', 'modulos_pilares'):
+        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
             form.template_inicial.data = tpl_arg
 
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
-        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video', 'modulos_pilares'):
+        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
             tpl_escolhido = 'capa'
 
         # Criação da entidade Apresentacao apontando para a pasta (projeto_id) escolhida
@@ -115,7 +115,7 @@ def criar_apresentacao():
                 'modulos_pilares': 'DADOS GERAIS',
                 'indicadores': 'Plataforma integrada de dados da cidade.',
                 'grafico': 'Evolução no número de atendimentos e métricas setoriais.',
-                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.', 'video': 'Exibição de vídeo institucional em tela cheia.', 'modulos_pilares': 'Barueri é um dos principais polos empresariais do Estado de São Paulo. Situada na região oeste da Grande São Paulo, com acesso principal pela rodovia Castello Branco, a 26 quilômetros da capital Sao Paulo, neste ano completa 73 anos de emancipação política.'
+                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
             }
 
             campos_iniciais = [
@@ -290,9 +290,9 @@ def salvar_apresentacao():
         for idx, item in enumerate(slides_data, start=1):
             codigo_template = item.get('template') or 'capa'
             template = Templates.query.filter_by(codigo=codigo_template).first()
-            if not template and codigo_template in ('encerramento', 'mapa', 'video', 'modulos_pilares'):
-                nome_tpl = 'Módulos e Pilares' if codigo_template == 'modulos_pilares' else ('Vídeo Institucional' if codigo_template == 'video' else ('Encerramento' if codigo_template == 'encerramento' else 'Mapa Interativo'))
-                template = Templates(nome=nome_tpl, codigo=codigo_template, descricao='Template institucional')
+            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador', 'premios_marcos'):
+                nomes_tpl = {'encerramento': 'Encerramento', 'mapa': 'Mapa Interativo', 'apresentador': 'Apresentador / Perfil de Autoridade', 'premios_marcos': 'Prêmios e Reconhecimentos'}
+                template = Templates(nome=nomes_tpl.get(codigo_template, 'Template'), codigo=codigo_template, descricao='Template institucional')
                 db.session.add(template)
                 db.session.flush()
             if not template:
@@ -347,7 +347,11 @@ def salvar_apresentacao():
                 'encEmail': item.get('encEmail'),
                 'encTelefone': item.get('encTelefone'),
                 'encSite': item.get('encSite'),
-                'videoUrl': item.get('videoUrl')
+                'apresCargo': item.get('apresCargo'),
+                'apresSecretaria': item.get('apresSecretaria'),
+                'apresFoto': item.get('apresFoto'),
+                'apresConquistas': json.dumps(item.get('apresConquistas') or []) if item.get('apresConquistas') is not None else None,
+                'premiosMarcos': json.dumps(item.get('premiosMarcos') or []) if item.get('premiosMarcos') is not None else None
             }
 
             origens_campos = item.get('origens_campos') or {}
@@ -465,7 +469,11 @@ def editar_apresentacao(id):
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
-            'videoUrl': '',
+            'apresCargo': 'Secretário Municipal',
+            'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
+            'apresFoto': None,
+            'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
+            'premiosMarcos': [],
             'origens_campos': {}
         }
 
@@ -484,7 +492,7 @@ def editar_apresentacao(id):
                     slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
                 except (ValueError, TypeError):
                     slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
-            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'mp_icones'):
+            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos'):
                 try:
                     slide_dict[campo.chave_campo] = json.loads(val) if val else []
                 except Exception:
@@ -505,7 +513,7 @@ def editar_apresentacao(id):
         slides_iniciais.append(slide_dict)
 
     tpl_query = (request.args.get('template') or '').strip()
-    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'video', 'modulos_pilares') and len(slides_iniciais) == 1:
+    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:
         slides_iniciais[0]['template'] = tpl_query
 
     if not slides_iniciais:
@@ -549,92 +557,106 @@ def editar_apresentacao(id):
     )
 
 
-# ==============================================================================
-# APIS DE DADOS OFICIAIS DO BANCO DE DADOS (INDICADORES E ODS)
-# ==============================================================================
-
-@apresentacao_bp.route('/api/indicadores', methods=['GET'])
+@apresentacao_bp.route('/apresentacao/api/apresentadores', methods=['GET', 'POST'])
 @login_required
-def api_indicadores():
+def api_apresentadores():
     """
-    Retorna métricas e indicadores oficiais do município de Barueri puxados diretamente
-    da tabela apresentacao.indicador, incluindo suas séries históricas para gráficos.
+    Catálogo institucional da tabela apresentacao.apresentador:
+    - GET: Lista todas as autoridades cadastradas (semeando o perfil institucional padrão se vazia).
+    - POST: Salva ou atualiza uma autoridade no catálogo compartilhado do banco de dados.
     """
-    inds = Indicador.query.order_by(Indicador.id.asc()).all()
-    icones_map = {
-        'Saúde': 'bi-heart-pulse',
-        'Educação': 'bi-book',
-        'Segurança Urbana': 'bi-shield-check',
-        'Segurança': 'bi-shield-check',
-        'Inovação e Tecnologia (CIT)': 'bi-cpu',
-        'Mobilidade': 'bi-car-front',
-        'Finanças e Planejamento': 'bi-graph-up-arrow'
-    }
-    cores_map = {
-        'Saúde': '#3b82f6',
-        'Educação': '#f59e0b',
-        'Segurança Urbana': '#a855f7',
-        'Segurança': '#a855f7',
-        'Inovação e Tecnologia (CIT)': '#0052ff',
-        'Mobilidade': '#10b981',
-        'Finanças e Planejamento': '#ef4444'
-    }
-    resultado = []
-    for i in inds:
-        resultado.append({
-            'id': i.id,
-            'id_padrao': i.id,
-            'secretaria': i.secretaria,
-            'nome': i.nome_metrica,
-            'nome_metrica': i.nome_metrica,
-            'valor': f"{i.valor_numerico:g} {i.unidade_medida}".strip(),
-            'valor_numerico': i.valor_numerico,
-            'unidade_medida': i.unidade_medida,
-            'icone': icones_map.get(i.secretaria, 'bi-graph-up'),
-            'cor': cores_map.get(i.secretaria, '#0052ff'),
-            'historico': i.historico_json or []
-        })
-    return jsonify({'status': 'sucesso', 'total': len(resultado), 'indicadores': resultado})
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        nome = (data.get('nome') or '').strip()
+        cargo = (data.get('cargo') or '').strip()
+        secretaria = (data.get('secretaria') or '').strip()
+        biografia = (data.get('biografia') or '').strip()
+        foto_url = (data.get('foto_url') or '').strip()
+        conquistas = data.get('conquistas') or []
 
+        if not nome:
+            return jsonify({'status': 'erro', 'mensagem': 'Informe o nome da autoridade.'}), 400
 
-@apresentacao_bp.route('/api/indicadores/<int:id>', methods=['GET'])
-@login_required
-def api_indicador_detalhes(id):
-    """Retorna os dados detalhados e série histórica de um indicador específico do banco."""
-    ind = Indicador.query.get_or_404(id)
-    return jsonify({
-        'status': 'sucesso',
-        'indicador': {
-            'id': ind.id,
-            'secretaria': ind.secretaria,
-            'nome_metrica': ind.nome_metrica,
-            'valor_numerico': ind.valor_numerico,
-            'unidade_medida': ind.unidade_medida,
-            'valor_formatado': f"{ind.valor_numerico:g} {ind.unidade_medida}".strip(),
-            'historico': ind.historico_json or []
-        }
-    })
+        try:
+            existente = Apresentador.query.filter(db.func.lower(Apresentador.nome) == nome.lower()).first()
+            if existente:
+                existente.cargo = cargo
+                existente.biografia = biografia
+                if foto_url:
+                    existente.foto_url = foto_url
+                existente.topicos = conquistas
+                existente.midias_extras = [{'secretaria': secretaria}]
+                ap_obj = existente
+            else:
+                ap_obj = Apresentador(
+                    criado_por_id=current_user.id if current_user.is_authenticated else None,
+                    nome=nome,
+                    cargo=cargo,
+                    biografia=biografia,
+                    foto_url=foto_url,
+                    topicos=conquistas,
+                    midias_extras=[{'secretaria': secretaria}]
+                )
+                db.session.add(ap_obj)
 
+            db.session.commit()
+            return jsonify({
+                'status': 'sucesso',
+                'mensagem': f'Autoridade "{nome}" salva na tabela apresentacao.apresentador!',
+                'apresentador': {
+                    'id': ap_obj.id,
+                    'nome': ap_obj.nome,
+                    'cargo': ap_obj.cargo or '',
+                    'secretaria': secretaria,
+                    'biografia': ap_obj.biografia or '',
+                    'foto_url': ap_obj.foto_url or '',
+                    'conquistas': ap_obj.topicos if isinstance(ap_obj.topicos, list) else []
+                }
+            })
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({'status': 'erro', 'mensagem': f'Erro ao salvar autoridade: {str(e)}'}), 500
 
-@apresentacao_bp.route('/api/ods', methods=['GET'])
-@login_required
-def api_ods():
-    """
-    Retorna os 17 Objetivos de Desenvolvimento Sustentável (ODS) da ONU
-    puxados diretamente da tabela apresentacao.ods do banco de dados.
-    """
-    ods_list = Ods.query.order_by(Ods.numero.asc()).all()
-    resultado = []
-    for o in ods_list:
-        resultado.append({
-            'id': o.id,
-            'numero': o.numero,
-            'num': str(o.numero),
-            'titulo': o.titulo,
-            'label': o.titulo,
-            'descricao': o.descricao or '',
-            'icone_url': o.icone_url or '',
-            'cor_hex': o.cor_hex or '#0052ff',
-            'color': o.cor_hex or '#0052ff'
-        })
-    return jsonify({'status': 'sucesso', 'total': len(resultado), 'ods': resultado})
+    # GET: busca da tabela apresentacao.apresentador
+    try:
+        registros = Apresentador.query.order_by(Apresentador.id.asc()).all()
+        if not registros:
+            padrao = Apresentador(
+                criado_por_id=current_user.id if current_user.is_authenticated else None,
+                nome='Jonatas Randal',
+                cargo='Secretário Municipal',
+                biografia='Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.',
+                foto_url='https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
+                topicos=[
+                    '+27 anos na política',
+                    'Criador do Barueri sem Papel',
+                    '+20 prêmios',
+                    '1º Secretário do Metaverso'
+                ],
+                midias_extras=[{'secretaria': 'Secretaria de Inovação e Tecnologia (SIT)'}]
+            )
+            db.session.add(padrao)
+            db.session.commit()
+            registros = [padrao]
+
+        lista = []
+        for r in registros:
+            sec = 'Secretaria Municipal de Barueri'
+            if isinstance(r.midias_extras, list) and r.midias_extras and isinstance(r.midias_extras[0], dict):
+                sec = r.midias_extras[0].get('secretaria') or sec
+            elif isinstance(r.midias_extras, dict):
+                sec = r.midias_extras.get('secretaria') or sec
+
+            lista.append({
+                'id': r.id,
+                'nome': r.nome,
+                'cargo': r.cargo or 'Secretário Municipal',
+                'secretaria': sec,
+                'biografia': r.biografia or '',
+                'foto_url': r.foto_url or 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
+                'conquistas': r.topicos if isinstance(r.topicos, list) else []
+            })
+        return jsonify({'status': 'sucesso', 'apresentadores': lista})
+    except Exception:
+        db.session.rollback()
+        return jsonify({'status': 'sucesso', 'apresentadores': []})
