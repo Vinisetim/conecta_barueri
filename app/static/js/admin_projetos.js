@@ -336,6 +336,12 @@ document.addEventListener("DOMContentLoaded", function() {
                                     </div>
                                 </div>
                                 <div style="display:flex; gap:6px;">
+                                    <a href="/apresentacao/visualizar/${ap.id}" target="_blank" class="btn btn-sm btn-success rounded-3 px-2 d-inline-flex align-items-center gap-1" style="background: #10b981; border:none;" title="Apresentar em Modo Tela Cheia">
+                                        <i class="bi bi-play-fill"></i> Apresentar
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-2 text-primary" onclick="copiarLinkPublico(event, '${window.location.origin}/apresentacao/visualizar/${ap.id}')" title="Copiar link público sem login">
+                                        <i class="bi bi-share"></i>
+                                    </button>
                                     <a href="${ap.editar_url}" class="btn btn-sm btn-primary rounded-3 px-3 d-inline-flex align-items-center gap-1" style="background: #0052ff; border:none;">
                                         <i class="bi bi-pencil-square"></i> Editar
                                     </a>

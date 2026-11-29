@@ -1,8 +1,14 @@
 import json
+from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from app import db
 from app.models import Pasta, Projeto, Apresentacao, Slide, CampoPreenchido, Templates
+from app.services.cache_service import (
+    DictObject,
+    obter_pastas_usuario_cacheadas,
+    limpar_cache_pastas_usuario
+)
 
 projetos_bp = Blueprint('projetos', __name__)
 
@@ -17,26 +23,62 @@ def projetos():
     """
     Rota principal de Pastas (antiga 'Projetos') e listagem de apresentações salvas.
     Usuários gerenciam suas pastas de trabalho e suas apresentações.
+    Utiliza SimpleCache do Flask-Caching com chave segura isolada por usuário ('user_pastas_<id>')
+    para máxima velocidade de abertura e segurança estrita sem vazamento de dados.
     """
-    if getattr(current_user, 'admin', False):
-        pastas_usuario = Pasta.query.order_by(Pasta.nome.asc()).all()
-    else:
-        pastas_usuario = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.nome.asc()).all()
+    is_admin = getattr(current_user, 'admin', False)
+    pastas_usuario = obter_pastas_usuario_cacheadas(current_user.id, is_admin=is_admin, as_objects=True)
 
-    pasta_ids = [p.id for p in pastas_usuario]
-    if pasta_ids:
-        apresentacoes = Apresentacao.query.filter(
-            Apresentacao.pasta_id.in_(pasta_ids)
-        ).order_by(Apresentacao.data_criacao.desc()).all()
-    else:
-        apresentacoes = []
+    # Coleta todas as apresentações salvas associadas às pastas do usuário
+    todas_apresentacoes = []
+    for p in pastas_usuario:
+        for ap in getattr(p, 'apresentacoes', []):
+            todas_apresentacoes.append(ap)
+
+    # Ordena por data de criação mais recente
+    todas_apresentacoes.sort(
+        key=lambda x: getattr(x, 'data_criacao', None) or datetime.min,
+        reverse=True
+    )
 
     return render_template(
         'admin/admin_projetos.html',
-        apresentacoes=apresentacoes,
+        apresentacoes=todas_apresentacoes,
         pastas=pastas_usuario,
         projetos=pastas_usuario  # Compatibilidade com templates existentes
     )
+
+
+@projetos_bp.route('/api/pastas', methods=['GET'])
+@projetos_bp.route('/api/projetos-usuario', methods=['GET'])
+@login_required
+def api_pastas_usuario():
+    """
+    Retorna a listagem de pastas e apresentações do usuário autenticado em formato JSON.
+    Recupera os dados via SimpleCache com isolamento estrito de segurança por ID de usuário.
+    """
+    is_admin = getattr(current_user, 'admin', False)
+    pastas = obter_pastas_usuario_cacheadas(current_user.id, is_admin=is_admin, as_objects=False)
+
+    pastas_json = []
+    for p in pastas:
+        p_copia = dict(p)
+        ap_json = []
+        for ap in p.get('apresentacoes', []):
+            ap_dict = dict(ap)
+            if isinstance(ap_dict.get('data_criacao'), datetime):
+                ap_dict['data_criacao'] = ap_dict['data_criacao'].strftime('%d/%m/%Y %H:%M')
+            ap_json.append(ap_dict)
+        p_copia['apresentacoes'] = ap_json
+        pastas_json.append(p_copia)
+
+    return jsonify({
+        'status': 'sucesso',
+        'usuario_id': current_user.id,
+        'total': len(pastas_json),
+        'pastas': pastas_json,
+        'projetos': pastas_json
+    })
 
 
 @projetos_bp.route('/pastas/criar', methods=['POST'])
@@ -66,6 +108,9 @@ def criar_projeto():
     )
     db.session.add(nova_pasta)
     db.session.commit()
+
+    # Invalida o cache de pastas do usuário para exibir a nova pasta imediatamente
+    limpar_cache_pastas_usuario(current_user.id)
 
     if request.is_json:
         return jsonify({
@@ -108,6 +153,10 @@ def editar_projeto(id):
     pasta.capa_uri = cor
     db.session.commit()
 
+    # Invalida o cache de pastas do usuário para atualizar os dados em cache
+    limpar_cache_pastas_usuario(pasta.usuario_id)
+    limpar_cache_pastas_usuario(current_user.id)
+
     if request.is_json:
         return jsonify({'status': 'sucesso', 'mensagem': 'Pasta atualizada com sucesso!'})
     flash('Pasta atualizada com sucesso!', 'success')
@@ -127,6 +176,7 @@ def deletar_projeto(id):
         return redirect(url_for('projetos.projetos'))
 
     try:
+        dono_id = pasta.usuario_id
         apresentacoes = Apresentacao.query.filter_by(pasta_id=id).all()
         for ap in apresentacoes:
             slides = Slide.query.filter_by(apresentacao_id=ap.id).all()
@@ -136,6 +186,10 @@ def deletar_projeto(id):
             db.session.delete(ap)
         db.session.delete(pasta)
         db.session.commit()
+
+        # Invalida o cache do dono da pasta e do usuário atual
+        limpar_cache_pastas_usuario(dono_id)
+        limpar_cache_pastas_usuario(current_user.id)
 
         if request.is_json:
             return jsonify({'status': 'sucesso', 'mensagem': 'Pasta deletada com sucesso!'})
@@ -696,6 +750,7 @@ def duplicar_slide_universal(id=None):
             db.session.add(novo_campo)
 
         db.session.commit()
+        limpar_cache_pastas_usuario(current_user.id)
         return jsonify({
             'status': 'sucesso',
             'slide_id': novo_slide.id,

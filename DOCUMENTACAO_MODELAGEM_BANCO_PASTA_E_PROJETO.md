@@ -243,7 +243,19 @@ Para eliminar a ambiguidade perante a banca do TCC e garantir que o software ate
 
 ## 6. Script DDL de Migração no PostgreSQL (Para Aplicação no Banco)
 
-Este script SQL é a receita de migração que poderá ser executada de forma idempotente:
+O sistema suporta duas abordagens para o ciclo de vida do banco:
+
+### 6.1. Abordagem de Reset Limpo (Padrão no `01_criar_banco.py`)
+Quando se deseja recomeçar as tabelas de apresentações do zero, o script executa um drop em cascata exclusivamente no schema `apresentacao`:
+```sql
+-- Limpa completamente todas as tabelas de apresentações sem afetar as credenciais em login:
+DROP SCHEMA IF EXISTS apresentacao CASCADE;
+CREATE SCHEMA IF NOT EXISTS apresentacao;
+-- Em seguida, o SQLAlchemy (db.create_all()) recria todas as tabelas com os novos esquemas e sequências limpas.
+```
+
+### 6.2. Abordagem Incremental (Migração sem Perda de Dados)
+Caso haja dados em produção que precisem ser preservados:
 
 ```sql
 -- ====================================================================
@@ -371,3 +383,92 @@ class Slide(db.Model):
     campos = db.relationship('CampoPreenchido', backref='slide_pai', lazy=True, cascade='all, delete-orphan')
     slots_flexiveis = db.relationship('SlotFlexivel', backref='slide_pai', lazy=True, cascade='all, delete-orphan')
 ```
+
+---
+
+## 8. Estratégia de Ingestão do Portal CIT: Carga Inicial vs. Rotina Agendada
+
+### 8.1. O Desafio Arquitetural
+O portal da Secretaria de Inovação e Tecnologia (CIT) possui dezenas de iniciativas publicadas (`Portifolio.aspx?op=ID`). Para alimentar nosso banco, precisamos responder a duas perguntas:
+1. **Como fazer a carga inicial?**
+2. **Como manter os dados atualizados sem sobrecarregar ou quebrar o deploy da aplicação web Flask?**
+
+### 8.2. Por que a Ingestão NÃO deve rodar no deploy ou dentro de rotas web?
+Em aplicações web de produção (como o Flask rodando em Gunicorn/Render/Vercel):
+- **Timeout HTTP:** Uma requisição web tem tempo limite (geralmente 30 segundos). Raspar dezenas de páginas externas levaria minutos e geraria erro 504 Gateway Timeout.
+- **Acoplamento Indesejado:** Se o portal da prefeitura estiver temporariamente fora do ar ou lento, seu deploy web falharia e o sistema ficaria indisponível para os servidores públicos.
+- **Bloqueio de Workers:** Se um usuário clicasse em uma rota e ela tentasse fazer scraping, aquele processo ficaria travado, prejudicando todos os outros usuários.
+
+### 8.3. Arquitetura em Duas Camadas Implementada
+
+1. **Carga Inicial (Local / Setup):**
+   - Executada via script CLI: `python models_scripts/08_ingestao_portal_sit.py todas`.
+   - Processa o catalogo oficial completo (112 iniciativas) em menos de 30 segundos utilizando reaproveitamento de conexao HTTP (`requests.Session` com Keep-Alive) e gravando os kits de 3 slides em lote na tabela `apresentacao.slide`.
+
+2. **Rotina Periodica Agendada (GitHub Actions Cron):**
+   - Implementada no arquivo `.github/workflows/ingestao_cit_cron.yml`.
+   - **Horario de Execucao:** Todo domingo as 05:00 da manha (Horario de Brasilia).
+     Como o GitHub Actions opera no fuso horario UTC (Brasilia e UTC-3), o agendamento foi configurado com a expressao `0 8 * * 0` (08:00 UTC).
+   - O workflow sobe uma maquina virtual efemera Linux, instala as dependencias de banco e scraping, executa o script `08_ingestao_portal_sit.py` e encerra.
+   - O deploy da aplicacao Flask permanece 100% leve, rapido e independente.
+
+### 8.4. Compatibilidade com Botao de Atualizacao Manual (Sob Demanda)
+
+O agendamento automatico no GitHub **nao impede** a existencia de um botao para disparar a sincronizacao manual quando necessario:
+
+1. **Disparo Manual no GitHub (workflow_dispatch):**
+   O arquivo de workflow inclui o gatilho `workflow_dispatch`. Isso cria automaticamente na aba "Actions" do GitHub um botao "Run workflow", permitindo que qualquer desenvolvedor sincronize o banco imediatamente em qualquer dia da semana.
+
+2. **Botao de Sincronizacao na Interface Administrativa do Conecta Barueri:**
+   Caso a equipe opte por disponibilizar um botao na area logada do sistema ("Sincronizar Catalogo do CIT"), o backend Flask nao precisa executar a raspagem demorada localmente. O Flask pode simplesmente fazer uma chamada HTTP simples e rapida para a API do GitHub:
+   ```http
+   POST https://api.github.com/repos/{usuario}/{repositorio}/actions/workflows/ingestao_cit_cron.yml/dispatches
+   Authorization: Bearer GITHUB_TOKEN
+   ```
+   Dessa forma, o clique do usuario aciona o container do GitHub Actions para trabalhar em segundo plano, mantendo o servidor web seguro, estavel e livre de travamentos.
+
+---
+
+## 9. Como Funciona a Adição de Slides Manuais a um Projeto
+
+Um projeto do CIT nasce com um **Kit Mestre de 3 slides** (`capa`, `modulos_pilares` e `indicadores`). No entanto, o sistema foi projetado para permitir que slides adicionais sejam vinculados a qualquer projeto a qualquer momento.
+
+### 9.1. Regra de Associação
+A tabela `apresentacao.slide` possui a chave estrangeira `projeto_id`.
+- Se `apresentacao_id` for `NULL` e `projeto_id` tiver o ID do projeto, aquele slide pertence ao kit mestre do projeto!
+- Portanto, para adicionar um 4º slide (por exemplo, um slide de mapa ou vídeo) ao projeto `ID = 3`, basta:
+
+```sql
+-- Exemplo em SQL Puro:
+INSERT INTO apresentacao.slide (
+    projeto_id, 
+    template_id, 
+    ordem, 
+    alinhamento_texto, 
+    filtro_fundo, 
+    estilo_fundo, 
+    cabecalho_ativo
+) VALUES (
+    3,              -- ID do Projeto que receberá o slide extra
+    5,              -- ID do Template (ex: Template 5 - Mapa)
+    4,              -- Ordem sequencial
+    'left',
+    'nenhum',
+    'contained',
+    TRUE
+);
+```
+
+### 9.2. No SQLAlchemy (Python):
+```python
+novo_slide = Slide(
+    projeto_id=projeto_alvo.id,
+    template_id=template_mapa.id,
+    ordem=len(projeto_alvo.slides_kit) + 1,
+    alinhamento_texto='left'
+)
+db.session.add(novo_slide)
+db.session.commit()
+```
+Dessa forma, o kit do projeto pode crescer dinamicamente com quantos slides forem necessários, tanto via script quanto futuramente pelo painel administrativo.
+

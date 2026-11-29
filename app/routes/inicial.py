@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from app import db, bcrypt
 from app.models import Pasta, Projeto, Apresentacao, Slide, Senha
+from app.services.cache_service import obter_pastas_usuario_cacheadas
 
 app_bp = Blueprint('app', __name__)
 
@@ -18,18 +19,9 @@ def perfil():
     Carrega os dados pessoais do usuário logado no banco de dados,
     suas estatísticas de uso (pastas/projetos, apresentações e slides) e projetos recentes.
     """
-    pastas_usuario = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.desc()).all()
-    pasta_ids = [p.id for p in pastas_usuario]
-
-    if pasta_ids:
-        apresentacoes_usuario = Apresentacao.query.filter(
-            Apresentacao.pasta_id.in_(pasta_ids)
-        ).order_by(Apresentacao.data_criacao.desc()).all()
-        apresentacao_ids = [ap.id for ap in apresentacoes_usuario]
-        total_slides = Slide.query.filter(Slide.apresentacao_id.in_(apresentacao_ids)).count() if apresentacao_ids else 0
-    else:
-        apresentacoes_usuario = []
-        total_slides = 0
+    pastas_usuario = obter_pastas_usuario_cacheadas(current_user.id, as_objects=True)
+    apresentacoes_usuario = [ap for p in pastas_usuario for ap in getattr(p, 'apresentacoes', [])]
+    total_slides = sum(len(getattr(ap, 'slides', [])) for ap in apresentacoes_usuario)
 
     return render_template(
         'auth/perfil.html',

@@ -3,12 +3,13 @@ from flask import Flask
 from flask_bcrypt import Bcrypt
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
+from flask_caching import Cache
 
-#instancia as extensões fora de create_app() para poder ser importadas em outros arquiivos
+# Instancia as extensões fora de create_app() para poder ser importadas em outros arquivos
 bcrypt = Bcrypt()
 login_manager = LoginManager()
 db = SQLAlchemy()
-
+cache = Cache()
 
 
 def create_app():
@@ -19,20 +20,22 @@ def create_app():
 
     # SECRET_KEY string para assinar cookies de sessão, protege dados do usuário
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'chave_temporaria_dev')
-    #URI do banco de dados (permite injeção via variável de ambiente para CI/CD ou mantém default)
+    # URI do banco de dados (permite injeção via variável de ambiente para CI/CD ou mantém default)
     default_uri = 'postgresql://postgres:conecta123!@db.gzfefwbmhafiuybiislx.supabase.co:5432/postgres'
     raw_uri = os.environ.get('DATABASE_URL') or default_uri
     if raw_uri and raw_uri.startswith('postgres://'):
         raw_uri = raw_uri.replace('postgres://', 'postgresql://', 1)
     app.config['SQLALCHEMY_DATABASE_URI'] = raw_uri
 
-    #Conecta extensões ao app
+    # Configuração de Cache com SimpleCache (em memória para Templates, Indicadores e Pastas de usuário)
+    app.config['CACHE_TYPE'] = os.environ.get('CACHE_TYPE', 'SimpleCache')
+    app.config['CACHE_DEFAULT_TIMEOUT'] = int(os.environ.get('CACHE_DEFAULT_TIMEOUT', 300))
+
+    # Conecta extensões ao app
     bcrypt.init_app(app)
     login_manager.init_app(app)
-
-    #inicialização do banco de dados
     db.init_app(app)
-
+    cache.init_app(app)
 
     # Configurações do Flask-Login para controle de sessão e segurança
     # Define a rota de login padrão para redirecionamento de usuários não autenticados
@@ -47,15 +50,15 @@ def create_app():
     from app.routes.main import main_bp
     app.register_blueprint(main_bp)
 
-    #Registro de rota Login:
+    # Registro de rota Login:
     from app.routes.auth import auth_bp
     app.register_blueprint(auth_bp)
 
-    #Registro da area logada
+    # Registro da area logada
     from app.routes.inicial import app_bp
     app.register_blueprint(app_bp)
 
-    #registro das rotas de admin
+    # Registro das rotas de admin
     from app.routes.admin import admin_bp
     app.register_blueprint(admin_bp)
 
@@ -75,6 +78,3 @@ def create_app():
     app.register_blueprint(iniciar_apresentacao_bp)
 
     return app
-
-
-

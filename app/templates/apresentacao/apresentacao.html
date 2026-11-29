@@ -165,12 +165,15 @@
                         </div>
                     </div>
 
-                    <div class="card-footer-ap">
-                        <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn-card-action" title="Editar no Criador">
-                            <i class="bi bi-pencil-square"></i> Editar
+                    <div class="card-footer-ap" style="display:flex; gap:6px;">
+                        <a href="{{ url_for('apresentacao.visualizar_publico', id=ap.id) }}" target="_blank" class="btn-card-action secondary" style="background:#10b981; color:#fff; border:none; flex:1;" title="Visualizar Apresentação em Tela Cheia">
+                            <i class="bi bi-play-fill"></i> Apresentar
                         </a>
-                        <a href="{{ url_for('iniciar_apresentacao.iniciar_apresentacao') }}" class="btn-card-action secondary" title="Apresentar">
-                            <i class="bi bi-play-fill"></i> Iniciar
+                        <button type="button" class="btn-card-action" onclick="copiarLinkPublico(event, '{{ url_for('apresentacao.visualizar_publico', id=ap.id, _external=True) }}')" title="Copiar link de compartilhamento para visualização sem login" style="flex:0 0 auto; background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; padding:6px 10px;">
+                            <i class="bi bi-share"></i>
+                        </button>
+                        <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn-card-action" style="flex:1;" title="Editar no Criador">
+                            <i class="bi bi-pencil-square"></i> Editar
                         </a>
                     </div>
                 </div>
@@ -264,4 +267,22 @@
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/apresentacao.js') }}?v=1.0"></script>
 {% endblock %}
+
+<script>
+function copiarLinkPublico(event, url) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+            alert("Link de apresentação copiado com sucesso!\n\n" + url + "\n\nQualquer pessoa pode visualizar esta apresentação diretamente, sem necessidade de login.");
+        }).catch(() => {
+            prompt("Copie o link público de apresentação abaixo:", url);
+        });
+    } else {
+        prompt("Copie o link público de apresentação abaixo:", url);
+    }
+}
+</script>
 {% endblock %}

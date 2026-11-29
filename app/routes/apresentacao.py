@@ -1,9 +1,16 @@
 import json
 from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash
 from flask_login import login_required, current_user
-from app import db
-from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador
+from app import db, cache
+from datetime import datetime
+from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador, Indicador
 from app.forms import CriarApresentacaoForm
+from app.services.cache_service import (
+    DictObject,
+    obter_pastas_usuario_cacheadas,
+    limpar_cache_pastas_usuario,
+    obter_templates_slides_cacheados
+)
 
 apresentacao_bp = Blueprint('apresentacao', __name__)
 
@@ -13,26 +20,41 @@ def apresentacao():
     """
     Rota principal de apresentações.
     Busca os projetos (pastas) e apresentações salvas no banco de dados para o usuário autenticado.
+    Utiliza SimpleCache com chave isolada por ID de usuário ('user_pastas_<id>') para abertura instantânea.
     """
-    if getattr(current_user, 'admin', False):
-        pastas_usuario = Pasta.query.order_by(Pasta.nome.asc()).all()
-    else:
-        pastas_usuario = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.nome.asc()).all()
+    is_admin = getattr(current_user, 'admin', False)
+    pastas_usuario = obter_pastas_usuario_cacheadas(current_user.id, is_admin=is_admin, as_objects=True)
 
-    pasta_ids = [p.id for p in pastas_usuario]
-    if pasta_ids:
-        apresentacoes = Apresentacao.query.filter(
-            Apresentacao.pasta_id.in_(pasta_ids)
-        ).order_by(Apresentacao.data_criacao.desc()).all()
-    else:
-        apresentacoes = []
+    todas_apresentacoes = []
+    for p in pastas_usuario:
+        for ap in getattr(p, 'apresentacoes', []):
+            todas_apresentacoes.append(ap)
+
+    todas_apresentacoes.sort(
+        key=lambda x: getattr(x, 'data_criacao', None) or datetime.min,
+        reverse=True
+    )
 
     return render_template(
         'apresentacao/apresentacao.html',
         projetos=pastas_usuario,
         pastas=pastas_usuario,
-        apresentacoes=apresentacoes
+        apresentacoes=todas_apresentacoes
     )
+
+
+@apresentacao_bp.route('/api/templates', methods=['GET'])
+def api_templates():
+    """
+    Retorna o catálogo oficial de Templates de Slides do Conecta Barueri.
+    Utiliza SimpleCache do Flask-Caching para acesso instantâneo em memória.
+    """
+    tpls = obter_templates_slides_cacheados()
+    return jsonify({
+        'status': 'sucesso',
+        'total': len(tpls),
+        'templates': tpls
+    })
 
 
 @apresentacao_bp.route('/apresentacao/criar', methods=['GET', 'POST'])
@@ -225,6 +247,7 @@ def criar_apresentacao():
             db.session.add_all(campos_iniciais)
 
         db.session.commit()
+        limpar_cache_pastas_usuario(current_user.id)
         flash(f'Apresentação "{nome_ap}" criada com sucesso!', 'success')
         return redirect(url_for('apresentacao.editar_apresentacao', id=nova_ap.id, template=tpl_escolhido))
 
@@ -370,6 +393,12 @@ def salvar_apresentacao():
         # Confirmação da transação
         db.session.commit()
 
+        # Invalida o cache de pastas para atualizar a contagem de apresentações e slides
+        limpar_cache_pastas_usuario(current_user.id)
+        if apresentacao.pasta:
+            limpar_cache_pastas_usuario(apresentacao.pasta.usuario_id)
+        cache.delete(f"apresentacao_publica_{apresentacao.id}")
+
         return jsonify({
             'status': 'sucesso',
             'apresentacao_id': apresentacao.id,
@@ -396,8 +425,13 @@ def deletar_apresentacao(id):
         for s in slides:
             CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
             db.session.delete(s)
+        dono_id = apresentacao.pasta.usuario_id if apresentacao.pasta else current_user.id
         db.session.delete(apresentacao)
         db.session.commit()
+
+        limpar_cache_pastas_usuario(dono_id)
+        limpar_cache_pastas_usuario(current_user.id)
+        cache.delete(f"apresentacao_publica_{id}")
 
         if request.is_json:
             return jsonify({'status': 'sucesso', 'mensagem': 'Apresentação deletada com sucesso do banco de dados!'})
@@ -411,17 +445,11 @@ def deletar_apresentacao(id):
         flash('Erro ao deletar apresentação.', 'danger')
         return redirect(url_for('projetos.projetos'))
 
-@apresentacao_bp.route('/apresentacao/editar/<int:id>')
-@login_required
-def editar_apresentacao(id):
+def carregar_slides_apresentacao(apresentacao):
     """
-    Restaura uma apresentação previamente salva no banco para edição no editor.
+    Recupera e serializa todos os slides e campos preenchidos de uma apresentação
+    no formato estruturado compatível com o editor e com o player de apresentação público.
     """
-    apresentacao = db.session.get(Apresentacao, id)
-    if not apresentacao:
-        abort(404)
-
-    # Recupera os slides na ordem correta
     slides_query = Slide.query.filter_by(apresentacao_id=apresentacao.id).order_by(Slide.ordem.asc()).all()
     slides_iniciais = []
 
@@ -445,6 +473,7 @@ def editar_apresentacao(id):
             'bgCapa': None,
             'bgGeral': None,
             'imgTexto': None,
+            'videoUrl': '',
             'chartType': 'line',
             'chartIndicador': 1,
             'periodo': 'Últimos 12 meses',
@@ -477,7 +506,6 @@ def editar_apresentacao(id):
             'origens_campos': {}
         }
 
-        # Reconstrói os dados a partir de CampoPreenchido
         for campo in slide.campos:
             val = campo.valor_manual
             if campo.campo_origem_id:
@@ -511,6 +539,73 @@ def editar_apresentacao(id):
                 slide_dict[campo.chave_campo] = val
 
         slides_iniciais.append(slide_dict)
+
+    if not slides_iniciais:
+        slides_iniciais = [{
+            'id': 1,
+            'template': 'capa',
+            'titulo': apresentacao.nome,
+            'subtitulo': 'Apresentação Institucional de Barueri',
+            'tamanhoTitulo': 4.0,
+            'tamanhoSubtitulo': 1.8,
+            'corTitulo': '#0f172a',
+            'corSubtitulo': '#64748b',
+            'logos': ['barueri'],
+            'customLogoImg': None,
+            'ods': True,
+            'odsNums': ['11'],
+            'qr': False,
+            'qrLink': '',
+            'bgCapa': None,
+            'imgTexto': None,
+            'chartType': 'line',
+            'chartIndicador': 1,
+            'periodo': 'Últimos 12 meses',
+            'indicadores': [],
+            'mapaTipo': 'barueri',
+            'mapaPins': []
+        }]
+
+    return slides_iniciais
+
+
+@apresentacao_bp.route('/apresentacao/visualizar/<int:id>')
+@apresentacao_bp.route('/apresentar/<int:id>')
+def visualizar_publico(id):
+    """
+    Rota pública de acesso direto para visualização de uma apresentação SEM NECESSIDADE DE LOGIN.
+    Acesso originado a partir do link de compartilhamento.
+    Exibe a apresentação exclusivamente no Modo Apresentação em tela cheia (como no Canva),
+    com navegação imersiva e sem possibilidade de sair para telas internas ou restritas.
+    """
+    apresentacao = db.session.get(Apresentacao, id)
+    if not apresentacao:
+        abort(404)
+
+    cache_key = f"apresentacao_publica_{id}"
+    slides_data = cache.get(cache_key)
+    if slides_data is None:
+        slides_data = carregar_slides_apresentacao(apresentacao)
+        cache.set(cache_key, slides_data, timeout=600)
+
+    return render_template(
+        'apresentacao/visualizar_publico.html',
+        apresentacao=apresentacao,
+        slides_iniciais=slides_data
+    )
+
+
+@apresentacao_bp.route('/apresentacao/editar/<int:id>')
+@login_required
+def editar_apresentacao(id):
+    """
+    Restaura uma apresentação previamente salva no banco para edição no editor.
+    """
+    apresentacao = db.session.get(Apresentacao, id)
+    if not apresentacao:
+        abort(404)
+
+    slides_iniciais = carregar_slides_apresentacao(apresentacao)
 
     tpl_query = (request.args.get('template') or '').strip()
     if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:

@@ -173,66 +173,109 @@ A aplicação adota o padrão arquitetural em camadas baseado no modelo MTV (*Mo
    - `api_bp`: Endpoints auxiliares para alimentação assíncrona do editor.
 3. **Camada de Persistência (PostgreSQL + SQLAlchemy):** Camada relacional responsável pelo armazenamento transacional de todas as entidades de domínio, operada 100% através do ORM.
 
-### 4.2. A Tríade de Domínio: Apresentação, Projeto e Apresentador
-A modelagem conceitual do Conecta Barueri resolve a ambiguidade corporativa através de três entidades bem demarcadas:
+### 4.2. A Estrutura de Domínio: Pastas, Apresentações, Projetos e Autoridades
+A modelagem conceitual do Conecta Barueri resolve a ambiguidade corporativa através de quatro entidades bem demarcadas:
 
-- **Apresentação (`apresentacao`):** O documento de entrega final (o "deck"), contendo um conjunto sequencial de slides ordenados para um evento ou reunião específica.
-- **Projeto Municipal (`projeto`):** Uma política pública ou sistema oficial registrado pela prefeitura (ex: *Metaverso*, *Barueri Sem Papel*). O projeto encapsula seus dados oficiais e gera um **Kit de 2 a 3 slides**.
-- **Apresentador (`apresentador`):** A identidade pública de secretários e palestrantes do município, contendo foto oficial, cargo, minibiografia e marco de realizações, permitindo inclusão imediata em slides de perfil.
+- **Pasta (`pasta`):** Diretório pessoal do servidor público para agrupar e organizar suas apresentações de acordo com eventos, reuniões ou secretarias.
+- **Apresentação (`apresentacao`):** O documento de entrega final (o "deck"), contendo um conjunto sequencial de slides ordenados para exibição em auditórios ou computadores.
+- **Projeto Municipal (`projeto`):** Uma iniciativa pública ou política governamental oficial de Barueri (ex: *Metaverso*, *Barueri Sem Papel*, *Internet Social*). O projeto encapsula seus dados institucionais oficiais e provê um **Kit Modular de 2 a 3 slides** prontos para importação.
+- **Apresentador (`apresentador`):** O catálogo institucional compartilhado de autoridades, secretários e palestrantes do município, contendo foto oficial recortada, cargo, minibiografia e marcas históricas, permitindo inclusão imediata em slides de perfil.
 
 ### 4.3. Modelo Entidade-Relacionamento e Dicionário de Dados
 
-#### Tabela `usuario` (Schema `login` / Público)
+#### Tabela `usuario` (Schema `login`)
 - `id` (SERIAL, Chave Primária): Identificador exclusivo do servidor.
-- `nome` (VARCHAR(150), Não Nulo): Nome completo do servidor.
-- `email` (VARCHAR(150), Não Nulo, Único): E-mail corporativo.
-- `senha_hash` (VARCHAR(255), Não Nulo): Hash da senha gerado via Bcrypt.
-- `papel` (VARCHAR(30), Padrão 'usuario'): Perfil de acesso ('admin' ou 'usuario').
-- `status_ativo` (BOOLEAN, Padrão TRUE): Flag para bloqueio ou ativação do usuário.
+- `nome` (VARCHAR(255)): Nome completo do servidor.
+- `email` (TEXT, Não Nulo, Único): E-mail corporativo institucional.
+- `admin` (BOOLEAN, Padrão FALSE): Flag que diferencia Administradores de Usuários Comuns.
+- `status` (BOOLEAN, Padrão TRUE): Flag para bloqueio ou ativação do usuário no sistema.
+
+#### Tabela `senhas` (Schema `login`)
+- `usuario_id` (INTEGER, Chave Primária e Chave Estrangeira -> `login.usuario.id`): Vínculo 1:1 seguro.
+- `senha` (VARCHAR(255), Não Nulo): Hash criptográfico Bcrypt.
+
+#### Tabela `pasta` (Schema `apresentacao`)
+- `id` (SERIAL, Chave Primária): Identificador da pasta organizadora.
+- `usuario_id` (INTEGER, Chave Estrangeira -> `login.usuario.id`, Não Nulo): Servidor proprietário.
+- `nome` (VARCHAR(255), Não Nulo): Nome da pasta (ex: "Audiências Públicas 2026").
+- `descricao` (TEXT): Finalidade ou escopo temático da pasta.
+- `capa_uri` (VARCHAR(255)): Cor em hexadecimal ou URI visual de identificação.
 
 #### Tabela `apresentacao` (Schema `apresentacao`)
 - `id` (SERIAL, Chave Primária): Identificador da apresentação.
-- `usuario_id` (INTEGER, Chave Estrangeira -> `usuario.id`): Criador do deck.
-- `titulo` (VARCHAR(200), Não Nulo): Título institucional da apresentação.
-- `descricao` (TEXT): Finalidade ou resumo da apresentação.
-- `pasta_categoria` (VARCHAR(100)): Tag opcional de organização pessoal do usuário.
-- `token_publico` (VARCHAR(64), Único): Token alfanumérico seguro para compartilhamento público.
-- `ativo` (BOOLEAN, Padrão TRUE): Flag de exclusão lógica.
+- `pasta_id` (INTEGER, Chave Estrangeira -> `apresentacao.pasta.id`, Não Nulo): Pasta organizacional proprietária.
+- `nome` (VARCHAR(200), Não Nulo): Título institucional da apresentação.
 - `data_criacao` (TIMESTAMP, Padrão NOW()): Carimbo de data/hora de criação.
+
+#### Tabela `templates` (Schema `apresentacao`)
+- `id` (SERIAL, Chave Primária): Identificador do layout.
+- `nome` (VARCHAR(100), Não Nulo): Nome descritivo (ex: "Módulos e Pilares").
+- `codigo` (VARCHAR(50), Único, Não Nulo): Slug técnico (`capa`, `modulos_pilares`, `imagem_texto`, `grafico`, `mapa`, `video`, `apresentador`, `premios_marcos`, `encerramento`, `indicadores`).
+- `descricao` (VARCHAR(255)): Explicação semântica de aplicação do template.
 
 #### Tabela `slide` (Schema `apresentacao`)
 - `id` (SERIAL, Chave Primária): Identificador do slide.
-- `apresentacao_id` (INTEGER, Chave Estrangeira -> `apresentacao.id`, Não Nulo): Apresentação proprietária.
-- `template_id` (INTEGER, Chave Estrangeira -> `template.id`, Não Nulo): Template visual aplicado.
+- `apresentacao_id` (INTEGER, Chave Estrangeira -> `apresentacao.apresentacao.id`, Nulo se pertencer a Kit): Apresentação proprietária.
+- `projeto_id` (INTEGER, Chave Estrangeira -> `apresentacao.projeto.id`, Nulo se for de apresentação): Projeto proprietário caso componha um Kit Modular mestre.
+- `template_id` (INTEGER, Chave Estrangeira -> `apresentacao.templates.id`, Não Nulo): Template visual aplicado.
 - `ordem` (INTEGER, Não Nulo): Posição ordinal do slide na sequência do deck (1, 2, 3...).
-- `titulo` (VARCHAR(200)): Título do slide.
-- `subtitulo` (VARCHAR(250)): Subtítulo ou tagline do slide.
-- `conteudo_texto` (TEXT): Parágrafo explicativo ou lead conceitual.
-- `imagem_url` (VARCHAR(500)): Caminho ou URL da imagem principal.
-- `posicao_matriz` (VARCHAR(20), Padrão 'bottom-right'): Coordenada 3x3 para ancoragem de ODS/QR.
-- `dados_extras` (JSONB): Estrutura extensível para parâmetros específicos do template (ex.: lista de cards de pilares, configuração de gráfico ou série de métricas).
+- `alinhamento_texto` (VARCHAR(20), Padrão 'left'): Alinhamento do conteúdo textual ('left', 'center', 'right', 'justify').
+- `filtro_fundo` (VARCHAR(20), Padrão 'nenhum'): Tratamento visual da imagem de fundo ('nenhum', 'escurecer', 'borrar').
+- `estilo_fundo` (VARCHAR(30), Padrão 'contained'): Enquadramento do fundo ('full_scrim' ou 'contained').
+- `cabecalho_ativo` (BOOLEAN, Padrão FALSE): Exibição de barra superior de identificação.
+
+#### Tabela `campo_preenchido` (Schema `apresentacao`)
+- `id` (SERIAL, Chave Primária): Identificador do campo de conteúdo.
+- `slide_id` (INTEGER, Chave Estrangeira -> `apresentacao.slide.id`, Não Nulo): Slide hospedeiro.
+- `chave_campo` (VARCHAR(100), Não Nulo): Identificador semântico do slot (ex: "titulo", "subtitulo", "imagem_url", "dados_json").
+- `tipo_fonte` (VARCHAR(30), Padrão 'manual'): Origem do dado ('manual', 'dinamico'/'indicador' ou 'reuso_midia').
+- `valor_manual` (TEXT): Conteúdo textual, numérico ou URL inserido pelo usuário ou extraído do portal.
+- `indicador_id` (INTEGER, Chave Estrangeira -> `apresentacao.indicador.id`, Opcional): Vínculo com dado tratado municipal.
+- `campo_origem_id` (INTEGER, Chave Estrangeira -> `apresentacao.campo_preenchido.id`, Opcional): Vínculo de reúso de mídia.
+- `tamanho_texto` (VARCHAR(20)): Ajuste de escala tipográfica (ex: '32px', '1.5rem').
+- `cor_texto` (VARCHAR(20)): Código de cor institucional restrito.
+- `fonte` (VARCHAR(50)): Família tipográfica restrita ('Montserrat', 'Inter').
+
+#### Tabela `slot_flexivel` (Schema `apresentacao`)
+- `id` (SERIAL, Chave Primária): Identificador do elemento acessório flutuante.
+- `slide_id` (INTEGER, Chave Estrangeira -> `apresentacao.slide.id`, Não Nulo): Slide hospedeiro.
+- `tipo_elemento` (VARCHAR(50), Não Nulo): Categoria do slot ('ods', 'qr_code', 'logo_barueri', 'logo_cit').
+- `posicao_matriz` (VARCHAR(30), Padrão 'bottom-right'): Coordenada na matriz de quadrantes ('top-left', 'top-right', 'bottom-left', 'bottom-right').
+- `config_json` (JSON): Parâmetros estruturados (ex: URLs de link, lista de selos ODS ativos).
 
 #### Tabela `projeto` (Schema `apresentacao`)
-- `id` (SERIAL, Chave Primária): Identificador do projeto municipal.
-- `nome` (VARCHAR(200), Não Nulo): Nome oficial da iniciativa (ex: "Coworking no Metaverso").
-- `slug` (VARCHAR(200), Único): Identificador amigável de URL.
+- `id` (SERIAL, Chave Primária): Identificador da iniciativa municipal oficial.
+- `slug` (VARCHAR(200), Único, Não Nulo): Identificador amigável de URL.
+- `nome` (VARCHAR(255), Não Nulo): Nome oficial da iniciativa (ex: "Coworking no Metaverso").
 - `secretaria_principal` (VARCHAR(150)): Secretaria proponente responsável (ex: "Centro de Inovação e Tecnologia").
 - `resumo` (TEXT): Descrição conceitual do projeto extraída do portal.
+- `descricao_completa` (TEXT): Detalhamento histórico e operacional da iniciativa.
 - `foto_url` (VARCHAR(500)): URL da fotografia oficial em alta resolução.
-- `destaques` (JSONB): Lista estruturada com os 3 pontos de destaque da iniciativa.
-- `beneficios` (JSONB): Lista estruturada com os 3 blocos de benefícios (título e explicação).
+- `destaques` (JSON): Lista estruturada com os 3 pontos de destaque da iniciativa.
+- `beneficios` (JSON): Lista estruturada com os 3 blocos de benefícios (título e explicação).
 - `data_implantacao` (VARCHAR(50)): Data histórica de lançamento no município.
 - `status_operacional` (VARCHAR(100)): Situação do projeto (ex: "Implantado e em uso").
-- `ods_vinculados` (INTEGER[]): Array de identificadores dos ODS da ONU associados.
+- `ods_vinculados` (JSON): Lista de identificadores dos ODS da ONU associados.
+- `criado_em` (TIMESTAMP, Padrão NOW()): Carimbo de registro da iniciativa.
 
 #### Tabela `apresentador` (Schema `apresentacao`)
 - `id` (SERIAL, Chave Primária): Identificador da autoridade.
+- `criado_por_id` (INTEGER, Chave Estrangeira -> `login.usuario.id`, Opcional): Servidor que registrou o perfil.
 - `nome` (VARCHAR(150), Não Nulo): Nome completo da autoridade (ex: "Jonatas Randal").
-- `cargo` (VARCHAR(150)): Cargo ou função pública oficial.
-- `secretaria` (VARCHAR(150)): Secretaria de atuação.
+- `cargo` (VARCHAR(255)): Cargo ou função pública oficial.
 - `biografia` (TEXT): Minibiografia institucional padronizada.
-- `foto_url` (VARCHAR(500)): URL da foto oficial da autoridade em alta resolução.
-- `conquistas` (JSONB): Grade de 4 destaques de carreira ou realizações históricas.
+- `foto_url` (VARCHAR(255)): URL da foto oficial da autoridade em alta resolução recortada.
+- `topicos` (JSON): Grade estruturada de conquistas históricas (ex: "+27 anos na política", "+20 prêmios").
+- `midias_extras` (JSON): Elementos visuais complementares (avatares 3D, hologramas ou assinaturas).
+
+#### Tabela `indicador` (Schema `apresentacao`)
+- `id` (SERIAL, Chave Primária): Identificador da métrica municipal.
+- `secretaria` (VARCHAR(100), Não Nulo): Órgão gerador do indicador.
+- `nome_metrica` (VARCHAR(150), Não Nulo): Nome da medição (ex: "População Estimada").
+- `valor_numerico` (FLOAT, Não Nulo): Valor absoluto ou percentual.
+- `unidade_medida` (VARCHAR(30)): Sufixo dimensional (ex: "habitantes", "R$ Bilhões", "%").
+- `data_atualizacao` (TIMESTAMP, Padrão NOW()): Data do último fechamento oficial.
+- `historico_json` (JSON): Série temporal para renderização de evolução em gráficos Chart.js.
 
 ---
 
@@ -281,24 +324,34 @@ A identidade visual do Conecta Barueri foi integralmente extraída dos 81 slides
 - **Família Tipográfica Primária (Títulos e Números de Impacto):** `Montserrat` (Pesos: 700 Bold e 800 Extra-Bold).
 - **Família Tipográfica Secundária (Textos, Parágrafos e Badges):** `Inter` (Pesos: 400 Regular, 500 Medium e 600 Semi-Bold).
 
-### 6.4. Os 10 Templates Homologados
+### 6.4. Os 10 Templates Homologados e Especificação Visual
 
-1. **Template 1: Capa / Abertura Institucional (`capa`):** Título de grande porte, subtítulo institucional, foto de fundo com máscara escura opcional, selos de logotipos oficiais (Prefeitura e CIT) e slots de ODS/QR.
-2. **Template 2: Imagem + Texto Conceitual (`imagem_texto`):** Layout dividido em duas colunas (imagem oficial com bordas arredondadas à esquerda ou direita, e bloco de título, resumo e lista de 3 destaques).
-3. **Template 3: Indicadores e Métricas de Impacto (`indicadores`):** Painel de 2, 3 ou 4 cards de grandes métricas numéricas com prefixo/sufixo configurável e carimbo obrigatório de auditoria de dados (*"Fonte: Base CIT - Coleta em DD/MM/AAAA"*).
-4. **Template 4: Gráfico Quantitativo + Análise Textual (`grafico`):** Lado esquerdo com gráfico interativo renderizado via Chart.js (barras ou linhas) e lado direito com card de síntese analítica dos dados.
-5. **Template 5: Mapa Territorial de Barueri (`mapa`):** Visualizador vetorial interativo com Leaflet.js centrado no mapa de Barueri com marcadores de equipamentos públicos e painel flutuante de dados municipais.
-6. **Template 6: Vídeo Institucional e Mídias Digitais (`video`):** Player de vídeo em proporção 16:9 (YouTube, Vimeo ou MP4) integrado com faixa inferior de 3 métricas de audiência da TV Inovação.
-7. **Template 7: Apresentador / Perfil de Autoridade (`apresentador`):** Foto oficial institucional, nome da autoridade, cargo, secretaria, minibiografia oficial e grade de 4 conquistas históricas, com importação em 1 clique a partir do acervo de apresentadores.
-8. **Template 8: Encerramento Institucional (`encerramento`):** Slide clássico com mensagem "OBRIGADO" em azul royal, contatos institucionais, QR Code direcionando ao portal da prefeitura e linha oficial de copyright.
-9. **Template 9: Módulos e Pilares do Projeto (`modulos_pilares`):** Grade de 3 a 6 cards organizados horizontalmente, detalhando frentes de atuação, departamentos ou benefícios com ícone, título e descrição.
-10. **Template 10: Prêmios e Reconhecimentos Oficiais (`premios_marcos`):** Grade de 3 a 4 troféus e selos de validação institucional (nome da premiação, ano, entidade concedente e categoria).
+1. **Template 1: Capa / Abertura Institucional (`capa`):** Layout oficial de solenidade e abertura. Título monumental ("PREFEITURA DE BARUERI"), subtítulo temático, foto panorâmica da cidade com máscara escura (*scrim*) automática, bandeiras oficiais (Brasil e Estado de SP) no topo direito e rodapé institucional fixo com logos (Prefeitura, CIT, Inovação, TV Inovação) e faixa completa dos 17 ODS da ONU.
+2. **Template 2: Imagem + Texto Conceitual (`imagem_texto`):** Layout dividido em duas colunas assimétricas (45% para foto oficial com cantos retos ou sutis e sem distorção; 55% para bloco de título da iniciativa, resumo com tipografia justificada e excelente entrelinhamento). Logos oficiais no topo direito e selos ODS pertinentes no canto inferior.
+3. **Template 3: Indicadores e Métricas de Impacto (`indicadores`):** Painel analítico de métricas numéricas expressivas. Normalizado arquiteturalmente com o conceito de pilares, permitindo apresentação em cards destacados com prefixo/sufixo dimensional e legenda de auditoria de dados (*"Fonte: Base CIT - Coleta em DD/MM/AAAA"*).
+4. **Template 4: Gráfico Quantitativo Full-Bleed (`grafico`):** O gráfico ocupa 85% da área útil do slide (estilo *Full-Bleed*), dispensando cards encolhidos. Suporta séries temporais via Chart.js com curvas suaves ou barras arredondadas, valores em destaque no topo de cada ponto, legenda metodológica e sem sobreposição de ODS para preservar a legibilidade estatística.
+5. **Template 5: Mapa Territorial de Barueri (`mapa`):** Slide cartográfico e georreferenciado. Opera primariamente como infográfico vetorial estático de alta resolução (garantindo exportação fiel para relatórios impressos e PDF com suporte a múltiplos *callouts* e tabelas nos cantos), disponibilizando simultaneamente o Leaflet.js interativo simplificado como recurso bônus web.
+6. **Template 6: Vídeo Institucional e Depoimentos (`video`):** Suporte nativo a duas variações de mídia: (a) *Full-Bleed 16:9*, onde o vídeo panorâmico preenche 100% da viewport com identificação sutil no canto; e (b) *Smartphone Vertical*, com moldura estilizada de celular centralizada para reprodução de depoimentos de munícipes e reels gravados na vertical.
+7. **Template 7: Apresentador / Perfil de Autoridade (`apresentador`):** Fotografia oficial da autoridade recortada em alta qualidade à esquerda, nome oficial, cargo, secretaria, minibiografia institucional, QR Code de contato no topo e grade tipográfica destacada com as 4 maiores realizações históricas (+27 anos na vida pública, pioneirismo em cidades inteligentes, etc.), conectado ao catálogo da tabela `apresentacao.apresentador`.
+8. **Template 8: Encerramento Institucional (`encerramento`):** Slide clássico de fechamento com a palavra monumental "OBRIGADO" centralizada em azul royal ou branco, contatos institucionais do palestrante no rodapé esquerdo, logos oficiais no rodapé direito, e QR Code + régua de ODS no topo.
+9. **Template 9: Módulos e Pilares / Linha Conectada (`modulos_pilares`):** Layout de sustentação conceitual e dados gerais. Apresenta linha horizontal contínua conectando de 3 a 5 círculos brancos suspensos com ícones pretos vazados (População, Área, PIB, IDHM, Firjan), texto introdutório no topo e notas de fontes estatísticas (IBGE, SEADE, Atlas Brasil) no rodapé.
+10. **Template 10: Prêmios e Reconhecimentos Oficiais (`premios_marcos`):** Estrutura horizontal dividida: metade superior com título de grande impacto ("PRÊMIOS") e imagem de fundo tecnológica; metade inferior com painel claro e grade simétrica de 4 a 8 troféus, medalhas e selos de validação institucional (InovaCidade, Smart Cities, GFHS, etc.).
 
 ### 6.5. Anatomia do Kit de Projeto Modular
 Ao importar uma iniciativa municipal no Conecta Barueri, o sistema gera instantaneamente uma sequência coordenada de slides:
 - **Slide 1 (Apresentação do Projeto):** Preenchido automaticamente a partir do portal (Template `imagem_texto`, trazendo a foto oficial, título, lead, secretaria e selos ODS).
 - **Slide 2 (Benefícios e Pilares):** Preenchido automaticamente a partir do portal (Template `modulos_pilares`, gerando 3 cards elegantes com os benefícios reais e explicações extraídas do portal).
 - **Slide 3 (Indicadores de Impacto):** Template `indicadores` pré-configurado com a identidade visual daquele projeto e campos abertos para que o apresentador insira as métricas específicas de sua pasta.
+
+### 6.6. Módulos de Governança, Administração e Sincronização
+A plataforma dispõe de um módulo administrativo retrátil para sustentação da integridade de dados e governança corporativa:
+- **Painel de Visão Geral:** Acompanhamento de métricas de uso em tempo real consolidadas no PostgreSQL, englobando contagem de decks criados no mês, total de equipes setoriais ativas, volume de iniciativas municipais catalogadas e auditoria das últimas execuções da automação do SIT.
+- **Gestão de Usuários e Equipes:** Controle de acesso baseado em dois papéis fundamentais (*Administrador* e *Editor*). Permite o agrupamento de servidores por equipes de secretarias (ex: CIT, Saúde, Educação, Comunicação), viabilizando identificação rápida e delegação de competências sem sobrecarga de papéis desnecessários.
+- **Acervo de Governança (Fontes de Dados):** Estruturado em três pilares institucionais:
+  1. *Catálogo dos 17 ODS:* Biblioteca oficial das metas da Agenda 2030 da ONU, com selos vetoriais e vinculação direta aos projetos do município.
+  2. *Repositório de Logos e Selos:* Brasões oficiais da Prefeitura de Barueri, CIT, Inovação, TV Inovação e Governo do Estado de São Paulo para injeção automática no cabeçalho e rodapé dos slides.
+  3. *Monitoramento da Ingestão de Dados:* Histórico operacional do crawler de dados públicos do Portal SIT, exibindo data/hora da última carga, taxa de sucesso e permitindo disparo assíncrono de atualização sob demanda.
+- **Mecanismos de Sincronização Unidirecional:** O Conecta Barueri implementa dois fluxos de atualização: (a) *Sincronização com o Portal*, que consulta novas iniciativas publicadas pela prefeitura e atualiza a tabela `projeto`; e (b) *Sincronização de Projetos no Editor*, permitindo que apresentações já montadas atualizem os slides de uma iniciativa caso seus dados mestres tenham sido revisados pela equipe gestora da prefeitura.
 
 ---
 
