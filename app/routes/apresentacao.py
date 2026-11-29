@@ -12,7 +12,7 @@ apresentacao_bp = Blueprint('apresentacao', __name__)
 def apresentacao():
     """
     Rota principal de apresentações.
-    Busca as pastas e apresentações salvas no banco de dados para o usuário autenticado.
+    Busca os projetos (pastas) e apresentações salvas no banco de dados para o usuário autenticado.
     """
     if getattr(current_user, 'admin', False):
         pastas_usuario = Pasta.query.order_by(Pasta.nome.asc()).all()
@@ -29,8 +29,8 @@ def apresentacao():
 
     return render_template(
         'apresentacao/apresentacao.html',
+        projetos=pastas_usuario,
         pastas=pastas_usuario,
-        projetos=pastas_usuario,  # Compatibilidade com templates
         apresentacoes=apresentacoes
     )
 
@@ -39,13 +39,13 @@ def apresentacao():
 @login_required
 def criar_apresentacao():
     """
-    Rota para criação de uma nova apresentação vinculada a uma pasta.
+    Rota para criação de uma nova apresentação vinculada a uma pasta (Projeto).
     Utiliza CriarApresentacaoForm (Flask-WTF) com proteção CSRF.
     Ao validar os dados, instancia Apresentacao, persiste no banco e redireciona ao editor.
     """
     form = CriarApresentacaoForm()
 
-    # Busca as pastas do usuário logado (ou todas se for admin)
+    # Busca as pastas (projetos) do usuário logado (ou todas se for admin)
     try:
         if getattr(current_user, 'admin', False):
             pastas_usuario = Pasta.query.order_by(Pasta.nome.asc()).all()
@@ -64,9 +64,9 @@ def criar_apresentacao():
             pastas_usuario = [pasta_padrao]
     except Exception:
         db.session.rollback()
-        pastas_usuario = []
+        projetos_usuario = []
 
-    # Popula dinamicamente as opções do select com as pastas do usuário
+    # Popula dinamicamente as opções do select com os projetos do usuário
     form.projeto_id.choices = [(p.id, p.nome) for p in pastas_usuario] if pastas_usuario else [(1, 'Pasta Geral')]
 
     # Pré-seleciona a pasta e o template inicial caso informados via query param (?projeto_id=X&template=Y)
@@ -90,7 +90,7 @@ def criar_apresentacao():
         # Criação da entidade Apresentacao apontando para a pasta (projeto_id) escolhida
         nova_ap = Apresentacao(
             nome=nome_ap,
-            projeto_id=proj_id
+            pasta_id=proj_id
         )
         db.session.add(nova_ap)
         db.session.flush()
@@ -112,6 +112,7 @@ def criar_apresentacao():
             # Define subtítulo e campos padrão de acordo com o template inicial escolhido
             subtitulos_padrao = {
                 'capa': 'Apresentação Executiva - Indicadores Municipais',
+                'modulos_pilares': 'DADOS GERAIS',
                 'indicadores': 'Plataforma integrada de dados da cidade.',
                 'grafico': 'Evolução no número de atendimentos e métricas setoriais.',
                 'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
@@ -140,14 +141,44 @@ def criar_apresentacao():
                 )
             ]
 
-            # Se o usuário escolheu começar por Indicadores, já pré-carrega os 4 principais indicadores municipais
+            # Se o usuário escolheu começar por Indicadores, busca métricas oficiais do banco de dados
             if tpl_escolhido == 'indicadores':
-                indicadores_iniciais = [
-                    {"id": 101, "id_padrao": 1, "nome": "Saúde", "valor": "3.237", "icone": "bi-heart-pulse", "cor": "#3b82f6"},
-                    {"id": 102, "id_padrao": 2, "nome": "Segurança", "valor": "3.847", "icone": "bi-shield-check", "cor": "#a855f7"},
-                    {"id": 103, "id_padrao": 3, "nome": "Educação", "valor": "3.755", "icone": "bi-book", "cor": "#f59e0b"},
-                    {"id": 104, "id_padrao": 4, "nome": "Mobilidade", "valor": "4.687", "icone": "bi-car-front", "cor": "#10b981"}
-                ]
+                inds_db = Indicador.query.order_by(Indicador.id.asc()).limit(4).all()
+                icones_map = {
+                    'Saúde': 'bi-heart-pulse',
+                    'Educação': 'bi-book',
+                    'Segurança Urbana': 'bi-shield-check',
+                    'Segurança': 'bi-shield-check',
+                    'Inovação e Tecnologia (CIT)': 'bi-cpu',
+                    'Mobilidade': 'bi-car-front',
+                    'Finanças e Planejamento': 'bi-graph-up-arrow'
+                }
+                cores_map = {
+                    'Saúde': '#3b82f6',
+                    'Educação': '#f59e0b',
+                    'Segurança Urbana': '#a855f7',
+                    'Segurança': '#a855f7',
+                    'Inovação e Tecnologia (CIT)': '#0052ff',
+                    'Mobilidade': '#10b981',
+                    'Finanças e Planejamento': '#ef4444'
+                }
+                indicadores_iniciais = []
+                for ind in inds_db:
+                    indicadores_iniciais.append({
+                        'id': ind.id,
+                        'id_padrao': ind.id,
+                        'nome': ind.nome_metrica,
+                        'valor': f"{ind.valor_numerico:g} {ind.unidade_medida}".strip(),
+                        'icone': icones_map.get(ind.secretaria, 'bi-graph-up'),
+                        'cor': cores_map.get(ind.secretaria, '#0052ff')
+                    })
+                if not indicadores_iniciais:
+                    indicadores_iniciais = [
+                        {"id": 1, "id_padrao": 1, "nome": "Processos Digitais", "valor": "98.4 %", "icone": "bi-cpu", "cor": "#0052ff"},
+                        {"id": 2, "id_padrao": 2, "nome": "Wi-Fi Gratuito", "valor": "185 pontos", "icone": "bi-wifi", "cor": "#10b981"},
+                        {"id": 3, "id_padrao": 3, "nome": "Consultas Básicas", "valor": "2.45 M", "icone": "bi-heart-pulse", "cor": "#3b82f6"},
+                        {"id": 4, "id_padrao": 4, "nome": "Cobertura Vacinal", "valor": "96.8 %", "icone": "bi-shield-check", "cor": "#a855f7"}
+                    ]
                 campos_iniciais.append(
                     CampoPreenchido(
                         slide_id=slide_inicial.id,
@@ -161,6 +192,35 @@ def criar_apresentacao():
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='chartIndicador', valor_manual='1'),
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='periodo', valor_manual='Últimos 12 meses')
                 ])
+            elif tpl_escolhido == 'encerramento':
+                campos_iniciais.extend([
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='encEmail', valor_manual='contato@barueri.sp.gov.br'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='encTelefone', valor_manual='(11) 4199-8000'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='encSite', valor_manual='www.barueri.sp.gov.br')
+                ])
+            elif tpl_escolhido == 'modulos_pilares':
+                campos_iniciais.extend([
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_estilo', valor_manual='linha_tempo'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_qtd_itens', valor_manual='5'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_fonte', valor_manual='¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_icones', valor_manual=json.dumps(['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'])),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_titulo', valor_manual='População¹'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_texto', valor_manual='297 Mil pessoas'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_titulo', valor_manual='Área¹'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_texto', valor_manual='65,701 km²'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_titulo', valor_manual='15º PIB do País ²'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_texto', valor_manual='R$ 58 Bilhões'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_titulo', valor_manual='IDHM³'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_texto', valor_manual='0,786 Alto'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_titulo', valor_manual='FIRJAN'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_texto', valor_manual='0,8529 42º do Estado'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='odsNums', valor_manual=json.dumps(['9', '11', '12', '16', '17'])),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='ods', valor_manual='true')
+                ])
+            elif tpl_escolhido == 'video':
+                campos_iniciais.append(
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='videoUrl', valor_manual='https://www.youtube.com/watch?v=ScMzIvxBSi4')
+                )
 
             db.session.add_all(campos_iniciais)
 
@@ -188,7 +248,7 @@ def salvar_apresentacao():
     slides_data = data.get('slides') or []
 
     try:
-        # Se pasta_id/projeto_id não foi informado, associamos a uma pasta do usuário ou criamos um padrão
+        # Se projeto_id (pasta_id) não foi informado, associamos a uma pasta do usuário ou criamos uma padrão
         pasta = None
         if projeto_id:
             pasta = db.session.get(Pasta, projeto_id)
@@ -269,6 +329,21 @@ def salvar_apresentacao():
                 'indicadores': json.dumps(item.get('indicadores') or []) if item.get('indicadores') is not None else None,
                 'mapaTipo': item.get('mapaTipo', 'barueri'),
                 'mapaPins': json.dumps(item.get('mapaPins') or []) if item.get('mapaPins') is not None else None,
+                'mp_estilo': item.get('mp_estilo', 'linha_tempo'),
+                'mp_qtd_itens': item.get('mp_qtd_itens', 5),
+                'mp_fonte': item.get('mp_fonte'),
+                'mp_imagem': item.get('mp_imagem'),
+                'mp_icones': json.dumps(item.get('mp_icones') or []) if item.get('mp_icones') is not None else None,
+                'pilar_1_titulo': item.get('pilar_1_titulo'),
+                'pilar_1_texto': item.get('pilar_1_texto'),
+                'pilar_2_titulo': item.get('pilar_2_titulo'),
+                'pilar_2_texto': item.get('pilar_2_texto'),
+                'pilar_3_titulo': item.get('pilar_3_titulo'),
+                'pilar_3_texto': item.get('pilar_3_texto'),
+                'pilar_4_titulo': item.get('pilar_4_titulo'),
+                'pilar_4_texto': item.get('pilar_4_texto'),
+                'pilar_5_titulo': item.get('pilar_5_titulo'),
+                'pilar_5_texto': item.get('pilar_5_texto'),
                 'encEmail': item.get('encEmail'),
                 'encTelefone': item.get('encTelefone'),
                 'encSite': item.get('encSite'),
@@ -311,7 +386,7 @@ def salvar_apresentacao():
 def deletar_apresentacao(id):
     apresentacao = Apresentacao.query.get_or_404(id)
     # Check permissions (assuming current user must own the project unless admin)
-    if not getattr(current_user, 'admin', False) and apresentacao.projeto and apresentacao.projeto.usuario_id != current_user.id:
+    if not getattr(current_user, 'admin', False) and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
         if request.is_json: return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
         flash('Permissão negada.', 'danger')
         return redirect(url_for('projetos.projetos'))
@@ -376,6 +451,21 @@ def editar_apresentacao(id):
             'indicadores': [],
             'mapaTipo': 'barueri',
             'mapaPins': [],
+            'mp_estilo': 'linha_tempo',
+            'mp_qtd_itens': 5,
+            'mp_fonte': '¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal',
+            'mp_imagem': '',
+            'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+            'pilar_1_titulo': 'População¹',
+            'pilar_1_texto': '297 Mil pessoas',
+            'pilar_2_titulo': 'Área¹',
+            'pilar_2_texto': '65,701 km²',
+            'pilar_3_titulo': '15º PIB do País ²',
+            'pilar_3_texto': 'R$ 58 Bilhões',
+            'pilar_4_titulo': 'IDHM³',
+            'pilar_4_texto': '0,786 Alto',
+            'pilar_5_titulo': 'FIRJAN',
+            'pilar_5_texto': '0,8529 42º do Estado',
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
@@ -407,6 +497,11 @@ def editar_apresentacao(id):
                     slide_dict[campo.chave_campo] = json.loads(val) if val else []
                 except Exception:
                     slide_dict[campo.chave_campo] = []
+            elif campo.chave_campo == 'mp_qtd_itens':
+                try:
+                    slide_dict['mp_qtd_itens'] = int(val) if val else 5
+                except (ValueError, TypeError):
+                    slide_dict['mp_qtd_itens'] = 5
             elif campo.chave_campo == 'chartIndicador':
                 try:
                     slide_dict[campo.chave_campo] = int(val) if val else 1
@@ -447,7 +542,7 @@ def editar_apresentacao(id):
             'mapaPins': []
         }]
 
-    # Carrega as pastas para exibir no seletor de salvar
+    # Carrega as pastas do usuário diretamente do banco para o seletor de salvar
     if getattr(current_user, 'admin', False):
         pastas = Pasta.query.order_by(Pasta.nome.asc()).all()
     else:
@@ -457,8 +552,8 @@ def editar_apresentacao(id):
         'apresentacao/criar-apresentacao.html',
         apresentacao=apresentacao,
         slides_iniciais=slides_iniciais,
-        projetos=pastas,
-        pastas=pastas
+        pastas=pastas,
+        projetos=pastas
     )
 
 

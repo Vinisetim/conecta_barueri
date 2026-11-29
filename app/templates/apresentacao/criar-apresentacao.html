@@ -55,9 +55,9 @@
                 <i class="bi bi-plus-lg"></i>
                 <span>Novo Slide</span>
             </button>
-            <button type="button" class="btn-novo-slide" id="btnAcervoPasta" style="margin-top: 8px; background: #eff6ff; color: #0052ff; border: 1.5px dashed #bfdbfe; font-weight: 600; display:flex; align-items:center; justify-content:center; gap:6px;" title="Reutilizar slide completo existente de outra apresentação desta pasta">
-                <i class="bi bi-folder-symlink"></i>
-                <span>Reutilizar Slide da Pasta</span>
+            <button type="button" class="btn-novo-slide" id="btnAcervoPasta" style="margin-top: 8px; background: #eff6ff; color: #0052ff; border: 1.5px dashed #bfdbfe; font-weight: 600; display:flex; align-items:center; justify-content:center; gap:6px;" title="Banco de Slides da Plataforma e Kits de Projetos do CIT">
+                <i class="bi bi-collection-play-fill"></i>
+                <span>Banco de Slides & Kits CIT</span>
             </button>
         </aside>
 
@@ -82,6 +82,87 @@
                             <h1 class="slide-title-preview preview-titulo">Capa</h1>
                             <h2 class="slide-subtitle-preview preview-subtitulo">Apresentação Executiva - Indicadores Municipais</h2>
                         </div>
+                    </div>
+
+                    <!-- MODULOS E PILARES LAYOUT (KIT PROJETO CIT / DADOS GERAIS) -->
+                    <div class="layout-modulos-pilares" id="layoutModulosPilares" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: inherit;">
+                        
+                        <!-- MODO 1: LINHA CONECTADA / DADOS GERAIS (DARK INSTITUCIONAL - MODELO CANVA) -->
+                        <div class="mp-view-linha-tempo" id="mpViewLinhaTempo" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #081026; box-sizing: border-box; overflow: hidden;">
+                            <!-- Imagem de Barueri à esquerda em degradê suave -->
+                            <div class="mp-bg-image-wrapper" style="position: absolute; left: 0; top: 0; bottom: 0; width: 44%; overflow: hidden; pointer-events: none; z-index: 1;">
+                                <img id="mpBgImage" src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80" alt="Barueri" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.55; display: block;">
+                                <div style="position: absolute; inset: 0; background: linear-gradient(to right, rgba(8, 16, 38, 0.15) 0%, rgba(8, 16, 38, 0.65) 60%, #081026 100%), linear-gradient(to top, rgba(8, 16, 38, 0.7) 0%, transparent 40%);"></div>
+                            </div>
+
+                            <!-- Topo: Título + Texto Introdutório à esquerda e Logos Oficiais à direita -->
+                            <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 2cqw;">
+                                <div style="flex: 1; max-width: 65%;">
+                                    <h1 class="slide-title-preview preview-titulo preview-mp-titulo" style="font-size: 3.2cqw; font-weight: 800; color: #ffffff; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 0.8cqw 0; line-height: 1.15;">DADOS GERAIS</h1>
+                                    <p class="slide-subtitle-preview preview-subtitulo preview-mp-subtitulo" style="font-size: 1.1cqw; color: rgba(255, 255, 255, 0.9); line-height: 1.45; margin: 0;">Barueri é um dos principais polos empresariais do Estado de São Paulo. Situada na região oeste da Grande São Paulo, com acesso principal pela rodovia Castello Branco, a 26 quilômetros da capital Sao Paulo, neste ano completa 73 anos de emancipação política.</p>
+                                </div>
+                                <div class="slide-top-brand mp-logos-container" style="display: flex; align-items: center; gap: 1.2cqw; flex-shrink: 0;">
+                                    <!-- Logos institucionais em branco -->
+                                </div>
+                            </div>
+
+                            <!-- Linha Conectada Horizontal Central com Círculos Brancos -->
+                            <div class="mp-timeline-wrapper" style="position: relative; z-index: 2; width: 100%; margin: 1.5cqw 0; padding: 0 1cqw; box-sizing: border-box;">
+                                <!-- Linha tracejada branca de conexão -->
+                                <div class="mp-timeline-line" style="position: absolute; top: 1.8cqw; left: 3cqw; right: 3cqw; height: 0; border-top: 1.5px dashed rgba(255, 255, 255, 0.45); z-index: 1;"></div>
+                                
+                                <!-- Itens conectados (1 a 5) -->
+                                <div class="mp-timeline-items-row" id="mpTimelineItemsRow" style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 1cqw;">
+                                    <!-- Gerado dinamicamente via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Rodapé: Fontes à esquerda e Banner Oficial ODS à direita -->
+                            <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 2cqw; padding-top: 0.5cqw;">
+                                <div class="mp-fontes-box" id="previewMpFonte" style="max-width: 58%; font-size: 0.68cqw; color: rgba(255, 255, 255, 0.55); line-height: 1.35; font-style: italic;">
+                                    ¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal
+                                </div>
+                                <div class="mp-ods-banner" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.3cqw;">
+                                    <span style="font-size: 0.62cqw; font-weight: 700; color: rgba(255, 255, 255, 0.8); letter-spacing: 0.05em; text-transform: uppercase;">PROJETOS ALINHADOS COM OS OBJETIVOS DA ONU</span>
+                                    <div class="mp-ods-badges-row" id="mpOdsBadgesRow" style="display: flex; gap: 3px; align-items: center;">
+                                        <!-- badges oficiais dos ODS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MODO 2: CARDS DE PILARES (LIGHT) -->
+                        <div class="mp-view-cards" id="mpViewCards" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #ffffff; box-sizing: border-box;">
+                            <div class="slide-top-brand">
+                                <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                                <div class="slide-brand-text">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
+                            </div>
+                            <div class="mp-header" style="margin-bottom: 1.8cqw;">
+                                <h1 class="slide-title-preview preview-titulo" style="font-size: 3.5cqw; font-weight: 800; color: #0f172a; margin: 0 0 0.4cqw 0; line-height: 1.2;">Pilares de Sustentação</h1>
+                                <p class="slide-subtitle-preview preview-subtitulo" style="font-size: 1.6cqw; color: #64748b; margin: 0; line-height: 1.4;">Diretrizes estratégicas do projeto</p>
+                            </div>
+                            <div class="mp-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8cqw; flex: 1; align-items: stretch;">
+                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">1</div>
+                                    <h3 class="preview-pilar-1-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 1</h3>
+                                    <p class="preview-pilar-1-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 1</p>
+                                </div>
+                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">2</div>
+                                    <h3 class="preview-pilar-2-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 2</h3>
+                                    <p class="preview-pilar-2-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 2</p>
+                                </div>
+                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">3</div>
+                                    <h3 class="preview-pilar-3-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 3</h3>
+                                    <p class="preview-pilar-3-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 3</p>
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
 
                     <!-- IMAGEM + TEXTO LAYOUT -->
@@ -360,7 +441,23 @@
                         </div>
                     </div>
 
-<!-- SLOTS (Global posicionado absoluto ou no rodapé) -->
+                    <!-- VÍDEO LAYOUT (TELA CHEIA SEM BORDAS) -->
+                    <div class="layout-video" id="layoutVideo" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; background: #000000;">
+                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden;">
+                            <div id="videoEmptyPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #94a3b8; padding: 2cqw; gap: 1cqw;">
+                                <div style="width: 6cqw; height: 6cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-size: 2.8cqw; color: #ef4444;">
+                                    <i class="bi bi-play-circle-fill"></i>
+                                </div>
+                                <div style="font-size: 1.8cqw; font-weight: 700; color: #f8fafc;">Nenhum vídeo configurado</div>
+                                <p style="font-size: 1.1cqw; margin: 0; max-width: 80%; color: #94a3b8; line-height: 1.4;">
+                                    Cole a URL de um vídeo do YouTube, Vimeo ou link direto MP4 na barra lateral para preencher o slide completamente.
+                                </p>
+                            </div>
+                            <div id="videoPlayerWrapper" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0;"></div>
+                        </div>
+                    </div>
+
+                    <!-- SLOTS (Global posicionado absoluto ou no rodapé) -->
                     <div class="global-slots-container" style="z-index: 1000; position: absolute; bottom: 12px; right: 12px; display: flex; gap: 10px; align-items: flex-end;">
                         <div class="slide-slot-item" id="slotODS" style="display: none; flex-direction: row; gap: 3px; flex-wrap: nowrap; flex-shrink: 0;">
                             <!-- badges gerados pelo JS -->
@@ -389,6 +486,7 @@
                     <div class="select-wrapper">
                         <select id="selectTemplate" class="form-control-ap">
                             <option value="capa" selected>Capa / Abertura</option>
+                            <option value="modulos_pilares">Módulos e Pilares (Kit CIT)</option>
                             <option value="imagem_texto">Imagem + Texto</option>
                             <option value="indicadores">Indicadores</option>
                             <option value="grafico">Gráfico</option>
@@ -438,6 +536,176 @@
                                 <input type="file" id="inputUploadBgGeral" accept="image/*" style="display: none;">
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Módulos e Pilares específicos -->
+                <div class="form-group-ap tpl-modulos-pilares" style="display: none;">
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                        <label style="font-size: 0.85rem; font-weight: 700; color: #1e293b; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                            <span><i class="bi bi-grid-3x3-gap-fill me-1 text-primary"></i> Módulos e Pilares</span>
+                            <span class="badge bg-primary text-white" style="font-size: 0.65rem; font-weight: 600;">Estratégia & Dados</span>
+                        </label>
+
+                        <!-- Seletor de Modelo Visual -->
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 0.74rem; font-weight: 700; color: #475569; display: block; margin-bottom: 6px;">Modelo Visual do Slide</label>
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-mp-estilo active" data-estilo="linha_tempo" id="btnMpEstiloLinhaTempo" style="font-size: 0.75rem; font-weight: 600;">
+                                    <i class="bi bi-bezier2 me-1"></i> Linha Conectada (Dark)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-mp-estilo" data-estilo="cards" id="btnMpEstiloCards" style="font-size: 0.75rem; font-weight: 600;">
+                                    <i class="bi bi-grid-3x3 me-1"></i> 3 Cards (Light)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Botão de Preenchimento Rápido com Dados Oficiais de Barueri (Canva) -->
+                        <button type="button" class="btn btn-sm btn-primary w-100 mb-3" id="btnCarregarDadosCanva" style="background: #0052ff; font-weight: 600; font-size: 0.78rem; padding: 7px 10px;">
+                            <i class="bi bi-stars me-1"></i> Preencher Dados Gerais de Barueri (Canva)
+                        </button>
+
+                        <!-- Configurações do Modo Linha Conectada (Dark) -->
+                        <div id="mpConfigLinhaTempo">
+                            <!-- Quantidade de Itens -->
+                            <div style="margin-bottom: 12px;">
+                                <label style="font-size: 0.74rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Quantidade de Pontos Conectados</label>
+                                <select id="selectMpQtdItens" class="form-control-ap" style="font-size: 0.82rem; padding: 6px 10px;">
+                                    <option value="3">3 Pontos</option>
+                                    <option value="4">4 Pontos</option>
+                                    <option value="5" selected>5 Pontos (Oficial)</option>
+                                </select>
+                            </div>
+
+                            <!-- Ponto 1 -->
+                            <div class="mp-item-config-box" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">1</span>
+                                        <strong style="font-size: 0.8rem; color: #0f172a;">Ponto 1</strong>
+                                    </div>
+                                    <select class="form-control-ap select-mp-icone" data-idx="0" style="width: 120px; font-size: 0.74rem; padding: 3px 6px;">
+                                        <option value="bi-person-fill" selected>Pessoa</option>
+                                        <option value="bi-globe2">Globo</option>
+                                        <option value="bi-currency-dollar">Economia ($)</option>
+                                        <option value="bi-heart-fill">Coração / Saúde</option>
+                                        <option value="bi-award-fill">Troféu / Selo</option>
+                                        <option value="bi-bar-chart-fill">Gráfico</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="inputPilar1Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: População¹)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar1Texto" class="form-control-ap" placeholder="Valor (Ex: 297 Mil pessoas)" style="font-size: 0.82rem; padding: 5px 8px;">
+                            </div>
+
+                            <!-- Ponto 2 -->
+                            <div class="mp-item-config-box" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">2</span>
+                                        <strong style="font-size: 0.8rem; color: #0f172a;">Ponto 2</strong>
+                                    </div>
+                                    <select class="form-control-ap select-mp-icone" data-idx="1" style="width: 120px; font-size: 0.74rem; padding: 3px 6px;">
+                                        <option value="bi-person-fill">Pessoa</option>
+                                        <option value="bi-globe2" selected>Globo</option>
+                                        <option value="bi-currency-dollar">Economia ($)</option>
+                                        <option value="bi-heart-fill">Coração / Saúde</option>
+                                        <option value="bi-award-fill">Troféu / Selo</option>
+                                        <option value="bi-bar-chart-fill">Gráfico</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="inputPilar2Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: Área¹)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar2Texto" class="form-control-ap" placeholder="Valor (Ex: 65,701 km²)" style="font-size: 0.82rem; padding: 5px 8px;">
+                            </div>
+
+                            <!-- Ponto 3 -->
+                            <div class="mp-item-config-box" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">3</span>
+                                        <strong style="font-size: 0.8rem; color: #0f172a;">Ponto 3</strong>
+                                    </div>
+                                    <select class="form-control-ap select-mp-icone" data-idx="2" style="width: 120px; font-size: 0.74rem; padding: 3px 6px;">
+                                        <option value="bi-person-fill">Pessoa</option>
+                                        <option value="bi-globe2">Globo</option>
+                                        <option value="bi-currency-dollar" selected>Economia ($)</option>
+                                        <option value="bi-heart-fill">Coração / Saúde</option>
+                                        <option value="bi-award-fill">Troféu / Selo</option>
+                                        <option value="bi-bar-chart-fill">Gráfico</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="inputPilar3Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: 15º PIB do País ²)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar3Texto" class="form-control-ap" placeholder="Valor (Ex: R$ 58 Bilhões)" style="font-size: 0.82rem; padding: 5px 8px;">
+                            </div>
+
+                            <!-- Ponto 4 -->
+                            <div class="mp-item-config-box" id="mpBoxPonto4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">4</span>
+                                        <strong style="font-size: 0.8rem; color: #0f172a;">Ponto 4</strong>
+                                    </div>
+                                    <select class="form-control-ap select-mp-icone" data-idx="3" style="width: 120px; font-size: 0.74rem; padding: 3px 6px;">
+                                        <option value="bi-person-fill">Pessoa</option>
+                                        <option value="bi-globe2">Globo</option>
+                                        <option value="bi-currency-dollar">Economia ($)</option>
+                                        <option value="bi-heart-fill" selected>Coração / Saúde</option>
+                                        <option value="bi-award-fill">Troféu / Selo</option>
+                                        <option value="bi-bar-chart-fill">Gráfico</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="inputPilar4Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: IDHM³)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar4Texto" class="form-control-ap" placeholder="Valor (Ex: 0,786 Alto)" style="font-size: 0.82rem; padding: 5px 8px;">
+                            </div>
+
+                            <!-- Ponto 5 -->
+                            <div class="mp-item-config-box" id="mpBoxPonto5" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">5</span>
+                                        <strong style="font-size: 0.8rem; color: #0f172a;">Ponto 5</strong>
+                                    </div>
+                                    <select class="form-control-ap select-mp-icone" data-idx="4" style="width: 120px; font-size: 0.74rem; padding: 3px 6px;">
+                                        <option value="bi-person-fill">Pessoa</option>
+                                        <option value="bi-globe2">Globo</option>
+                                        <option value="bi-currency-dollar">Economia ($)</option>
+                                        <option value="bi-heart-fill">Coração / Saúde</option>
+                                        <option value="bi-award-fill" selected>Troféu / Selo</option>
+                                        <option value="bi-bar-chart-fill">Gráfico</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="inputPilar5Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: FIRJAN)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar5Texto" class="form-control-ap" placeholder="Valor (Ex: 0,8529 42º do Estado)" style="font-size: 0.82rem; padding: 5px 8px;">
+                            </div>
+
+                            <!-- Notas / Fontes de Rodapé -->
+                            <div style="margin-top: 10px; margin-bottom: 10px;">
+                                <label for="inputMpFonte" style="font-size: 0.74rem; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Fontes / Notas de Rodapé</label>
+                                <textarea id="inputMpFonte" class="form-control-ap" rows="2" placeholder="Ex: ¹Fonte: IBGE..." style="font-size: 0.78rem; padding: 6px 10px; resize: vertical;"></textarea>
+                            </div>
+
+                            <!-- Imagem Lateral de Barueri -->
+                            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+                                <label style="font-size: 0.74rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Imagem de Barueri (Lateral Esquerda)</label>
+                                <div style="display: flex; gap: 6px; align-items: center;">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-1" id="btnUploadMpImagem" style="font-size: 0.75rem;">
+                                        <i class="bi bi-upload me-1"></i> Upload Foto
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-abrir-acervo-midia" data-target="mpImagem" style="font-size: 0.75rem;">
+                                        <i class="bi bi-folder-symlink me-1"></i> Acervo
+                                    </button>
+                                    <input type="file" id="inputUploadMpImagem" accept="image/*" style="display: none;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Configurações do Modo Cards Clássicos (Light) -->
+                        <div id="mpConfigCards" style="display: none;">
+                            <p style="font-size: 0.74rem; color: #64748b; margin-bottom: 10px;">
+                                Configure os 3 pilares ou etapas conceituais do projeto.
+                            </p>
+                            <!-- Os inputs reutilizam inputPilar1Titulo a inputPilar3Texto -->
+                        </div>
+
                     </div>
                 </div>
 
@@ -729,7 +997,49 @@
                     </div>
                 </div>
 
-<!-- Estilos de Texto -->
+                <!-- Vídeo específicos -->
+                <div class="form-group-ap tpl-video" style="display: none;">
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                        <label style="font-size: 0.85rem; font-weight: 700; color: #1e293b; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                            <span><i class="bi bi-camera-reels-fill me-1 text-danger"></i> Vídeo em Tela Cheia</span>
+                            <span class="badge bg-danger text-white" style="font-size: 0.65rem; font-weight: 600;">100% do Slide</span>
+                        </label>
+                        <p style="font-size: 0.74rem; color: #64748b; margin-bottom: 12px; line-height: 1.35;">
+                            O vídeo preenche todo o slide de borda a borda no editor e na apresentação em tela cheia. Suporta YouTube, Vimeo ou link direto MP4/WebM.
+                        </p>
+
+                        <label for="inputVideoUrl" style="font-size: 0.75rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">URL do Vídeo</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text" style="background: #fff; border-color: #cbd5e1; color: #ef4444;"><i class="bi bi-youtube"></i></span>
+                            <input type="text" id="inputVideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." style="font-size: 0.82rem; border-color: #cbd5e1;">
+                            <button class="btn btn-outline-secondary" type="button" id="btnLimparVideoUrl" title="Limpar URL" style="border-color: #cbd5e1;"><i class="bi bi-x"></i></button>
+                        </div>
+
+                        <!-- Exemplos Rápidos de Barueri / Institucional -->
+                        <div style="margin-top: 10px;">
+                            <span style="font-size: 0.72rem; font-weight: 600; color: #64748b; display: block; margin-bottom: 6px;">Exemplos Rápidos:</span>
+                            <div style="display: flex; flex-direction: column; gap: 5px;">
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-exemplo-video text-start" data-url="https://www.youtube.com/watch?v=ScMzIvxBSi4" style="font-size: 0.73rem; padding: 4px 8px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="bi bi-play-circle-fill text-danger"></i> Vídeo Institucional Barueri Inteligente
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-exemplo-video text-start" data-url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" style="font-size: 0.73rem; padding: 4px 8px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="bi bi-play-circle-fill text-danger"></i> Vídeo de Demonstração 16:9
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Upload de arquivo local de vídeo -->
+                        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+                            <label style="font-size: 0.72rem; font-weight: 600; color: #64748b; display: block; margin-bottom: 6px;">Ou use um vídeo local (MP4/WebM):</label>
+                            <input type="file" id="inputUploadVideoFile" accept="video/mp4,video/webm,video/ogg" style="display: none;">
+                            <button type="button" id="btnUploadVideoFile" class="btn btn-sm btn-outline-secondary w-100" style="font-size: 0.75rem; padding: 6px 10px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                <i class="bi bi-upload"></i> Selecionar Arquivo do Computador
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estilos de Texto -->
                 <div class="config-slots-section mt-3">
                     <div class="slots-header" data-bs-toggle="collapse" data-bs-target="#collapseTexto" role="button" aria-expanded="false" aria-controls="collapseTexto" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
                         <h4>Estilos de Texto</h4>
@@ -911,46 +1221,80 @@
     <i class="bi bi-check-circle" style="font-size:1.2rem;"></i> <span id="saveToastText">Apresentação salva com sucesso!</span>
 </div>
 
-<!-- MODAL ACERVO DA PASTA (COMPARTILHAMENTO DE SLIDES E DADOS) -->
-<div id="modalAcervoPasta" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.65); z-index:9998; align-items:center; justify-content:center; padding:20px; backdrop-filter: blur(4px);">
-    <div style="width: 100%; max-width: 880px; max-height: 90vh; background: #ffffff; border-radius: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); display: flex; flex-direction: column; overflow: hidden;">
+<!-- MODAL BANCO DE SLIDES & KITS DE PROJETOS DO CIT -->
+<div id="modalAcervoPasta" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.68); z-index:9998; align-items:center; justify-content:center; padding:20px; backdrop-filter: blur(5px);">
+    <div style="width: 100%; max-width: 960px; max-height: 90vh; background: #ffffff; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden;">
         <!-- Header do Modal -->
         <div style="padding: 18px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="width: 42px; height: 42px; border-radius: 10px; background: #eff6ff; display: flex; align-items: center; justify-content: center; color: #0052ff; font-size: 1.3rem;">
-                    <i class="bi bi-folder-symlink-fill"></i>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); display: flex; align-items: center; justify-content: center; color: #0052ff; font-size: 1.4rem; box-shadow: 0 2px 6px rgba(0,82,255,0.12);">
+                    <i class="bi bi-collection-play-fill"></i>
                 </div>
                 <div>
-                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a;">Acervo Compartilhado da Pasta: <span id="spanAcervoNomePasta" style="color:#0052ff;">...</span></h3>
-                    <p style="margin: 2px 0 0; font-size: 0.8rem; color: #64748b;">Compartilhe slides completos ou reutilize imagens e dados manuais desta pasta.</p>
+                    <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #0f172a;">Banco de Slides & Kits de Projetos CIT</h3>
+                    <p style="margin: 2px 0 0; font-size: 0.82rem; color: #64748b;">Insira kits completos de projetos oficiais do CIT ou reutilize slides e mídias de toda a plataforma.</p>
                 </div>
             </div>
-            <button type="button" id="btnCloseAcervoModal" style="background: none; border: none; font-size: 1.3rem; color: #64748b; cursor: pointer; padding: 4px;"><i class="bi bi-x-lg"></i></button>
+            <button type="button" id="btnCloseAcervoModal" style="background: none; border: none; font-size: 1.3rem; color: #64748b; cursor: pointer; padding: 6px; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='none'"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <!-- Abas do Modal -->
-        <div style="display: flex; border-bottom: 1px solid #e2e8f0; padding: 0 24px; background: #fff; gap: 20px;">
-            <button type="button" class="tab-acervo-btn active" id="tabBtnAcervoSlides" style="padding: 12px 6px; border: none; background: none; font-weight: 600; font-size: 0.9rem; color: #0052ff; border-bottom: 2px solid #0052ff; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <i class="bi bi-collection-play"></i> Slides Completos (<span id="countAcervoSlides">0</span>)
+        <div style="display: flex; border-bottom: 1px solid #e2e8f0; padding: 0 24px; background: #fff; gap: 24px;">
+            <button type="button" class="tab-acervo-btn active" id="tabBtnKitsCit" style="padding: 13px 4px; border: none; background: none; font-weight: 600; font-size: 0.92rem; color: #0052ff; border-bottom: 2px solid #0052ff; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-stars text-primary"></i> Projetos do CIT (Kits de Slides) (<span id="countKitsCit">114</span>)
             </button>
-            <button type="button" class="tab-acervo-btn" id="tabBtnAcervoDados" style="padding: 12px 6px; border: none; background: none; font-weight: 500; font-size: 0.9rem; color: #64748b; border-bottom: 2px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <i class="bi bi-images"></i> Mídias e Dados Manuais (<span id="countAcervoDados">0</span>)
+            <button type="button" class="tab-acervo-btn" id="tabBtnAcervoSlides" style="padding: 13px 4px; border: none; background: none; font-weight: 500; font-size: 0.92rem; color: #64748b; border-bottom: 2px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-collection-play"></i> Slides da Plataforma (<span id="countAcervoSlides">0</span>)
+            </button>
+            <button type="button" class="tab-acervo-btn" id="tabBtnAcervoDados" style="padding: 13px 4px; border: none; background: none; font-weight: 500; font-size: 0.92rem; color: #64748b; border-bottom: 2px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-images"></i> Mídias e Textos (<span id="countAcervoDados">0</span>)
             </button>
         </div>
 
         <!-- Corpo do Modal -->
-        <div style="padding: 20px 24px; overflow-y: auto; flex: 1; min-height: 380px;">
-            <!-- Painel 1: Slides Completos -->
-            <div id="painelAcervoSlides">
-                <!-- Filtros e busca -->
+        <div style="padding: 20px 24px; overflow-y: auto; flex: 1; min-height: 420px; background: #fcfdfe;">
+            
+            <!-- Painel 1: Projetos Oficiais do CIT (Kits de Slides) -->
+            <div id="painelKitsCit">
+                <!-- Filtros e Busca CIT -->
                 <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
-                    <div style="flex: 1; position: relative;">
+                    <div style="flex: 1; min-width: 260px; position: relative;">
+                        <i class="bi bi-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
+                        <input type="text" id="inputBuscaKitsCit" placeholder="Buscar por projeto (ex: Barueri Sem Papel, Metaverso, SIT...)" style="width: 100%; padding: 8px 12px 8px 34px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem;">
+                    </div>
+                    <select id="selectFiltroSecretariaCit" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem; color: #334155; background: #fff; max-width: 280px;">
+                        <option value="todas">Todas as Secretarias</option>
+                        <option value="Inovação e Tecnologia">Secretaria de Inovação e Tecnologia (CIT)</option>
+                    </select>
+                </div>
+
+                <!-- Grade de Projetos CIT -->
+                <div id="gridKitsCit" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+                    <!-- Preenchido dinamicamente via JS -->
+                </div>
+                <div id="emptyKitsCit" style="display: none; text-align: center; padding: 40px 20px; color: #64748b;">
+                    <i class="bi bi-search" style="font-size: 2.5rem; color: #cbd5e1; display: block; margin-bottom: 10px;"></i>
+                    <p style="margin: 0; font-weight: 500;">Nenhum projeto do CIT encontrado com este filtro.</p>
+                </div>
+            </div>
+
+            <!-- Painel 2: Slides Salvos da Plataforma -->
+            <div id="painelAcervoSlides" style="display: none;">
+                <!-- Filtros e busca Universal -->
+                <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 220px; position: relative;">
                         <i class="bi bi-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
                         <input type="text" id="inputBuscaAcervoSlides" placeholder="Buscar slide por título ou apresentação..." style="width: 100%; padding: 8px 12px 8px 34px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem;">
                     </div>
+                    <!-- Filtro por Pasta (Permite ver Todas as Pastas ou uma específica) -->
+                    <select id="selectFiltroPastaAcervo" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem; color: #334155; background: #fff; max-width: 220px;">
+                        <option value="">Todas as Pastas</option>
+                    </select>
+                    <!-- Filtro por Template -->
                     <select id="selectFiltroTemplateAcervo" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem; color: #334155; background: #fff;">
                         <option value="">Todos os Templates</option>
                         <option value="capa">Capa / Abertura</option>
+                        <option value="modulos_pilares">Módulos e Pilares</option>
                         <option value="imagem_texto">Imagem + Texto</option>
                         <option value="grafico">Gráfico</option>
                         <option value="indicadores">Indicadores</option>
@@ -962,17 +1306,17 @@
                 </div>
 
                 <!-- Grade de Slides -->
-                <div id="gridAcervoSlides" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;">
+                <div id="gridAcervoSlides" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;">
                     <!-- Preenchido dinamicamente via JS -->
                 </div>
                 <div id="emptyAcervoSlides" style="display: none; text-align: center; padding: 40px 20px; color: #64748b;">
                     <i class="bi bi-folder2-open" style="font-size: 2.5rem; color: #cbd5e1; display: block; margin-bottom: 10px;"></i>
-                    <p style="margin: 0; font-weight: 500;">Nenhum outro slide encontrado nesta pasta.</p>
-                    <small>Ao criar outras apresentações nesta pasta, seus slides ficarão disponíveis aqui para reuso imediato.</small>
+                    <p style="margin: 0; font-weight: 500;">Nenhum outro slide encontrado.</p>
+                    <small>Os slides salvos nas suas apresentações de qualquer pasta aparecerão aqui para reutilização.</small>
                 </div>
             </div>
 
-            <!-- Painel 2: Mídias e Dados Manuais -->
+            <!-- Painel 3: Mídias e Dados Manuais -->
             <div id="painelAcervoDados" style="display: none;">
                 <div style="margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap;" id="filtrosTipoDados">
                     <button type="button" class="btn btn-sm btn-primary filter-dado-btn" data-tipo="todos">Todas as Mídias</button>
@@ -983,19 +1327,21 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary filter-dado-btn" data-tipo="indicadores">Indicadores</button>
                 </div>
 
-                <div id="gridAcervoDados" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px;">
+                <div id="gridAcervoDados" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px;">
                     <!-- Preenchido dinamicamente via JS -->
                 </div>
                 <div id="emptyAcervoDados" style="display: none; text-align: center; padding: 40px 20px; color: #64748b;">
                     <i class="bi bi-images" style="font-size: 2.5rem; color: #cbd5e1; display: block; margin-bottom: 10px;"></i>
-                    <p style="margin: 0; font-weight: 500;">Nenhuma mídia ou dado manual encontrado nesta pasta.</p>
-                    <small>Imagens enviadas e indicadores manuais criados nas apresentações desta pasta aparecerão aqui.</small>
+                    <p style="margin: 0; font-weight: 500;">Nenhuma mídia ou dado manual encontrado.</p>
                 </div>
             </div>
         </div>
 
         <!-- Footer do Modal -->
-        <div style="padding: 12px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; background: #f8fafc;">
+        <div style="padding: 12px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+            <div style="font-size: 0.8rem; color: #64748b;">
+                <i class="bi bi-info-circle me-1"></i> Kits do CIT inserem slides oficiais prontos com 1 clique.
+            </div>
             <button type="button" id="btnFecharAcervoModal" class="btn btn-light px-4" style="border: 1px solid #cbd5e1; font-weight: 500;">Fechar</button>
         </div>
     </div>
@@ -1058,6 +1404,74 @@
         display: inline-flex !important;
         align-items: center !important;
     }
+            /* Módulos e Pilares (Template 9) */
+    .slide-surface.template-modulos_pilares {
+        padding: 2.2cqw 3.5cqw !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+    }
+    .slide-surface.template-modulos_pilares .layout-modulos-pilares {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: 100% !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        justify-content: space-between !important;
+    }
+    .slide-surface.template-modulos_pilares .mp-card {
+        background: rgba(255, 255, 255, 0.95) !important;
+        border: 1.5px solid #e2e8f0 !important;
+        border-radius: 1.2cqw !important;
+        padding: 1.6cqw !important;
+        display: flex !important;
+        flex-direction: column !important;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    .slide-surface.template-modulos_pilares .mp-card:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 8px 20px rgba(0, 82, 255, 0.08) !important;
+        border-color: #bfdbfe !important;
+    }
+
+    /* Vídeo em Tela Cheia Sem Bordas (Full-Bleed 16:9) */
+    .slide-surface.template-video {
+        padding: 0 !important;
+        position: relative !important;
+        overflow: hidden !important;
+        background: #000000 !important;
+    }
+    .slide-surface.template-video .global-slots-container,
+    .slide-surface.template-video .slide-top-brand {
+        display: none !important;
+    }
+    .layout-video {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: hidden !important;
+        z-index: 2 !important;
+        background: #000000 !important;
+    }
+    .layout-video iframe,
+    .layout-video video {
+        width: 100% !important;
+        height: 100% !important;
+        position: absolute !important;
+        inset: 0 !important;
+        border: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        object-fit: cover !important;
+    }
+
     .slide-surface.template-mapa {
         padding: 0 !important;
         position: relative !important;

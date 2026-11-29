@@ -26,11 +26,11 @@ class Usuario(UserMixin, db.Model):
 
     # Relacionamento 1:1 com a tabela de credenciais (isolamento de segurança)
     senha_obj = db.relationship('Senha', backref='usuario', uselist=False)
-    pastas = db.relationship('Pasta', backref='dono', lazy=True, cascade='all, delete-orphan')
+    pastas = db.relationship('Pasta', backref='dono', lazy=True)
 
     @property
     def projetos(self):
-        """Compatibilidade: retorna as pastas do usuário."""
+        """Compatibilidade com código legado: retorna as pastas do usuário."""
         return self.pastas
 
     @property
@@ -86,8 +86,8 @@ class Senha(db.Model):
 
 class Pasta(db.Model):
     """
-    Mapeia a tabela apresentacao.pasta (antigo 'projeto').
-    Funciona como uma 'pasta' pessoal que organiza as apresentações de um determinado servidor ou tema.
+    Mapeia a tabela apresentacao.pasta
+    Diretório pessoal do usuário para organizar apresentações de slides.
     """
     __tablename__ = 'pasta'
     __table_args__ = {'schema': 'apresentacao'}
@@ -96,16 +96,16 @@ class Pasta(db.Model):
     usuario_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id'), nullable=False)
     nome = db.Column(db.String(255), nullable=False)
     descricao = db.Column(db.Text)
-    capa_uri = db.Column(db.String(500))
+    capa_uri = db.Column(db.String(255))
 
     apresentacoes = db.relationship('Apresentacao', backref='pasta_pai', lazy=True, cascade='all, delete-orphan')
 
 
 class Projeto(db.Model):
     """
-    Mapeia a tabela apresentacao.projeto.
-    Representa a Iniciativa Municipal Oficial (Portfólio do CIT de Barueri).
-    Funciona como vitrine institucional e provedor de Kits Modulares de Slides para reúso.
+    Mapeia a tabela apresentacao.projeto
+    Iniciativa Municipal Oficial do CIT de Barueri.
+    Guarda metadados institucionais e provê os slides mestres do Kit modular.
     """
     __tablename__ = 'projeto'
     __table_args__ = {'schema': 'apresentacao'}
@@ -117,22 +117,20 @@ class Projeto(db.Model):
     resumo = db.Column(db.Text)
     descricao_completa = db.Column(db.Text)
     foto_url = db.Column(db.String(500))
-    destaques = db.Column(db.JSON)       # Lista dos 3 pontos de destaque
-    beneficios = db.Column(db.JSON)      # Lista dos 3 cards de benefícios (Template 9)
+    destaques = db.Column(db.JSON)       # 3 marcos de destaque
+    beneficios = db.Column(db.JSON)      # 3 cards de pilares de benefícios
     data_implantacao = db.Column(db.String(50))
     status_operacional = db.Column(db.String(100))
     ods_vinculados = db.Column(db.JSON)  # IDs numéricos dos ODS
     criado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
 
-    # Slides mestres que compõem o kit oficial do projeto
     slides_kit = db.relationship('Slide', backref='projeto_pai', lazy=True, cascade='all, delete-orphan')
 
 
 class Apresentacao(db.Model):
     """
     Mapeia a tabela apresentacao.apresentacao.
-    Representa o arquivo executável de apresentação de slides de trabalho do servidor.
-    Pertence a uma Pasta.
+    Arquivo renderizável de slides do usuário.
     """
     __tablename__ = 'apresentacao'
     __table_args__ = {'schema': 'apresentacao'}
@@ -144,14 +142,14 @@ class Apresentacao(db.Model):
 
     slides = db.relationship('Slide', backref='apresentacao_pai', lazy=True, cascade='all, delete-orphan')
 
-    # Propriedade de compatibilidade: permite ler e gravar 'projeto_id' redirecionando para 'pasta_id'
+    # Propriedades de compatibilidade com o código legado:
     @property
     def projeto_id(self):
         return self.pasta_id
 
     @projeto_id.setter
-    def projeto_id(self, valor):
-        self.pasta_id = valor
+    def projeto_id(self, val):
+        self.pasta_id = val
 
     @property
     def projeto(self):
@@ -167,52 +165,31 @@ class Templates(db.Model):
     Mapeia a tabela apresentacao.templates
     Representa o template (o 'molde') do slide
     """
-
     __tablename__ = 'templates'
-    __table_args__ = {'schema':'apresentacao'}
+    __table_args__ = {'schema': 'apresentacao'}
 
     id = db.Column(db.Integer, primary_key=True)
-
-    #Nome do template na tela
     nome = db.Column(db.String(100), nullable=False)
-
-    #nome interno do template
     codigo = db.Column(db.String(50), nullable=False, unique=True)
-
-    #descrição para mostrar quando for selecionar um template (opicional)
     descricao = db.Column(db.String(255))
 
     slides_que_usam = db.relationship('Slide', backref='template_usado', lazy=True)
 
+
 class Slide(db.Model):
     """
     Mapeia a tabela apresentacao.slide
-    Representa uma página individual dentro de uma apresentação (usuário) 
-    OU um slide mestre de um kit oficial (projeto CIT).
+    Pode pertencer a uma Apresentação de usuário OU a um Projeto do CIT (kit mestre).
     """
     __tablename__ = 'slide'
-    __table_args__ = (
-        db.CheckConstraint(
-            '(apresentacao_id IS NOT NULL AND projeto_id IS NULL) OR '
-            '(apresentacao_id IS NULL AND projeto_id IS NOT NULL)',
-            name='chk_slide_origem_exclusiva'
-        ),
-        {'schema': 'apresentacao'}
-    )
+    __table_args__ = {'schema': 'apresentacao'}
 
     id = db.Column(db.Integer, primary_key=True)
-
-    # Pode pertencer a uma apresentacao de servidor OU a um projeto mestre do CIT:
-    apresentacao_id = db.Column(db.Integer, db.ForeignKey('apresentacao.apresentacao.id', ondelete='CASCADE'), nullable=True)
-    projeto_id = db.Column(db.Integer, db.ForeignKey('apresentacao.projeto.id', ondelete='CASCADE'), nullable=True)
-
-    # Chave para identificar o tipo desse slide entre os templates
+    apresentacao_id = db.Column(db.Integer, db.ForeignKey('apresentacao.apresentacao.id'), nullable=True)
+    projeto_id = db.Column(db.Integer, db.ForeignKey('apresentacao.projeto.id'), nullable=True)
     template_id = db.Column(db.Integer, db.ForeignKey('apresentacao.templates.id'), nullable=False)
-
-    # Número da página (para definir ordem)
     ordem = db.Column(db.Integer, nullable=False)
 
-    # Configurações visuais do slide (plano de fundo, alinhamento geral e cabeçalho)
     alinhamento_texto = db.Column(db.String(20), default='left')
     filtro_fundo = db.Column(db.String(20), default='nenhum')
     estilo_fundo = db.Column(db.String(30), default='contained')
@@ -220,6 +197,7 @@ class Slide(db.Model):
 
     campos = db.relationship('CampoPreenchido', backref='slide_pai', lazy=True, cascade='all, delete-orphan')
     slots_flexiveis = db.relationship('SlotFlexivel', backref='slide_pai', lazy=True, cascade='all, delete-orphan')
+
 
 class CampoPreenchido(db.Model):
     """
@@ -238,9 +216,6 @@ class CampoPreenchido(db.Model):
 
     # O "slot" que esse campo ocupa. Ex: "titulo_principal", "imagem_fundo", "video_url"
     chave_campo = db.Column(db.String(100), nullable=False)
-
-    # Origem do dado ('manual', 'reuso_midia' ou 'indicador')
-    tipo_fonte = db.Column(db.String(50), default='manual')
 
     # As três fontes de dados possíveis:
     # Fonte 1: Manual (o editor adicionou um texto ou imagem nova)
