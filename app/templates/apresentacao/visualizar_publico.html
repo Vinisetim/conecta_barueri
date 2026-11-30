@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ apresentacao.nome }} | Apresentação Oficial Conecta Barueri</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Fontes Google Inter e Montserrat -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        :root {
+            --primary: #0052ff;
+            --primary-hover: #0043d0;
+            --dark-bg: #070d1e;
+            --header-bg: #0b1329;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-light);
+        }
+
+        /* HEADER DE NAVEGAÇÃO */
+        .player-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--header-bg);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 1000;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .player-header.autohide {
+            opacity: 0;
+            transform: translateY(-100%);
+            pointer-events: none;
+        }
+
+        .header-title-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 40%;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, #0052ff 0%, #002e8a 100%);
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 6px;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .presentation-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slide-counter {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        .btn-player {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 7px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-player:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        .btn-player-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-player-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-player:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        /* PALCO DO SLIDE (STAGE 16:9) */
+        .stage-wrapper {
+            position: absolute;
+            inset: 60px 0 6px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        .stage-box {
+            width: 100%;
+            height: 100%;
+            max-width: calc((100vh - 80px) * 16 / 9);
+            max-height: calc((100vw - 32px) * 9 / 16);
+            aspect-ratio: 16 / 9;
+            background: #ffffff;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            position: relative;
+            color: #0f172a;
+        }
+
+        /* BARRA DE PROGRESSO INFERIOR */
+        .progress-bar-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* SETAS FLUTUANTES LATERAIS (TRANSPARENTES) */
+        .nav-overlay-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: rgba(11, 19, 41, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 500;
+            opacity: 0;
+            transition: opacity 0.2s ease, background 0.2s ease;
+        }
+
+        .nav-overlay-arrow:hover {
+            background: rgba(0, 82, 255, 0.85);
+            border-color: #0052ff;
+        }
+
+        .nav-overlay-arrow.prev { left: 24px; }
+        .nav-overlay-arrow.next { right: 24px; }
+
+        body:hover .nav-overlay-arrow {
+            opacity: 0.6;
+        }
+        body:hover .nav-overlay-arrow:hover {
+            opacity: 1;
+        }
+
+        /* TOAST DE NOTIFICAÇÃO */
+        .toast-notify {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #0f172a;
+            color: #ffffff;
+            border: 1px solid #334155;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            z-index: 9999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .toast-notify.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* ESTILOS DOS TEMPLATES DENTRO DO SLIDE */
+        .slide-content {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 1. CAPA */
+        .tpl-capa {
+            background: #ffffff;
+            padding: 5% 6%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+        .tpl-capa-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.18;
+            pointer-events: none;
+        }
+        .brand-header-slide {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            z-index: 2;
+        }
+        .brand-header-slide img {
+            height: 48px;
+            object-fit: contain;
+        }
+        .brand-header-slide .brand-names span {
+            font-size: 0.85rem;
+            color: #64748b;
+            display: block;
+            line-height: 1.1;
+        }
+        .brand-header-slide .brand-names strong {
+            font-size: 1.25rem;
+            color: #0f172a;
+            font-weight: 800;
+        }
+        .capa-titles {
+            position: relative;
+            z-index: 2;
+            margin-top: auto;
+            margin-bottom: auto;
+            max-width: 85%;
+        }
+        .capa-titles h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 3.6rem;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1.1;
+            margin-bottom: 16px;
+            letter-spacing: -0.02em;
+        }
+        .capa-titles h2 {
+            font-size: 1.55rem;
+            font-weight: 500;
+            color: #64748b;
+            line-height: 1.4;
+        }
+        .capa-footer {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 14px;
+        }
+
+        /* 2. IMAGEM + TEXTO */
+        .tpl-imagem-texto {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+        }
+        .it-col-img {
+            flex: 1.1;
+            background: #f1f5f9;
+            overflow: hidden;
+            position: relative;
+        }
+        .it-col-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .it-col-text {
+            flex: 1;
+            padding: 6% 5%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .it-col-text h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 18px;
+            line-height: 1.2;
+        }
+        .it-col-text p {
+            font-size: 1.15rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        /* 3. INDICADORES */
+        .tpl-indicadores {
+            padding: 5% 6%;
+            display: flex;
+            flex-direction: column;
+            background: #f8fafc;
+        }
+        .slide-inner-header {
+            margin-bottom: 24px;
+        }
+        .slide-inner-header h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .slide-inner-header p {
+            font-size: 1.1rem;
+            color: #64748b;
+        }
+        .cards-indicadores-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            flex: 1;
+            align-items: center;
+        }
+        .card-ind-item {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .card-ind-val {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--primary);
+            line-height: 1;
+        }
+        .card-ind-lbl {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .card-ind-desc {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        /* 4. GRÁFICOS */
+        .tpl-grafico {
+            padding: 4% 5%;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+        }
+        .chart-container-box {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        /* 5. VÍDEO */
+        .tpl-video {
+            padding: 3% 5%;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a;
+            color: #ffffff;
+        }
+        .video-box {
+            flex: 1;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        .video-box iframe, .video-box video {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* 6. APRESENTADOR */
+        .tpl-apresentador {
+            padding: 0;
+            position: relative;
+            background: #ffffff;
+        }
+        .apres-foto-col {
+            flex: 0 0 32%;
+            display: flex;
+            justify-content: center;
+        }
+        .apres-foto-circle {
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 5px solid #eff6ff;
+            box-shadow: 0 10px 25px rgba(0, 82, 255, 0.15);
+            background: #e2e8f0;
+        }
+        .apres-foto-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .apres-info-col {
+            flex: 1;
+        }
+        .apres-info-col h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .apres-cargo {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 16px;
+        }
+        .apres-bio {
+            font-size: 1.05rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        /* 7. ENCERRAMENTO */
+        .tpl-encerramento {
+            background: #0b1329;
+            color: #ffffff;
+            padding: 6% 8%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-align: center;
+            align-items: center;
+        }
+        .enc-main h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 3.6rem;
+            font-weight: 900;
+            color: #ffffff;
+            margin-bottom: 14px;
+        }
+        .enc-main p {
+            font-size: 1.4rem;
+            color: #94a3b8;
+        }
+        .enc-contacts {
+            display: flex;
+            gap: 30px;
+            font-size: 1.05rem;
+            color: #cbd5e1;
+        }
+        .enc-contacts span {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ODS BADGES */
+        .ods-pills-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ods-pill {
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRA SUPERIOR DE CONTROLE -->
+    <header class="player-header" id="playerHeader">
+        <div class="header-title-box">
+            <span class="brand-badge"><i class="bi bi-display"></i> Modo Apresentação</span>
+            <span class="presentation-title" title="{{ apresentacao.nome }}">{{ apresentacao.nome }}</span>
+        </div>
+
+        <div class="header-controls">
+            <span class="slide-counter" id="slideCounter">Slide 1 / 1</span>
+
+            <button type="button" class="btn-player" id="btnPrev" title="Slide Anterior (Seta Esquerda)">
+                <i class="bi bi-chevron-left"></i> Anterior
+            </button>
+
+            <button type="button" class="btn-player btn-player-primary" id="btnNext" title="Próximo Slide (Seta Direita / Espaço)">
+                Próximo <i class="bi bi-chevron-right"></i>
+            </button>
+
+            <button type="button" class="btn-player" id="btnShare" title="Copiar Link de Compartilhamento Público">
+                <i class="bi bi-share"></i> Compartilhar
+            </button>
+
+            <button type="button" class="btn-player" id="btnFullscreen" title="Alternar Tela Cheia (F)">
+                <i class="bi bi-fullscreen" id="fsIcon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- PALCO DO SLIDE -->
+    <main class="stage-wrapper" id="stageWrapper">
+        <div class="stage-box" id="slideStage">
+            <!-- Conteúdo do slide renderizado dinamicamente via JS -->
+            <div id="slideMountPoint" class="slide-content"></div>
+        </div>
+
+        <!-- SETAS DE CLIQUE RÁPIDO LATERAIS -->
+        <button class="nav-overlay-arrow prev" id="arrowPrev" title="Slide Anterior"><i class="bi bi-chevron-left"></i></button>
+        <button class="nav-overlay-arrow next" id="arrowNext" title="Próximo Slide"><i class="bi bi-chevron-right"></i></button>
+    </main>
+
+    <!-- BARRA DE PROGRESSO -->
+    <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+
+    <!-- TOAST DE NOTIFICAÇÃO -->
+    <div class="toast-notify" id="toastNotify">
+        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+        <span id="toastMsg">Link copiado com sucesso!</span>
+    </div>
+
+    <!-- SCRIPT DE EXECUÇÃO -->
+    <script>
+        // Dados injetados com segurança do backend
+        const SLIDES = {{ slides_iniciais|tojson }};
+        const AP_TITULO = {{ apresentacao.nome|tojson }};
+        let currentIdx = 0;
+        let activeChart = null;
+        let activeMap = null;
+
+        // Elementos DOM
+        const slideMount = document.getElementById('slideMountPoint');
+        const counterEl = document.getElementById('slideCounter');
+        const progressFill = document.getElementById('progressFill');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const arrowPrev = document.getElementById('arrowPrev');
+        const arrowNext = document.getElementById('arrowNext');
+        const btnShare = document.getElementById('btnShare');
+        const btnFullscreen = document.getElementById('btnFullscreen');
+        const fsIcon = document.getElementById('fsIcon');
+        const playerHeader = document.getElementById('playerHeader');
+
+        // Autohide do header após inatividade do mouse
+        let hideTimeout;
+        function resetHeaderTimeout() {
+            playerHeader.classList.remove('autohide');
+            clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => {
+                if (document.fullscreenElement) {
+                    playerHeader.classList.add('autohide');
+                }
+            }, 3500);
+        }
+        window.addEventListener('mousemove', resetHeaderTimeout);
+
+        // Notificação Toast
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotify');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        btnShare.addEventListener('click', () => {
+            const url = window.location.href;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('Link de compartilhamento copiado!');
+                });
+            } else {
+                showToast('URL: ' + url);
+            }
+        });
+
+        // Alternar tela cheia
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                fsIcon.className = 'bi bi-fullscreen-exit';
+            } else {
+                document.exitFullscreen().catch(() => {});
+                fsIcon.className = 'bi bi-fullscreen';
+            }
+        }
+        btnFullscreen.addEventListener('click', toggleFullscreen);
+
+        // Renderização dos templates de slides
+        function renderSlide(index) {
+            if (index < 0 || index >= SLIDES.length) return;
+            currentIdx = index;
+
+            // Destroi instâncias prévias de gráficos ou mapas
+            if (activeChart) { activeChart.destroy(); activeChart = null; }
+            if (activeMap) { activeMap.remove(); activeMap = null; }
+
+            const s = SLIDES[index];
+            const tpl = s.template || 'capa';
+
+            // Atualiza contadores
+            counterEl.innerText = `Slide ${index + 1} / ${SLIDES.length}`;
+            const pct = ((index + 1) / SLIDES.length) * 100;
+            progressFill.style.width = pct + '%';
+
+            btnPrev.disabled = (index === 0);
+            arrowPrev.style.display = (index === 0) ? 'none' : 'flex';
+            btnNext.disabled = (index === SLIDES.length - 1);
+            arrowNext.style.display = (index === SLIDES.length - 1) ? 'none' : 'flex';
+
+            slideMount.innerHTML = '';
+            slideMount.className = `slide-content tpl-${tpl}`;
+
+            // Renderiza conforme o template
+            switch (tpl) {
+                case 'capa':
+                    slideMount.innerHTML = `
+                        ${s.bgCapa ? `<div class="tpl-capa-bg" style="background-image: url('${s.bgCapa}');"></div>` : ''}
+                        <div class="brand-header-slide">
+                            <img src="/static/img/logo-barueri.jpeg" alt="Barueri">
+                            <div class="brand-names">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+                        <div class="capa-titles">
+                            <h1 style="color: ${s.corTitulo || '#0f172a'};">${s.titulo || AP_TITULO}</h1>
+                            <h2 style="color: ${s.corSubtitulo || '#64748b'};">${s.subtitulo || 'Apresentação Executiva Institucional'}</h2>
+                        </div>
+                        <div class="capa-footer">
+                            <div class="ods-pills-row">
+                                ${s.ods ? '<span class="ods-pill">ODS Barueri</span>' : ''}
+                            </div>
+                            <small class="text-muted">Conecta Barueri</small>
+                        </div>
+                    `;
+                    break;
+
+                case 'imagem_texto':
+                    slideMount.innerHTML = `
+                        <div class="it-col-img">
+                            <img src="${s.imgTexto || '/static/img/hero-dashboard.jpeg'}" alt="Imagem">
+                        </div>
+                        <div class="it-col-text">
+                            <div class="brand-header-slide mb-4">
+                                <img src="/static/img/logo-barueri.jpeg" alt="Barueri" style="height:36px;">
+                            </div>
+                            <h1>${s.titulo || 'Entrega & Resultados'}</h1>
+                            <p>${s.subtitulo || 'Apresentação detalhada das ações e melhorias estruturais implementadas no município.'}</p>
+                        </div>
+                    `;
+                    break;
+
+                case 'indicadores':
+                    slideMount.innerHTML = `
+                        <div class="slide-inner-header">
+                            <h1>${s.titulo || 'Indicadores Municipais'}</h1>
+                            <p>${s.subtitulo || 'Métricas de desempenho e acompanhamento de metas.'}</p>
+                        </div>
+                        <div class="cards-indicadores-grid">
+                            <div class="card-ind-item">
+                                <span class="card-ind-val">98.5%</span>
+                                <span class="card-ind-lbl">Atendimentos Concluídos</span>
+                                <span class="card-ind-desc">Meta superada no quadrimestre</span>
+                            </div>
+                            <div class="card-ind-item">
+                                <span class="card-ind-val">68.500</span>
+                                <span class="card-ind-lbl">Tablets Entregues</span>
+                                <span class="card-ind-desc">Rede municipal de ensino</span>
+                            </div>
+                            <div class="card-ind-item">
+                                <span class="card-ind-val">850+</span>
+                                <span class="card-ind-lbl">Câmeras Conectadas</span>
+                                <span class="card-ind-desc">Monitoramento COI 24h</span>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'grafico':
+                    slideMount.innerHTML = `
+                        <div class="slide-inner-header mb-2">
+                            <h1>${s.titulo || 'Evolução dos Indicadores'}</h1>
+                            <p>${s.subtitulo || 'Histórico e acompanhamento comparativo.'}</p>
+                        </div>
+                        <div class="chart-container-box">
+                            <canvas id="playerChartCanvas"></canvas>
+                        </div>
+                    `;
+                    setTimeout(() => {
+                        const ctx = document.getElementById('playerChartCanvas');
+                        if (ctx) {
+                            activeChart = new Chart(ctx, {
+                                type: s.chartType || 'line',
+                                data: {
+                                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out'],
+                                    datasets: [{
+                                        label: 'Índice de Efetividade Municipal',
+                                        data: [65, 68, 72, 75, 82, 85, 88, 91, 94, 98],
+                                        borderColor: '#0052ff',
+                                        backgroundColor: 'rgba(0, 82, 255, 0.15)',
+                                        fill: true,
+                                        tension: 0.35,
+                                        borderWidth: 3
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { legend: { position: 'top' } }
+                                }
+                            });
+                        }
+                    }, 50);
+                    break;
+
+                case 'video':
+                    let videoHtml = '';
+                    const vUrl = (s.videoUrl || '').trim();
+                    if (vUrl.includes('youtube.com') || vUrl.includes('youtu.be')) {
+                        let yId = vUrl.split('v=')[1] || vUrl.split('/').pop();
+                        videoHtml = `<iframe src="https://www.youtube.com/embed/${yId}?autoplay=1&mute=1" allowfullscreen></iframe>`;
+                    } else if (vUrl) {
+                        videoHtml = `<video src="${vUrl}" controls autoplay></video>`;
+                    } else {
+                        videoHtml = `<div class="d-flex w-100 h-100 align-items-center justify-content-center text-muted"><i class="bi bi-camera-video fs-1"></i></div>`;
+                    }
+                    slideMount.innerHTML = `
+                        <div class="slide-inner-header mb-2">
+                            <h1 style="color:#fff;">${s.titulo || 'Vídeo Institucional'}</h1>
+                        </div>
+                        <div class="video-box">${videoHtml}</div>
+                    `;
+                    break;
+
+                case 'apresentador': {
+                    const conqs = Array.isArray(s.apresConquistas) && s.apresConquistas.length
+                        ? s.apresConquistas
+                        : [
+                            '+27 anos | Na política',
+                            '+20 prêmios | Nacionais e internacionais',
+                            'Barueri sem Papel | Criador do projeto',
+                            '1º Secretário | do Metaverso'
+                        ];
+                    const conqsHtml = conqs.slice(0, 4).map(raw => {
+                        const parts = String(raw || '').split('|');
+                        const tit = (parts[0] || '').trim() || 'Destaque';
+                        const sub = parts.slice(1).join('|').trim() || '';
+                        return `
+                            <div style="background: rgba(248, 250, 252, 0.92); border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px;">
+                                <div style="font-size: 1.45rem; font-weight: 800; color: #38b6d8; line-height: 1.15; margin-bottom: 6px;">${tit}</div>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="width: 72px; height: 7px; background: #2e2a72; border-radius: 2px; display: inline-block; flex-shrink: 0;"></span>
+                                    <span style="font-size: 0.85rem; font-weight: 700; color: #38b6d8; line-height: 1.15;">${sub}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    const cargoText = s.apresCargo || 'Secretário Municipal';
+                    const secText = s.apresSecretaria || 'Secretaria de Inovação e Tecnologia (SIT)';
+                    const fotoSrc = s.apresFoto || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80';
+                    slideMount.innerHTML = `
+                        <div style="position: absolute; bottom: 0; left: 0; width: 33%; height: 50%; background: #9da3ae; clip-path: polygon(0 0, 0 100%, 100% 100%); z-index: 1; pointer-events: none; opacity: 0.85;"></div>
+                        <div style="position: absolute; bottom: 0; left: 0; width: 30.5%; height: 46%; background: #2c3038; clip-path: polygon(0 0, 0 100%, 100% 100%); z-index: 2; pointer-events: none;"></div>
+                        <div style="position: relative; z-index: 3; width: 100%; height: 100%; padding: 3% 4%; display: flex; flex-direction: column; justify-content: space-between;">
+                            <div class="brand-header-slide" style="margin-bottom: 10px;">
+                                <img src="/static/img/logo-barueri.jpeg" alt="Barueri">
+                                <div class="brand-names">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
+                            </div>
+                            <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 33% 63.5%; gap: 3.5%; align-items: center; padding-bottom: 20px;">
+                                <div style="display: flex; flex-direction: column; justify-content: center; height: 100%; max-height: 460px; min-height: 0;">
+                                    <div style="width: 100%; height: 100%; border-radius: 18px; padding: 6px; background: linear-gradient(145deg, #38b6d8 0%, #2e2a72 100%); box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column;">
+                                        <div style="flex: 1; width: 100%; border-radius: 13px; overflow: hidden; position: relative; background: #1e293b;">
+                                            <img src="${fotoSrc}" alt="Foto da Autoridade" style="width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;">
+                                            <div style="position: absolute; inset: auto 0 0 0; background: linear-gradient(to top, rgba(15, 23, 42, 0.96) 0%, rgba(15, 23, 42, 0.8) 68%, transparent 100%); padding: 24px 14px 12px;">
+                                                <span style="display: inline-block; background: #38b6d8; color: #ffffff; font-size: 0.78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px;">${cargoText}</span>
+                                                <div style="color: #f8fafc; font-size: 0.92rem; font-weight: 700; line-height: 1.22;">${secText}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0;">
+                                    <div>
+                                        <h1 style="margin: 0 0 6px 0; font-size: 2.7rem; font-weight: 700; color: ${s.corTitulo && s.corTitulo !== '#0f172a' ? s.corTitulo : '#38b6d8'}; line-height: 1.12;">${s.titulo || 'Randal, Jonatas'}</h1>
+                                        <div style="font-size: 1.05rem; font-weight: 600; color: #64748b; margin-bottom: 12px;">${cargoText} — ${secText}</div>
+                                        <p style="margin: 0; font-size: 1.02rem; color: #475569; line-height: 1.5;">${s.subtitulo || 'Randal, nascido em 7 de setembro de 1977, é advogado e gestor público. Desde 2016 ocupa o cargo de Secretário Municipal de Inovação e Tecnologia (SIT) da Prefeitura de Barueri, utilizando a tecnologia para modernizar os serviços públicos e tornar a cidade referência nacional em Smart Cities e GovTech.'}</p>
+                                    </div>
+                                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 22px;">
+                                        ${conqsHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                }
+
+                case 'encerramento':
+                    slideMount.innerHTML = `
+                        <div class="brand-header-slide justify-content-center">
+                            <img src="/static/img/logo-barueri.jpeg" alt="Barueri">
+                        </div>
+                        <div class="enc-main">
+                            <h1>Obrigado!</h1>
+                            <p>${s.titulo || 'Prefeitura de Barueri — Inovação a serviço do cidadão.'}</p>
+                        </div>
+                        <div class="enc-contacts">
+                            <span><i class="bi bi-globe"></i> ${s.encSite || 'www.barueri.sp.gov.br'}</span>
+                            <span><i class="bi bi-telephone"></i> ${s.encTelefone || '(11) 4199-8000'}</span>
+                            <span><i class="bi bi-envelope"></i> ${s.encEmail || 'contato@barueri.sp.gov.br'}</span>
+                        </div>
+                    `;
+                    break;
+
+                default:
+                    slideMount.innerHTML = `
+                        <div class="p-5 d-flex flex-column justify-content-center h-100">
+                            <h1 class="display-4 fw-bold mb-3">${s.titulo || 'Slide'}</h1>
+                            <p class="fs-4 text-muted">${s.subtitulo || ''}</p>
+                        </div>
+                    `;
+            }
+        }
+
+        // Navegação de slides
+        function nextSlide() {
+            if (currentIdx < SLIDES.length - 1) {
+                renderSlide(currentIdx + 1);
+            }
+        }
+        function prevSlide() {
+            if (currentIdx > 0) {
+                renderSlide(currentIdx - 1);
+            }
+        }
+
+        btnNext.addEventListener('click', nextSlide);
+        arrowNext.addEventListener('click', nextSlide);
+        btnPrev.addEventListener('click', prevSlide);
+        arrowPrev.addEventListener('click', prevSlide);
+
+        // Atalhos de teclado (Canva / PowerPoint style)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
+
+        // Inicializa o primeiro slide
+        if (SLIDES && SLIDES.length > 0) {
+            renderSlide(0);
+        } else {
+            slideMount.innerHTML = '<div class="p-5 text-center text-muted">Nenhum slide disponível para esta apresentação.</div>';
+        }
+    </script>
+</body>
+</html>

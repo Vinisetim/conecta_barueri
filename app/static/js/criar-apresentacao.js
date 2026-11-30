@@ -152,22 +152,26 @@ document.addEventListener("DOMContentLoaded", function() {
     const tplApresentador = document.querySelectorAll(".tpl-apresentador");
     const selectImportarAutoridade = document.getElementById("selectImportarAutoridade");
     const btnSalvarAutoridadeCatalogo = document.getElementById("btnSalvarAutoridadeCatalogo");
+    const inputApresPrefixo = document.getElementById("inputApresPrefixo");
     const inputApresCargo = document.getElementById("inputApresCargo");
     const inputApresSecretaria = document.getElementById("inputApresSecretaria");
     const btnUploadApresFoto = document.getElementById("btnUploadApresFoto");
     const inputUploadApresFoto = document.getElementById("inputUploadApresFoto");
     const apresFotoThumbPreview = document.getElementById("apresFotoThumbPreview");
-    const inputApresConq1 = document.getElementById("inputApresConq1");
-    const inputApresConq2 = document.getElementById("inputApresConq2");
-    const inputApresConq3 = document.getElementById("inputApresConq3");
-    const inputApresConq4 = document.getElementById("inputApresConq4");
+    const inputApresConq1Tit = document.getElementById("inputApresConq1Tit");
+    const inputApresConq1Sub = document.getElementById("inputApresConq1Sub");
+    const inputApresConq2Tit = document.getElementById("inputApresConq2Tit");
+    const inputApresConq2Sub = document.getElementById("inputApresConq2Sub");
+    const inputApresConq3Tit = document.getElementById("inputApresConq3Tit");
+    const inputApresConq3Sub = document.getElementById("inputApresConq3Sub");
+    const inputApresConq4Tit = document.getElementById("inputApresConq4Tit");
+    const inputApresConq4Sub = document.getElementById("inputApresConq4Sub");
+    const previewApresPrefixo = document.getElementById("previewApresPrefixo");
     const previewApresFoto = document.getElementById("previewApresFoto");
     const previewApresCargoBadge = document.getElementById("previewApresCargoBadge");
     const previewApresSecretariaBadge = document.getElementById("previewApresSecretariaBadge");
-    const previewApresConq1 = document.getElementById("previewApresConq1");
-    const previewApresConq2 = document.getElementById("previewApresConq2");
-    const previewApresConq3 = document.getElementById("previewApresConq3");
-    const previewApresConq4 = document.getElementById("previewApresConq4");
+    const previewApresCargoLine = document.getElementById("previewApresCargoLine");
+    const previewApresSecretariaLine = document.getElementById("previewApresSecretariaLine");
     const layoutPremiosMarcos = document.querySelector(".layout-premios-marcos");
     const tplPremios = document.querySelectorAll(".tpl-premios");
     const premiosGridPreview = document.getElementById("premiosGridPreview");
@@ -958,32 +962,37 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         if (tpl === 'apresentador') {
-            const logoHtml = buildLogosHtml(slide, true);
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#475569';
-            const textColor = slide.corTitulo || defaultTextColor;
-            const subColor = slide.corSubtitulo || defaultSubColor;
-            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.4) + 'px' : '5.8px';
-            const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.2) + 'px' : '3.4px';
+            const textColor = slide.corTitulo && slide.corTitulo !== '#0f172a' ? slide.corTitulo : '#38b6d8';
             const fotoSrc = slide.apresFoto || DEFAULT_APRES_FOTO;
-            const cargoVal = escapeHtml(slide.apresCargo || 'Secretário Municipal');
-            const conqs = Array.isArray(slide.apresConquistas) && slide.apresConquistas.length ? slide.apresConquistas : ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'];
+            const prefVal = escapeHtml(slide.apresPrefixo !== undefined ? slide.apresPrefixo : 'Conheça');
+            const conqs = Array.isArray(slide.apresConquistas) && slide.apresConquistas.length
+                ? slide.apresConquistas
+                : ['+27 anos | Na política', '+20 prêmios | Nacionais e internacionais', 'Barueri sem Papel | Criador do projeto', '1º Secretário | do Metaverso'];
 
             return `
-                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : ''}
-                    <div style="position:relative; z-index:1;">${logoHtml}</div>
-                    <div style="position:relative; z-index:1; flex:1; display:grid; grid-template-columns:34% 63%; gap:3%; align-items:center; min-height:0;">
-                        <div style="height:92%; border-radius:2px; overflow:hidden; border:0.6px solid #0052ff; position:relative; background:#0f172a;">
-                            <img src="${fotoSrc}" style="width:100%; height:100%; object-fit:cover; display:block;">
-                            <span style="position:absolute; bottom:1px; left:1px; right:1px; background:rgba(0,82,255,0.9); color:#fff; font-size:2.2px; font-weight:800; padding:0.5px 1px; border-radius:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${cargoVal}</span>
-                        </div>
-                        <div style="display:flex; flex-direction:column; justify-content:center; min-width:0; gap:1px;">
-                            <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Jonatas Randal'}</div>
-                            <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${subtitle || 'Perfil de Autoridade'}</div>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; margin-top:1px;">
-                                ${conqs.slice(0, 4).map(c => `<span style="font-size:2.1px; background:#f8fafc; border-left:1px solid #0052ff; padding:0.8px 1px; color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c)}</span>`).join('')}
+                <div style="width:100%; height:100%; position:relative; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    <div style="position:absolute; bottom:0; left:0; width:34%; height:50%; background:#9da3ae; clip-path:polygon(0 0, 0 100%, 100% 100%); z-index:1;"></div>
+                    <div style="position:absolute; bottom:0; left:0; width:31%; height:46%; background:#2c3038; clip-path:polygon(0 0, 0 100%, 100% 100%); z-index:2;"></div>
+                    <img src="${fotoSrc}" style="position:absolute; bottom:3px; left:4%; width:27%; height:76%; object-fit:cover; object-position:top center; border-radius:2px; border:0.6px solid #38b6d8; z-index:3;">
+                    <div style="position:absolute; top:3px; right:4px; bottom:3px; left:35%; z-index:4; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div style="min-width:0;">
+                            <div style="font-size:4.6px; font-weight:700; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">
+                                ${title || 'Randal, Jonatas'}
                             </div>
+                            <div style="font-size:2.3px; color:#6e737b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;">
+                                ${subtitle || 'Secretaria de Inovação e Tecnologia - Barueri'}
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5px; margin-top:2px;">
+                            ${conqs.slice(0, 4).map(c => {
+                                const h = escapeHtml(String(c).split('|')[0].trim());
+                                return `
+                                    <div style="background:#f8fafc; border:0.4px solid #e2e8f0; border-radius:1px; padding:1px 1.5px; line-height:1;">
+                                        <div style="font-size:2.4px; font-weight:800; color:#38b6d8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h}</div>
+                                        <span style="display:inline-block; width:8px; height:1px; background:#2e2a72;"></span>
+                                    </div>
+                                `;
+                            }).join('')}
                         </div>
                     </div>
                     ${odsBadge}
@@ -1187,12 +1196,13 @@ document.addEventListener("DOMContentLoaded", function() {
             renderPremiosMarcos(slide);
         }
         if(slide.template === "apresentador") {
-            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
-                slide.titulo = "Jonatas Randal";
+            const titulosGenericos = ["", "Capa", "Novo Slide", "Título", "Obrigado!", "Jonatas Randal", "Prêmios e Reconhecimentos Oficiais", "Visão Geral dos Indicadores", "Principais Indicadores Municipais", "Atendimentos médicos", "Mapa de Indicadores"];
+            if (titulosGenericos.includes((slide.titulo || "").trim())) {
+                slide.titulo = "Randal, Jonatas";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo")) {
-                slide.subtitulo = "Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.";
+            if (!slide.subtitulo || slide.subtitulo === "Subtítulo" || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Premiações nacionais") || slide.subtitulo.startsWith("Secretário Municipal de Inovação")) {
+                slide.subtitulo = "Randal, nascido em 7 de setembro de 1977, é advogado e gestor público. Desde 2016 ocupa o cargo de Secretário Municipal de Inovação e Tecnologia (SIT) da Prefeitura de Barueri, utilizando a tecnologia para modernizar os serviços públicos e tornar a cidade referência nacional em Smart Cities e GovTech.";
                 inputSubtitulo.value = slide.subtitulo;
             }
             updatePreviewTexts();
@@ -1358,15 +1368,23 @@ document.addEventListener("DOMContentLoaded", function() {
     function updatePreviewTexts() {
         const slide = slides.find(s => s.id === activeSlideId);
         if (!slide) return;
+        const isApres = slide.template === "apresentador";
         document.querySelectorAll(".preview-titulo").forEach(el => {
             el.textContent = slide.titulo || "Título";
-            if (slide.corTitulo) el.style.setProperty('color', slide.corTitulo, 'important');
-            if (slide.tamanhoTitulo) el.style.setProperty('font-size', `${slide.tamanhoTitulo}cqw`, 'important');
+            const corTit = (isApres && (!slide.corTitulo || slide.corTitulo === "#0f172a")) ? "#38b6d8" : slide.corTitulo;
+            const tamTit = (isApres && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 3.15 : slide.tamanhoTitulo;
+            if (corTit) el.style.setProperty('color', corTit, 'important');
+            if (tamTit) el.style.setProperty('font-size', `${tamTit}cqw`, 'important');
         });
         document.querySelectorAll(".preview-subtitulo").forEach(el => {
             el.textContent = slide.subtitulo || "Subtítulo";
-            if (slide.corSubtitulo) el.style.setProperty('color', slide.corSubtitulo, 'important');
-            if (slide.tamanhoSubtitulo) el.style.setProperty('font-size', `${slide.tamanhoSubtitulo}cqw`, 'important');
+            const corSub = (isApres && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#6e737b" : slide.corSubtitulo;
+            const tamSub = (isApres && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.03 : slide.tamanhoSubtitulo;
+            if (corSub) el.style.setProperty('color', corSub, 'important');
+            if (tamSub) el.style.setProperty('font-size', `${tamSub}cqw`, 'important');
+        });
+        document.querySelectorAll(".preview-apres-short-name").forEach(el => {
+            el.textContent = slide.titulo || "Randal, Jonatas";
         });
     }
 
@@ -1677,7 +1695,7 @@ document.addEventListener("DOMContentLoaded", function() {
         } else if(val === "apresentador") {
             if (layoutApresentador) layoutApresentador.style.display = "flex";
             tplApresentador.forEach(el => el.style.display = "block");
-            labelTitulo.textContent = "Nome Completo da Autoridade";
+            labelTitulo.textContent = "Título / Nome da Autoridade";
             labelSubtitulo.textContent = "Minibiografia Profissional Oficial";
             fgSubtitulo.style.display = "flex";
         } else if(val === "encerramento") {
@@ -1880,39 +1898,79 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    const DEFAULT_APRES_CONQUISTAS = [
+        "+27 anos | Na política",
+        "+20 prêmios | Nacionais e internacionais",
+        "Barueri sem Papel | Criador do projeto",
+        "1º Secretário | do Metaverso"
+    ];
+
+    function splitConquistaCanva(rawStr, index) {
+        const fallback = DEFAULT_APRES_CONQUISTAS[index] || "Destaque | Institucional";
+        const str = (rawStr && String(rawStr).trim()) ? String(rawStr).trim() : fallback;
+        if (str.includes("|")) {
+            const parts = str.split("|");
+            return [parts[0].trim(), parts.slice(1).join("|").trim()];
+        }
+        if (str.toLowerCase().includes("na política")) return ["+27 anos", "Na política"];
+        if (str.toLowerCase().includes("sem papel")) return ["Barueri sem Papel", "Criador do projeto"];
+        if (str.toLowerCase().includes("prêmios")) return ["+20 prêmios", "Nacionais e internacionais"];
+        if (str.toLowerCase().includes("metaverso")) return ["1º Secretário", "do Metaverso"];
+        return [str, "Destaque institucional"];
+    }
+
+    function atualizarDomConquistasCanva(conquistasArr) {
+        for (let i = 0; i < 4; i++) {
+            const [tit, sub] = splitConquistaCanva(conquistasArr[i], i);
+            const elTit = document.getElementById(`previewApresConq${i + 1}Titulo`);
+            const elSub = document.getElementById(`previewApresConq${i + 1}Sub`);
+            if (elTit) elTit.textContent = tit || `Destaque ${i + 1}`;
+            if (elSub) elSub.textContent = sub || "";
+        }
+    }
+
     function syncApresentadorSlide(slide) {
         if (!slide) return;
+        if (slide.apresPrefixo === undefined) slide.apresPrefixo = "Conheça";
         slide.apresCargo = slide.apresCargo || "Secretário Municipal";
         slide.apresSecretaria = slide.apresSecretaria || "Secretaria de Inovação e Tecnologia (SIT)";
         slide.apresFoto = slide.apresFoto || DEFAULT_APRES_FOTO;
+
         if (!Array.isArray(slide.apresConquistas) || slide.apresConquistas.length === 0) {
-            slide.apresConquistas = [
-                "+27 anos na política",
-                "Criador do Barueri sem Papel",
-                "+20 prêmios",
-                "1º Secretário do Metaverso"
-            ];
+            slide.apresConquistas = [...DEFAULT_APRES_CONQUISTAS];
         }
         while (slide.apresConquistas.length < 4) {
-            slide.apresConquistas.push("");
+            slide.apresConquistas.push(DEFAULT_APRES_CONQUISTAS[slide.apresConquistas.length] || "Destaque | Projeto");
+        }
+        slide.apresConquistas = slide.apresConquistas.slice(0, 4);
+
+        if (inputApresPrefixo) inputApresPrefixo.value = slide.apresPrefixo;
+        if (previewApresPrefixo) {
+            previewApresPrefixo.textContent = slide.apresPrefixo;
+            previewApresPrefixo.style.display = slide.apresPrefixo.trim() ? "" : "none";
         }
 
         if (inputApresCargo) inputApresCargo.value = slide.apresCargo;
         if (inputApresSecretaria) inputApresSecretaria.value = slide.apresSecretaria;
+
         if (apresFotoThumbPreview) apresFotoThumbPreview.src = slide.apresFoto;
         if (previewApresFoto) previewApresFoto.src = slide.apresFoto;
         if (previewApresCargoBadge) previewApresCargoBadge.textContent = slide.apresCargo;
         if (previewApresSecretariaBadge) previewApresSecretariaBadge.textContent = slide.apresSecretaria;
+        if (previewApresCargoLine) previewApresCargoLine.textContent = slide.apresCargo;
+        if (previewApresSecretariaLine) previewApresSecretariaLine.textContent = slide.apresSecretaria;
 
-        if (inputApresConq1) inputApresConq1.value = slide.apresConquistas[0] || "";
-        if (inputApresConq2) inputApresConq2.value = slide.apresConquistas[1] || "";
-        if (inputApresConq3) inputApresConq3.value = slide.apresConquistas[2] || "";
-        if (inputApresConq4) inputApresConq4.value = slide.apresConquistas[3] || "";
+        const titInputs = [inputApresConq1Tit, inputApresConq2Tit, inputApresConq3Tit, inputApresConq4Tit];
+        const subInputs = [inputApresConq1Sub, inputApresConq2Sub, inputApresConq3Sub, inputApresConq4Sub];
 
-        if (previewApresConq1) previewApresConq1.textContent = slide.apresConquistas[0] || "Destaque 1";
-        if (previewApresConq2) previewApresConq2.textContent = slide.apresConquistas[1] || "Destaque 2";
-        if (previewApresConq3) previewApresConq3.textContent = slide.apresConquistas[2] || "Destaque 3";
-        if (previewApresConq4) previewApresConq4.textContent = slide.apresConquistas[3] || "Destaque 4";
+        for (let i = 0; i < 4; i++) {
+            const [tit, sub] = splitConquistaCanva(slide.apresConquistas[i], i);
+            slide.apresConquistas[i] = `${tit} | ${sub}`;
+            if (titInputs[i]) titInputs[i].value = tit;
+            if (subInputs[i]) subInputs[i].value = sub;
+        }
+
+        atualizarDomConquistasCanva(slide.apresConquistas);
     }
 
     function popularSelectAutoridades() {
@@ -1997,11 +2055,25 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    if (inputApresPrefixo) {
+        inputApresPrefixo.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (s) s.apresPrefixo = e.target.value;
+            if (previewApresPrefixo) {
+                previewApresPrefixo.textContent = e.target.value;
+                previewApresPrefixo.style.display = e.target.value.trim() ? "" : "none";
+            }
+            updateActiveThumbnail();
+        });
+    }
+
     if (inputApresCargo) {
         inputApresCargo.addEventListener("input", (e) => {
             const s = slides.find(item => item.id === activeSlideId);
             if (s) s.apresCargo = e.target.value;
-            if (previewApresCargoBadge) previewApresCargoBadge.textContent = e.target.value || "Cargo";
+            const val = e.target.value || "Cargo";
+            if (previewApresCargoBadge) previewApresCargoBadge.textContent = val;
+            if (previewApresCargoLine) previewApresCargoLine.textContent = val;
             updateActiveThumbnail();
         });
     }
@@ -2010,7 +2082,9 @@ document.addEventListener("DOMContentLoaded", function() {
         inputApresSecretaria.addEventListener("input", (e) => {
             const s = slides.find(item => item.id === activeSlideId);
             if (s) s.apresSecretaria = e.target.value;
-            if (previewApresSecretariaBadge) previewApresSecretariaBadge.textContent = e.target.value || "Secretaria";
+            const val = e.target.value || "Secretaria";
+            if (previewApresSecretariaBadge) previewApresSecretariaBadge.textContent = val;
+            if (previewApresSecretariaLine) previewApresSecretariaLine.textContent = val;
             updateActiveThumbnail();
         });
     }
@@ -2034,20 +2108,28 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    [inputApresConq1, inputApresConq2, inputApresConq3, inputApresConq4].forEach((inp, idx) => {
-        if (!inp) return;
-        inp.addEventListener("input", (e) => {
+    const titInputsConq = [inputApresConq1Tit, inputApresConq2Tit, inputApresConq3Tit, inputApresConq4Tit];
+    const subInputsConq = [inputApresConq1Sub, inputApresConq2Sub, inputApresConq3Sub, inputApresConq4Sub];
+
+    function bindConquistaPair(idx) {
+        const inpTit = titInputsConq[idx];
+        const inpSub = subInputsConq[idx];
+        const handler = () => {
             const s = slides.find(item => item.id === activeSlideId);
             if (!s) return;
-            if (!Array.isArray(s.apresConquistas)) {
-                s.apresConquistas = ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
+            if (!Array.isArray(s.apresConquistas) || s.apresConquistas.length < 4) {
+                s.apresConquistas = [...DEFAULT_APRES_CONQUISTAS];
             }
-            s.apresConquistas[idx] = e.target.value;
-            const previews = [previewApresConq1, previewApresConq2, previewApresConq3, previewApresConq4];
-            if (previews[idx]) previews[idx].textContent = e.target.value || `Destaque ${idx + 1}`;
+            const tVal = inpTit ? inpTit.value : "";
+            const sVal = inpSub ? inpSub.value : "";
+            s.apresConquistas[idx] = `${tVal} | ${sVal}`;
+            atualizarDomConquistasCanva(s.apresConquistas);
             updateActiveThumbnail();
-        });
-    });
+        };
+        if (inpTit) inpTit.addEventListener("input", handler);
+        if (inpSub) inpSub.addEventListener("input", handler);
+    }
+    [0, 1, 2, 3].forEach(bindConquistaPair);
 
     if (inputEncEmail) {
         inputEncEmail.addEventListener("input", (e) => {
@@ -2145,12 +2227,13 @@ document.addEventListener("DOMContentLoaded", function() {
             renderPremiosMarcos(slide);
         }
         if(slide.template === "apresentador") {
-            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
-                slide.titulo = "Jonatas Randal";
+            const titulosGenericos = ["", "Capa", "Novo Slide", "Título", "Obrigado!", "Jonatas Randal", "Prêmios e Reconhecimentos Oficiais", "Visão Geral dos Indicadores", "Principais Indicadores Municipais", "Atendimentos médicos", "Mapa de Indicadores"];
+            if (titulosGenericos.includes((slide.titulo || "").trim())) {
+                slide.titulo = "Randal, Jonatas";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo")) {
-                slide.subtitulo = "Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.";
+            if (!slide.subtitulo || slide.subtitulo === "Subtítulo" || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Premiações nacionais") || slide.subtitulo.startsWith("Secretário Municipal de Inovação")) {
+                slide.subtitulo = "Randal, nascido em 7 de setembro de 1977, é advogado e gestor público. Desde 2016 ocupa o cargo de Secretário Municipal de Inovação e Tecnologia (SIT) da Prefeitura de Barueri, utilizando a tecnologia para modernizar os serviços públicos e tornar a cidade referência nacional em Smart Cities e GovTech.";
                 inputSubtitulo.value = slide.subtitulo;
             }
             updatePreviewTexts();
