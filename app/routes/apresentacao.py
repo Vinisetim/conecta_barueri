@@ -211,8 +211,7 @@ def criar_apresentacao():
             elif tpl_escolhido == 'grafico':
                 campos_iniciais.extend([
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='chartType', valor_manual='bar'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='chartIndicador', valor_manual='1'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='periodo', valor_manual='Últimos 12 meses')
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='chartIndicador', valor_manual='1')
                 ])
             elif tpl_escolhido == 'encerramento':
                 campos_iniciais.extend([
@@ -348,7 +347,10 @@ def salvar_apresentacao():
                 'imgTexto': item.get('imgTexto'),
                 'chartType': item.get('chartType', 'line'),
                 'chartIndicador': item.get('chartIndicador'),
-                'periodo': item.get('periodo', 'Últimos 12 meses'),
+                'chartFonte': item.get('chartFonte'),
+                'chartCor': item.get('chartCor'),
+                'chartCardTitulo': item.get('chartCardTitulo'),
+                'chartDados': json.dumps(item.get('chartDados') or []) if item.get('chartDados') is not None else None,
                 'indicadores': json.dumps(item.get('indicadores') or []) if item.get('indicadores') is not None else None,
                 'mapaTipo': item.get('mapaTipo', 'barueri'),
                 'mapaPins': json.dumps(item.get('mapaPins') or []) if item.get('mapaPins') is not None else None,
@@ -371,6 +373,8 @@ def salvar_apresentacao():
                 'encTelefone': item.get('encTelefone'),
                 'encSite': item.get('encSite'),
                 'apresPrefixo': item.get('apresPrefixo'),
+                'premiosHeaderCor': item.get('premiosHeaderCor'),
+                'premiosHeaderImg': item.get('premiosHeaderImg'),
                 'apresCargo': item.get('apresCargo'),
                 'apresSecretaria': item.get('apresSecretaria'),
                 'apresFoto': item.get('apresFoto'),
@@ -477,6 +481,10 @@ def carregar_slides_apresentacao(apresentacao):
             'videoUrl': '',
             'chartType': 'line',
             'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartCor': None,
+            'chartCardTitulo': None,
+            'chartDados': [],
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',
@@ -500,6 +508,8 @@ def carregar_slides_apresentacao(apresentacao):
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
             'apresPrefixo': 'Conheça',
+            'premiosHeaderCor': None,
+            'premiosHeaderImg': None,
             'apresCargo': 'Secretário Municipal',
             'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
             'apresFoto': None,
@@ -522,7 +532,7 @@ def carregar_slides_apresentacao(apresentacao):
                     slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
                 except (ValueError, TypeError):
                     slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
-            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos'):
+            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos', 'chartDados'):
                 try:
                     slide_dict[campo.chave_campo] = json.loads(val) if val else []
                 except Exception:

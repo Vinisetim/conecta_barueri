@@ -789,13 +789,13 @@
                             activeChart = new Chart(ctx, {
                                 type: s.chartType || 'line',
                                 data: {
-                                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out'],
+                                    labels: (Array.isArray(s.chartDados) && s.chartDados.length ? s.chartDados : [{rotulo:'Jan',valor:65},{rotulo:'Fev',valor:68},{rotulo:'Mar',valor:72},{rotulo:'Abr',valor:75},{rotulo:'Mai',valor:82}]).map(d => d.rotulo),
                                     datasets: [{
-                                        label: 'Índice de Efetividade Municipal',
-                                        data: [65, 68, 72, 75, 82, 85, 88, 91, 94, 98],
-                                        borderColor: '#0052ff',
-                                        backgroundColor: 'rgba(0, 82, 255, 0.15)',
-                                        fill: true,
+                                        label: s.chartCardTitulo || 'Índice de Efetividade Municipal',
+                                        data: (Array.isArray(s.chartDados) && s.chartDados.length ? s.chartDados : [{valor:65},{valor:68},{valor:72},{valor:75},{valor:82}]).map(d => parseFloat(d.valor) || 0),
+                                        borderColor: s.chartCor || '#0052ff',
+                                        backgroundColor: (s.chartType === 'line' || !s.chartType) ? (s.chartCor || '#0052ff') + '25' : (s.chartDados && s.chartType === 'pie' ? s.chartDados.map((d, i) => d.cor || ['#0052ff','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#84cc16','#f97316','#14b8a6','#6366f1','#a855f7'][i % 12]) : (s.chartCor || '#0052ff')),
+                                        fill: (s.chartType === 'line' || !s.chartType),
                                         tension: 0.35,
                                         borderWidth: 3
                                     }]

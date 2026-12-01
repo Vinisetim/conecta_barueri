@@ -87,7 +87,6 @@ document.addEventListener("DOMContentLoaded", function() {
         "imgTexto": null,
         "chartType": "line",
         "chartIndicador": 1,
-        "periodo": "Últimos 12 meses",
         "indicadores": [],
         "tamanhoTitulo": 4.0,
         "tamanhoSubtitulo": 1.8,
@@ -877,27 +876,28 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (tpl === 'grafico') {
             const cType = slide.chartType || 'line';
+            const cc = slide.chartCor || '${cc}';
             let chartSvg = '';
             if (cType === 'pie') {
-                chartSvg = `<div style="width:18px; height:18px; border-radius:50%; background:conic-gradient(#3b82f6 0% 45%, #60a5fa 45% 80%, #93c5fd 80% 100%);"></div>`;
+                chartSvg = `<div style="width:18px; height:18px; border-radius:50%; background:conic-gradient(${cc} 0% 45%, ${cc}aa 45% 80%, ${cc}55 80% 100%);"></div>`;
             } else if (cType === 'bar') {
                 chartSvg = `
                     <svg viewBox="0 0 60 22" style="width:80%; height:80%;">
-                        <rect x="3" y="11" width="6" height="11" fill="#3b82f6" rx="1"/>
-                        <rect x="13" y="5" width="6" height="17" fill="#3b82f6" rx="1"/>
-                        <rect x="23" y="9" width="6" height="13" fill="#3b82f6" rx="1"/>
-                        <rect x="33" y="2" width="6" height="20" fill="#3b82f6" rx="1"/>
-                        <rect x="43" y="6" width="6" height="16" fill="#3b82f6" rx="1"/>
-                        <rect x="53" y="1" width="6" height="21" fill="#3b82f6" rx="1"/>
+                        <rect x="3" y="11" width="6" height="11" fill="${cc}" rx="1"/>
+                        <rect x="13" y="5" width="6" height="17" fill="${cc}" rx="1"/>
+                        <rect x="23" y="9" width="6" height="13" fill="${cc}" rx="1"/>
+                        <rect x="33" y="2" width="6" height="20" fill="${cc}" rx="1"/>
+                        <rect x="43" y="6" width="6" height="16" fill="${cc}" rx="1"/>
+                        <rect x="53" y="1" width="6" height="21" fill="${cc}" rx="1"/>
                     </svg>`;
             } else {
                 chartSvg = `
                     <svg viewBox="0 0 60 22" style="width:85%; height:85%;">
-                        <path d="M 2,16 Q 12,12 20,14 T 38,6 T 58,2 L 58,22 L 2,22 Z" fill="rgba(59,130,246,0.15)"/>
-                        <polyline fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" points="2,16 12,11 20,14 30,8 38,6 50,8 58,2"/>
-                        <circle cx="20" cy="14" r="1.5" fill="#3b82f6"/>
-                        <circle cx="38" cy="6" r="1.5" fill="#3b82f6"/>
-                        <circle cx="58" cy="2" r="1.5" fill="#3b82f6"/>
+                        <path d="M 2,16 Q 12,12 20,14 T 38,6 T 58,2 L 58,22 L 2,22 Z" fill="${cc}26"/>
+                        <polyline fill="none" stroke="${cc}" stroke-width="2" stroke-linecap="round" points="2,16 12,11 20,14 30,8 38,6 50,8 58,2"/>
+                        <circle cx="20" cy="14" r="1.5" fill="${cc}"/>
+                        <circle cx="38" cy="6" r="1.5" fill="${cc}"/>
+                        <circle cx="58" cy="2" r="1.5" fill="${cc}"/>
                     </svg>`;
             }
 
@@ -915,8 +915,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; line-height:1;">${title || 'Gráfico'}</div>
                         <div style="flex:1; margin-top:2px; background:#f8fafc; border:0.5px solid #e2e8f0; border-radius:2px; display:flex; flex-direction:column; padding:2px;">
                             <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                                <span style="font-size:3px; font-weight:700; color:#1e293b;">Total</span>
-                                <span style="font-size:2.5px; background:#e2e8f0; color:#475569; padding:0.5px 1.5px; border-radius:1px;">${slide.periodo || '12 meses'}</span>
+                                <span style="font-size:3px; font-weight:700; color:#1e293b;">${escapeHtml((slide.chartCardTitulo || 'Total').slice(0, 24))}</span>
                             </div>
                             <div style="flex:1; display:flex; align-items:flex-end; justify-content:center;">
                                 ${chartSvg}
@@ -930,33 +929,21 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         if (tpl === 'premios_marcos') {
-            const logoHtml = buildLogosHtml(slide, true);
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const textColor = slide.corTitulo || defaultTextColor;
-            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.4) + 'px' : '5.5px';
             const listaP = Array.isArray(slide.premiosMarcos) && slide.premiosMarcos.length ? slide.premiosMarcos : getDefaultPremiosList();
             const cols = listaP.length === 3 ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)';
-
             return `
-                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : ''}
-                    <div style="position:relative; z-index:1;">
-                        ${logoHtml}
-                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1; margin-top:1px;">${title || 'Prêmios e Reconhecimentos'}</div>
+                <div style="width:100%; height:100%; position:relative; background:#f8fafc; box-sizing:border-box; overflow:hidden; display:flex; flex-direction:column;">
+                    <div style="flex:0 0 29%; ${premiosHeaderBgCss(slide)} display:flex; align-items:center; justify-content:center; padding:0 4px;">
+                        <div style="font-size:4.4px; font-weight:800; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Prêmios e Reconhecimentos'}</div>
                     </div>
-                    <div style="position:relative; z-index:1; display:grid; grid-template-columns:${cols}; gap:1.5px; margin-top:2px; flex:1; align-content:center;">
+                    <div style="flex:1; display:grid; grid-template-columns:${cols}; gap:1.5px; padding:2px 3px; align-content:center;">
                         ${listaP.slice(0, 4).map(p => `
-                            <div style="background:#fffbeb; border:0.5px solid #fde68a; border-left:1.2px solid ${p.cor || '#d97706'}; border-radius:1.5px; padding:1px 1.5px; overflow:hidden;">
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <span style="font-size:2px; font-weight:800; color:${p.cor || '#d97706'}; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.categoria || 'Premiação')}</span>
-                                    <span style="font-size:2px; font-weight:900; color:#92400e;">${escapeHtml(p.ano || '2025')}</span>
-                                </div>
-                                <div style="font-size:2.6px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${escapeHtml(p.nome)}</div>
+                            <div style="background:#ffffff; border:0.4px solid #e2e8f0; border-left:1.2px solid ${p.cor || '#d97706'}; border-radius:1.5px; padding:1px 1.5px; overflow:hidden;">
+                                <div style="font-size:2.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.15;">${escapeHtml(p.nome || '')}</div>
+                                <div style="font-size:2px; color:${p.cor || '#d97706'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${escapeHtml(p.categoria || '')}</div>
                             </div>
                         `).join('')}
                     </div>
-                    ${odsBadge}
-                    ${qrBadge}
                 </div>
             `;
         }
@@ -1369,17 +1356,22 @@ document.addEventListener("DOMContentLoaded", function() {
         const slide = slides.find(s => s.id === activeSlideId);
         if (!slide) return;
         const isApres = slide.template === "apresentador";
+        const isPremios = slide.template === "premios_marcos";
         document.querySelectorAll(".preview-titulo").forEach(el => {
             el.textContent = slide.titulo || "Título";
-            const corTit = (isApres && (!slide.corTitulo || slide.corTitulo === "#0f172a")) ? "#38b6d8" : slide.corTitulo;
-            const tamTit = (isApres && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 3.15 : slide.tamanhoTitulo;
+            let corTit = (isApres && (!slide.corTitulo || slide.corTitulo === "#0f172a")) ? "#38b6d8" : slide.corTitulo;
+            if (isPremios && (!slide.corTitulo || slide.corTitulo === "#0f172a")) corTit = "#ffffff";
+            let tamTit = (isApres && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 3.15 : slide.tamanhoTitulo;
+            if (isPremios && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) tamTit = 3.4;
             if (corTit) el.style.setProperty('color', corTit, 'important');
             if (tamTit) el.style.setProperty('font-size', `${tamTit}cqw`, 'important');
         });
         document.querySelectorAll(".preview-subtitulo").forEach(el => {
             el.textContent = slide.subtitulo || "Subtítulo";
-            const corSub = (isApres && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#6e737b" : slide.corSubtitulo;
-            const tamSub = (isApres && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.03 : slide.tamanhoSubtitulo;
+            let corSub = (isApres && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#6e737b" : slide.corSubtitulo;
+            if (isPremios && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) corSub = "#cbd5e1";
+            let tamSub = (isApres && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.03 : slide.tamanhoSubtitulo;
+            if (isPremios && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) tamSub = 1.25;
             if (corSub) el.style.setProperty('color', corSub, 'important');
             if (tamSub) el.style.setProperty('font-size', `${tamSub}cqw`, 'important');
         });
@@ -1484,56 +1476,61 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 
-        function renderChart(slide) {
+    const CHART_PALETA = ['#0052ff', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#a855f7'];
+
+    function getIndicadorChart(slide) {
+        const idInd = parseInt(slide.chartIndicador) || 1;
+        return (INDICADORES_PREDEFINIDOS && INDICADORES_PREDEFINIDOS.find(i => i.id === idInd || i.id_padrao === idInd))
+            || (INDICADORES_PREDEFINIDOS && INDICADORES_PREDEFINIDOS[0])
+            || { nome: "Métrica", cor: "#0052ff", valor: "100" };
+    }
+
+    function dadosDoIndicador(ind) {
+        if (ind && Array.isArray(ind.historico) && ind.historico.length > 0) {
+            return ind.historico.map(h => ({
+                rotulo: String(h.periodo || ''),
+                valor: typeof h.valor === 'number' ? h.valor : (parseFloat(h.valor) || 0)
+            }));
+        }
+        const baseVal = parseFloat(String((ind && ind.valor) || '100').replace(/[^0-9.]/g, '')) || 100;
+        return [['2020', 0.70], ['2021', 0.80], ['2022', 0.88], ['2023', 0.94], ['2024', 1]].map(([r, f]) => ({
+            rotulo: r,
+            valor: Math.round(baseVal * f * 10) / 10
+        }));
+    }
+
+    function ensureChartData(slide) {
+        if (!slide.chartFonte) slide.chartFonte = "manual";
+        if (!Array.isArray(slide.chartDados) || slide.chartDados.length === 0) {
+            slide.chartDados = dadosDoIndicador(getIndicadorChart(slide));
+        }
+        if (!slide.chartCor) slide.chartCor = getIndicadorChart(slide).cor || "#0052ff";
+        if (!slide.chartCardTitulo) slide.chartCardTitulo = "Total de atendimentos";
+    }
+
+    function importarIndicadorNoSlide(slide) {
+        const ind = getIndicadorChart(slide);
+        slide.chartDados = dadosDoIndicador(ind);
+        slide.chartCor = ind.cor || slide.chartCor || "#0052ff";
+        slide.chartCardTitulo = ind.nome_metrica || ind.nome || slide.chartCardTitulo;
+    }
+
+    function construirGrafico(slide, animar) {
         if (slideChartInstance) {
             slideChartInstance.destroy();
+            slideChartInstance = null;
         }
-
-        document.querySelectorAll(".btn-chart-type").forEach(btn => {
-            if (btn.dataset.type === slide.chartType) {
-                btn.classList.add("active");
-            } else {
-                btn.classList.remove("active");
-            }
-        });
-
-        const selectChartIndicador = document.getElementById("selectChartIndicador");
-        if (selectChartIndicador) selectChartIndicador.value = slide.chartIndicador || 1;
-
-        const selectPeriodo = document.getElementById("selectPeriodo");
-        if (selectPeriodo) selectPeriodo.value = slide.periodo || "Últimos 12 meses";
-
-        const previewPeriodo = document.getElementById("previewPeriodo");
-        if (previewPeriodo) previewPeriodo.textContent = slide.periodo || "Últimos 12 meses";
-
         const ctx = document.getElementById('slideChart');
         if (!ctx) return;
 
-        let type = slide.chartType || "line";
+        const type = slide.chartType || "line";
+        const dados = slide.chartDados || [];
+        const labels = dados.map(d => d.rotulo || '');
+        const valores = dados.map(d => parseFloat(d.valor) || 0);
+        const cor = slide.chartCor || '#0052ff';
+        const nomeMetrica = slide.chartCardTitulo || 'Métrica Municipal';
+        const ind = slide.chartFonte === 'banco' ? getIndicadorChart(slide) : {};
         let data, options;
-
-        const idInd = parseInt(slide.chartIndicador) || 1;
-        const ind = (INDICADORES_PREDEFINIDOS && INDICADORES_PREDEFINIDOS.find(i => i.id === idInd || i.id_padrao === idInd)) || (INDICADORES_PREDEFINIDOS && INDICADORES_PREDEFINIDOS[0]) || { nome: "Métrica", cor: "#0052ff", valor: "100" };
-
-        let labels = [];
-        let valores = [];
-        if (ind && Array.isArray(ind.historico) && ind.historico.length > 0) {
-            labels = ind.historico.map(h => String(h.periodo || ''));
-            valores = ind.historico.map(h => typeof h.valor === 'number' ? h.valor : parseFloat(h.valor) || 0);
-        } else {
-            labels = ['2020', '2021', '2022', '2023', '2024'];
-            const baseVal = parseFloat(String(ind.valor || '100').replace(/[^0-9.]/g, '')) || 100;
-            valores = [
-                Math.round(baseVal * 0.70 * 10) / 10,
-                Math.round(baseVal * 0.80 * 10) / 10,
-                Math.round(baseVal * 0.88 * 10) / 10,
-                Math.round(baseVal * 0.94 * 10) / 10,
-                baseVal
-            ];
-        }
-
-        const corPrincipal = ind.cor || '#0052ff';
-        const nomeMetrica = ind.nome_metrica || ind.nome || 'Métrica Municipal';
 
         if (type === "line" || type === "bar") {
             data = {
@@ -1541,8 +1538,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 datasets: [{
                     label: nomeMetrica,
                     data: valores,
-                    borderColor: corPrincipal,
-                    backgroundColor: type === "line" ? corPrincipal + '25' : corPrincipal,
+                    borderColor: cor,
+                    backgroundColor: type === "line" ? cor + '25' : cor,
+                    pointBackgroundColor: cor,
                     borderWidth: type === "line" ? 3 : 0,
                     tension: 0.35,
                     fill: type === "line",
@@ -1552,6 +1550,7 @@ document.addEventListener("DOMContentLoaded", function() {
             options = {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: animar ? undefined : false,
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -1567,13 +1566,12 @@ document.addEventListener("DOMContentLoaded", function() {
                     x: { grid: { display: false }, border: { display: false } }
                 }
             };
-        } else if (type === "pie") {
-            const coresPie = ['#0052ff', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
+        } else {
             data = {
-                labels: labels.slice(-5),
+                labels: labels,
                 datasets: [{
-                    data: valores.slice(-5),
-                    backgroundColor: coresPie.slice(0, Math.min(valores.length, 5)),
+                    data: valores,
+                    backgroundColor: dados.map((d, i) => d.cor || CHART_PALETA[i % CHART_PALETA.length]),
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]
@@ -1581,17 +1579,74 @@ document.addEventListener("DOMContentLoaded", function() {
             options = {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: animar ? undefined : false,
                 plugins: {
                     legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
                 }
             };
         }
 
-        slideChartInstance = new Chart(ctx, {
-            type: type,
-            data: data,
-            options: options
+        slideChartInstance = new Chart(ctx, { type: type, data: data, options: options });
+    }
+
+    function renderChartDadosEditor(slide) {
+        const box = document.getElementById("chartDadosEdit");
+        if (!box) return;
+        const isPie = (slide.chartType || "line") === "pie";
+        box.innerHTML = slide.chartDados.map((d, i) => `
+            <div style="display:grid; grid-template-columns: 1fr 80px ${isPie ? '30px ' : ''}26px; gap:5px; align-items:center;">
+                <input type="text" class="form-control-ap inp-chart-row" data-idx="${i}" data-field="rotulo" value="${escapeHtml(d.rotulo || '')}" placeholder="Rótulo" style="font-size:0.78rem; padding:5px 8px;">
+                <input type="number" step="any" class="form-control-ap inp-chart-row" data-idx="${i}" data-field="valor" value="${d.valor === undefined ? '' : d.valor}" placeholder="Valor" style="font-size:0.78rem; padding:5px 8px;">
+                ${isPie ? `<input type="color" class="inp-chart-row" data-idx="${i}" data-field="cor" value="${d.cor || CHART_PALETA[i % CHART_PALETA.length]}" style="width:100%; height:28px; padding:0; border:1px solid #e2e8f0; border-radius:6px; background:#fff;">` : ''}
+                <button type="button" class="btn-del-chart-row" data-idx="${i}" title="Remover ponto" style="background:none; border:none; color:#ef4444; cursor:pointer; padding:0;"><i class="bi bi-trash"></i></button>
+            </div>
+        `).join("");
+
+        box.querySelectorAll(".inp-chart-row").forEach(inp => {
+            const handler = (e) => {
+                const i = Number(e.target.dataset.idx);
+                const f = e.target.dataset.field;
+                if (!slide.chartDados[i]) return;
+                slide.chartDados[i][f] = (f === "valor") ? e.target.value : e.target.value;
+                construirGrafico(slide, false);
+                updateActiveThumbnail();
+            };
+            inp.addEventListener("input", handler);
         });
+        box.querySelectorAll(".btn-del-chart-row").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                if (slide.chartDados.length <= 1) return;
+                slide.chartDados.splice(Number(e.currentTarget.dataset.idx), 1);
+                renderChartDadosEditor(slide);
+                construirGrafico(slide, false);
+                updateActiveThumbnail();
+            });
+        });
+    }
+
+    function renderChart(slide) {
+        ensureChartData(slide);
+
+        document.querySelectorAll(".btn-chart-type").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.type === slide.chartType);
+        });
+
+        const selectChartIndicador = document.getElementById("selectChartIndicador");
+        if (selectChartIndicador) selectChartIndicador.value = slide.chartIndicador || 1;
+
+        const previewCardTit = document.getElementById("previewChartCardTitulo");
+        if (previewCardTit) previewCardTit.textContent = slide.chartCardTitulo;
+        const inpCardTit = document.getElementById("inputChartCardTitulo");
+        if (inpCardTit) inpCardTit.value = slide.chartCardTitulo;
+        const inpCor = document.getElementById("inputChartCor");
+        if (inpCor) inpCor.value = slide.chartCor;
+
+        document.querySelectorAll('input[name="chartFonteRadio"]').forEach(r => { r.checked = (r.value === slide.chartFonte); });
+        const bancoBox = document.getElementById("chartBancoBox");
+        if (bancoBox) bancoBox.style.display = slide.chartFonte === "banco" ? "block" : "none";
+
+        renderChartDadosEditor(slide);
+        construirGrafico(slide, true);
     }
 
     function updatePreviewMedia() {
@@ -1726,12 +1781,127 @@ document.addEventListener("DOMContentLoaded", function() {
         updateSlotsVisibility();
     }
 
+    const PREMIOS_ICONES = [
+        ["bi-trophy-fill", "Troféu"],
+        ["bi-award-fill", "Medalha"],
+        ["bi-globe-americas", "Globo"],
+        ["bi-patch-check-fill", "Selo"],
+        ["bi-star-fill", "Estrela"],
+        ["bi-lightbulb-fill", "Inovação"],
+        ["bi-building-check", "Instituição"],
+        ["bi-cpu-fill", "Tecnologia"]
+    ];
+
+    function premiosCardsHtml(lista) {
+        const tres = lista.length === 3;
+        return lista.map((p, idx) => {
+            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
+            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
+            return `
+                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.5cqw solid ${cor}; border-radius: 1cqw; padding: 0.8cqw 1cqw; box-shadow: 0 0.3cqw 0.9cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${tres ? 'column' : 'row'}; align-items: ${tres ? 'flex-start' : 'center'}; gap: 1.1cqw; min-width: 0;">
+                    <div style="width: ${tres ? 4.4 : 5}cqw; height: ${tres ? 4.4 : 5}cqw; border-radius: ${p.imagem ? '1cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.2cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${tres ? 2 : 2.4}cqw; flex-shrink: 0; overflow: hidden;">
+                        ${p.imagem ? `<img src="${p.imagem}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : `<i class="bi ${icone}"></i>`}
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <div style="font-size: 1.25cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.2cqw;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
+                        <div style="font-size: 0.85cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw;">${escapeHtml(p.categoria || "Categoria")}</div>
+                        <div style="font-size: 0.8cqw; font-weight: 500; color: #64748b; line-height: 1.25;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
+                    </div>
+                    <span style="position: absolute; top: 0.5cqw; right: 0.7cqw; background: #0b1f4d; color: #ffffff; font-size: 0.8cqw; font-weight: 800; padding: 0.2cqw 0.7cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function aplicarPremiosHeader(slide) {
+        const banner = document.getElementById("premiosHeaderBanner");
+        const shade = document.getElementById("premiosHeaderShade");
+        const inpCor = document.getElementById("inputPremiosHeaderCor");
+        if (!banner || !slide) return;
+        if (slide.premiosHeaderImg) {
+            banner.style.backgroundImage = `url("${slide.premiosHeaderImg}")`;
+            if (shade) shade.style.display = "block";
+        } else if (slide.premiosHeaderCor) {
+            banner.style.backgroundImage = `linear-gradient(120deg, ${slide.premiosHeaderCor} 0%, ${slide.premiosHeaderCor}d9 100%)`;
+            if (shade) shade.style.display = "none";
+        } else {
+            banner.style.backgroundImage = "linear-gradient(120deg, #0b1f4d 0%, #2e2a72 62%, #0b4a7a 100%)";
+            if (shade) shade.style.display = "none";
+        }
+        if (inpCor) inpCor.value = slide.premiosHeaderCor || "#2e2a72";
+    }
+
+    function premiosHeaderBgCss(slide) {
+        if (slide.premiosHeaderImg) return `background:linear-gradient(rgba(11,31,77,0.55),rgba(11,31,77,0.55)), url('${slide.premiosHeaderImg}') center/cover;`;
+        if (slide.premiosHeaderCor) return `background:${slide.premiosHeaderCor};`;
+        return 'background:linear-gradient(120deg,#0b1f4d,#2e2a72 62%,#0b4a7a);';
+    }
+
+    function lerImagemRedimensionada(file, maxPx, cb) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                const ratio = Math.min(1, maxPx / Math.max(img.width, img.height));
+                const c = document.createElement("canvas");
+                c.width = Math.round(img.width * ratio);
+                c.height = Math.round(img.height * ratio);
+                c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                cb(c.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.85));
+            };
+            img.onerror = () => cb(ev.target.result);
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    const inputPremiosHeaderCor = document.getElementById("inputPremiosHeaderCor");
+    const btnPremiosHeaderImg = document.getElementById("btnPremiosHeaderImg");
+    const inputPremiosHeaderImg = document.getElementById("inputPremiosHeaderImg");
+    const btnPremiosHeaderReset = document.getElementById("btnPremiosHeaderReset");
+    if (inputPremiosHeaderCor) {
+        inputPremiosHeaderCor.addEventListener("input", (e) => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            s.premiosHeaderCor = e.target.value;
+            s.premiosHeaderImg = null;
+            aplicarPremiosHeader(s);
+            updateActiveThumbnail();
+        });
+    }
+    if (btnPremiosHeaderImg && inputPremiosHeaderImg) {
+        btnPremiosHeaderImg.addEventListener("click", () => inputPremiosHeaderImg.click());
+        inputPremiosHeaderImg.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            lerImagemRedimensionada(file, 1400, (data) => {
+                const s = slides.find(item => item.id === activeSlideId);
+                if (!s) return;
+                s.premiosHeaderImg = data;
+                aplicarPremiosHeader(s);
+                updateActiveThumbnail();
+            });
+            e.target.value = "";
+        });
+    }
+    if (btnPremiosHeaderReset) {
+        btnPremiosHeaderReset.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            s.premiosHeaderCor = null;
+            s.premiosHeaderImg = null;
+            aplicarPremiosHeader(s);
+            updateActiveThumbnail();
+        });
+    }
+
     function renderPremiosMarcos(slide) {
         if (!slide) return;
         if (!Array.isArray(slide.premiosMarcos) || slide.premiosMarcos.length === 0) {
             slide.premiosMarcos = getDefaultPremiosList();
         }
         const lista = slide.premiosMarcos;
+        aplicarPremiosHeader(slide);
 
         if (premiosCountBadge) {
             premiosCountBadge.textContent = `${lista.length} / 4`;
@@ -1740,37 +1910,7 @@ document.addEventListener("DOMContentLoaded", function() {
         // Renderiza no Palco do Slide (Grid de 3 ou 4 troféus/selos)
         if (premiosGridPreview) {
             premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
-            premiosGridPreview.innerHTML = lista.map((p, idx) => {
-                const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
-                const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
-                return `
-                    <div style="background: rgba(255, 255, 255, 0.96); border: 1px solid #e2e8f0; border-top: 0.4cqw solid ${cor}; border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; box-shadow: 0 0.5cqw 1.5cqw rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqw;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6cqw;">
-                            <div style="display: flex; align-items: center; gap: 0.65cqw; min-width: 0;">
-                                <div style="width: 3cqw; height: 3cqw; border-radius: 0.8cqw; background: ${cor}18; color: ${cor}; display: flex; align-items: center; justify-content: center; font-size: 1.45cqw; flex-shrink: 0;">
-                                    <i class="bi ${icone}"></i>
-                                </div>
-                                <span style="background: ${cor}15; color: ${cor}; border: 1px solid ${cor}35; font-size: 0.85cqw; font-weight: 800; padding: 0.25cqw 0.7cqw; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                    ${escapeHtml(p.categoria || "Reconhecimento Oficial")}
-                                </span>
-                            </div>
-                            <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.95cqw; font-weight: 900; padding: 0.22cqw 0.7cqw; border-radius: 0.5cqw; flex-shrink: 0;">
-                                ${escapeHtml(p.ano || "2025")}
-                            </span>
-                        </div>
-
-                        <div>
-                            <h3 style="margin: 0 0 0.35cqw 0; font-size: 1.48cqw; font-weight: 800; color: #0f172a; line-height: 1.22;">
-                                ${escapeHtml(p.nome || "Nome do Prêmio")}
-                            </h3>
-                            <div style="display: flex; align-items: center; gap: 0.45cqw; font-size: 1.02cqw; font-weight: 600; color: #64748b;">
-                                <i class="bi bi-building-check" style="color: ${cor};"></i>
-                                <span>${escapeHtml(p.entidade || "Entidade Concedente")}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join("");
+            premiosGridPreview.innerHTML = premiosCardsHtml(lista);
         }
 
         // Renderiza os cards de edição na Sidebar Direita
@@ -1803,15 +1943,38 @@ document.addEventListener("DOMContentLoaded", function() {
                         <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="entidade" value="${escapeHtml(p.entidade || '')}" placeholder="Ex: Urban Systems / ONU" style="font-size: 0.78rem; padding: 5px 8px;">
                     </div>
 
-                    <div>
-                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Badge da Categoria</label>
+                    <div style="margin-bottom: 6px;">
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Categoria / Projeto</label>
                         <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="categoria" value="${escapeHtml(p.categoria || '')}" placeholder="Ex: 1º Lugar • Governança" style="font-size: 0.78rem; padding: 5px 8px;">
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                        <div style="width: 34px; height: 34px; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: #94a3b8;">
+                            ${p.imagem ? `<img src="${p.imagem}" style="width: 100%; height: 100%; object-fit: contain;">` : '<i class="bi bi-image"></i>'}
+                        </div>
+                        <button type="button" class="btn-premio-img" data-idx="${idx}" style="flex: 1; background: #eff6ff; color: #0052ff; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 0.75rem; font-weight: 600; padding: 6px 8px; cursor: pointer;">
+                            <i class="bi bi-upload me-1"></i>${p.imagem ? 'Trocar imagem' : 'Adicionar imagem'}
+                        </button>
+                        ${p.imagem ? `<button type="button" class="btn-premio-img-del" data-idx="${idx}" title="Remover imagem" style="background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; border-radius: 6px; font-size: 0.8rem; padding: 5px 9px; cursor: pointer;"><i class="bi bi-x-lg"></i></button>` : ''}
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: end;">
+                        <div>
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Ícone</label>
+                            <select class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="icone" style="font-size: 0.78rem; padding: 5px 8px;">
+                                ${PREMIOS_ICONES.map(([v, l]) => `<option value="${v}" ${(p.icone || '') === v ? 'selected' : ''}>${l}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Cor</label>
+                            <input type="color" class="inp-premio-field" data-idx="${idx}" data-field="cor" value="${p.cor || '#d97706'}" style="width: 100%; height: 30px; padding: 0; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff;">
+                        </div>
                     </div>
                 </div>
             `).join("");
 
             premiosListEdit.querySelectorAll(".inp-premio-field").forEach(inp => {
-                inp.addEventListener("input", (e) => {
+                const handlerPremio = (e) => {
                     const i = Number(e.target.dataset.idx);
                     const field = e.target.dataset.field;
                     if (slide.premiosMarcos && slide.premiosMarcos[i]) {
@@ -1821,6 +1984,39 @@ document.addEventListener("DOMContentLoaded", function() {
                             const temp = premiosListEdit;
                             renderPremiosMarcosPalcoOnly(slide);
                         }
+                        updateActiveThumbnail();
+                    }
+                };
+                inp.addEventListener("input", handlerPremio);
+                inp.addEventListener("change", handlerPremio);
+            });
+
+            premiosListEdit.querySelectorAll(".btn-premio-img").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const i = Number(e.currentTarget.dataset.idx);
+                    const fi = document.createElement("input");
+                    fi.type = "file";
+                    fi.accept = "image/*";
+                    fi.addEventListener("change", () => {
+                        const file = fi.files[0];
+                        if (!file) return;
+                        lerImagemRedimensionada(file, 400, (data) => {
+                            if (slide.premiosMarcos[i]) {
+                                slide.premiosMarcos[i].imagem = data;
+                                renderPremiosMarcos(slide);
+                                updateActiveThumbnail();
+                            }
+                        });
+                    });
+                    fi.click();
+                });
+            });
+            premiosListEdit.querySelectorAll(".btn-premio-img-del").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const i = Number(e.currentTarget.dataset.idx);
+                    if (slide.premiosMarcos[i]) {
+                        delete slide.premiosMarcos[i].imagem;
+                        renderPremiosMarcos(slide);
                         updateActiveThumbnail();
                     }
                 });
@@ -1841,37 +2037,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!premiosGridPreview || !slide || !Array.isArray(slide.premiosMarcos)) return;
         const lista = slide.premiosMarcos;
         premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
-        premiosGridPreview.innerHTML = lista.map((p, idx) => {
-            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
-            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
-            return `
-                <div style="background: rgba(255, 255, 255, 0.96); border: 1px solid #e2e8f0; border-top: 0.4cqw solid ${cor}; border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; box-shadow: 0 0.5cqw 1.5cqw rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqw;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6cqw;">
-                        <div style="display: flex; align-items: center; gap: 0.65cqw; min-width: 0;">
-                            <div style="width: 3cqw; height: 3cqw; border-radius: 0.8cqw; background: ${cor}18; color: ${cor}; display: flex; align-items: center; justify-content: center; font-size: 1.45cqw; flex-shrink: 0;">
-                                <i class="bi ${icone}"></i>
-                            </div>
-                            <span style="background: ${cor}15; color: ${cor}; border: 1px solid ${cor}35; font-size: 0.85cqw; font-weight: 800; padding: 0.25cqw 0.7cqw; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                ${escapeHtml(p.categoria || "Reconhecimento Oficial")}
-                            </span>
-                        </div>
-                        <span style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.95cqw; font-weight: 900; padding: 0.22cqw 0.7cqw; border-radius: 0.5cqw; flex-shrink: 0;">
-                            ${escapeHtml(p.ano || "2025")}
-                        </span>
-                    </div>
-
-                    <div>
-                        <h3 style="margin: 0 0 0.35cqw 0; font-size: 1.48cqw; font-weight: 800; color: #0f172a; line-height: 1.22;">
-                            ${escapeHtml(p.nome || "Nome do Prêmio")}
-                        </h3>
-                        <div style="display: flex; align-items: center; gap: 0.45cqw; font-size: 1.02cqw; font-weight: 600; color: #64748b;">
-                            <i class="bi bi-building-check" style="color: ${cor};"></i>
-                            <span>${escapeHtml(p.entidade || "Entidade Concedente")}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join("");
+        premiosGridPreview.innerHTML = premiosCardsHtml(lista);
     }
 
     if (btnAddPremioMarco) {
@@ -2428,22 +2594,79 @@ document.addEventListener("DOMContentLoaded", function() {
             const slide = slides.find(s => s.id === activeSlideId);
             if (slide && slide.template === "grafico") {
                 slide.chartIndicador = parseInt(e.target.value);
+                slide.chartFonte = "banco";
+                importarIndicadorNoSlide(slide);
                 renderChart(slide);
                 updateActiveThumbnail();
             }
         });
     }
 
-    const selectPeriodo = document.getElementById("selectPeriodo");
-    if(selectPeriodo) {
-        selectPeriodo.addEventListener("change", (e) => {
+    document.querySelectorAll('input[name="chartFonteRadio"]').forEach(r => {
+        r.addEventListener("change", (e) => {
             const slide = slides.find(s => s.id === activeSlideId);
-            if (slide && slide.template === "grafico") {
-                slide.periodo = e.target.value;
-                const previewPeriodo = document.getElementById("previewPeriodo");
-                if(previewPeriodo) previewPeriodo.textContent = slide.periodo;
-                updateActiveThumbnail();
+            if (!slide || slide.template !== "grafico") return;
+            slide.chartFonte = e.target.value;
+            if (slide.chartFonte === "banco") importarIndicadorNoSlide(slide);
+            renderChart(slide);
+            updateActiveThumbnail();
+        });
+    });
+
+    const btnImportarIndicadorChart = document.getElementById("btnImportarIndicadorChart");
+    if (btnImportarIndicadorChart) {
+        btnImportarIndicadorChart.addEventListener("click", async () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide || slide.template !== "grafico") return;
+            const sel = document.getElementById("selectChartIndicador");
+            if (sel && sel.value) slide.chartIndicador = parseInt(sel.value);
+            await carregarIndicadoresDoBanco();
+            slide.chartFonte = "banco";
+            importarIndicadorNoSlide(slide);
+            renderChart(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const inputChartCor = document.getElementById("inputChartCor");
+    if (inputChartCor) {
+        inputChartCor.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide || slide.template !== "grafico") return;
+            slide.chartCor = e.target.value;
+            construirGrafico(slide, false);
+            updateActiveThumbnail();
+        });
+    }
+
+    const inputChartCardTitulo = document.getElementById("inputChartCardTitulo");
+    if (inputChartCardTitulo) {
+        inputChartCardTitulo.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide || slide.template !== "grafico") return;
+            slide.chartCardTitulo = e.target.value;
+            const prev = document.getElementById("previewChartCardTitulo");
+            if (prev) prev.textContent = e.target.value;
+            construirGrafico(slide, false);
+            updateActiveThumbnail();
+        });
+    }
+
+    const btnAddChartRow = document.getElementById("btnAddChartRow");
+    if (btnAddChartRow) {
+        btnAddChartRow.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide || slide.template !== "grafico") return;
+            ensureChartData(slide);
+            if (slide.chartDados.length >= 12) {
+                alert("O gráfico comporta no máximo 12 pontos.");
+                return;
             }
+            const ult = slide.chartDados[slide.chartDados.length - 1];
+            slide.chartDados.push({ rotulo: `Ponto ${slide.chartDados.length + 1}`, valor: ult ? ult.valor : 0 });
+            renderChartDadosEditor(slide);
+            construirGrafico(slide, false);
+            updateActiveThumbnail();
         });
     }
 
@@ -2594,7 +2817,6 @@ document.addEventListener("DOMContentLoaded", function() {
             bgCapa: null,
             imgTexto: null,
             chartType: "line",
-            periodo: "Últimos 12 meses",
             indicadores: [],
             mapaTipo: "barueri",
             mapaPins: [],
@@ -3242,7 +3464,10 @@ document.addEventListener("DOMContentLoaded", function() {
                     imgTexto: sMestre.imgTexto || null,
                     chartType: sMestre.chartType || 'line',
                     chartIndicador: sMestre.chartIndicador || 1,
-                    periodo: sMestre.periodo || 'Últimos 12 meses',
+            chartFonte: sMestre.chartFonte || 'manual',
+            chartCor: sMestre.chartCor || null,
+            chartCardTitulo: sMestre.chartCardTitulo || null,
+            chartDados: Array.isArray(sMestre.chartDados) ? JSON.parse(JSON.stringify(sMestre.chartDados)) : [],
                     indicadores: Array.isArray(sMestre.indicadores) ? JSON.parse(JSON.stringify(sMestre.indicadores)) : [],
                     mapaTipo: sMestre.mapaTipo || 'barueri',
                     mapaPins: Array.isArray(sMestre.mapaPins) ? JSON.parse(JSON.stringify(sMestre.mapaPins)) : [],
@@ -3420,7 +3645,10 @@ document.addEventListener("DOMContentLoaded", function() {
             imgTexto: sOrigem.imgTexto || null,
             chartType: sOrigem.chartType || 'line',
             chartIndicador: sOrigem.chartIndicador || 1,
-            periodo: sOrigem.periodo || 'Últimos 12 meses',
+            chartFonte: sOrigem.chartFonte || 'manual',
+            chartCor: sOrigem.chartCor || null,
+            chartCardTitulo: sOrigem.chartCardTitulo || null,
+            chartDados: Array.isArray(sOrigem.chartDados) ? JSON.parse(JSON.stringify(sOrigem.chartDados)) : [],
             indicadores: Array.isArray(sOrigem.indicadores) ? JSON.parse(JSON.stringify(sOrigem.indicadores)) : [],
             mapaTipo: sOrigem.mapaTipo || 'barueri',
             mapaPins: Array.isArray(sOrigem.mapaPins) ? JSON.parse(JSON.stringify(sOrigem.mapaPins)) : [],

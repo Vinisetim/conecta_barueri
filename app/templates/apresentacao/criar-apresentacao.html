@@ -231,8 +231,7 @@
                         <div class="gra-content" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
                             <div class="gra-main-chart" style="flex:1; width:100%; position:relative; min-height:0; display:flex; flex-direction:column; background: #fff; padding: 2cqw; border-radius: 2cqw; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2cqw;">
-                                    <h4 style="margin: 0; font-size: 2.2cqw; font-weight: 700; color: #1e293b;">Total de atendimentos</h4>
-                                    <span class="gra-tag" id="previewPeriodo">Últimos 12 meses</span>
+                                    <h4 id="previewChartCardTitulo" style="margin: 0; font-size: 2.2cqw; font-weight: 700; color: #1e293b;">Total de atendimentos</h4>
                                 </div>
                                 <div class="fake-chart-area" style="display:block; flex:1; position:relative; width:100%; min-height:0; padding: 0; background: transparent;">
                                     <canvas id="slideChart"></canvas>
@@ -307,25 +306,23 @@
                     </div>
 
                     <!-- PRÊMIOS E RECONHECIMENTOS LAYOUT (Template 10 - premios_marcos) -->
-                    <div class="layout-premios-marcos" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
-                        <div class="slide-top-brand">
-                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
-                            <div class="slide-brand-text">
-                                <span>Prefeitura de</span>
-                                <strong>Barueri</strong>
+                    <div class="layout-premios-marcos" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; flex-direction: column; z-index: 2; overflow: hidden; border-radius: inherit; background: #f8fafc;">
+                        <!-- Faixa de cabeçalho escura (estilo Canva "PRÊMIOS") -->
+                        <div class="premios-header" id="premiosHeaderBanner" style="position: relative; flex: 0 0 29%; background: linear-gradient(120deg, #0b1f4d 0%, #2e2a72 62%, #0b4a7a 100%); background-size: cover; background-position: center; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4.6cqw 8cqw 0.8cqw;">
+                            <div id="premiosHeaderShade" style="position: absolute; inset: 0; background: rgba(11,31,77,0.55); display: none; pointer-events: none;"></div>
+                            <div style="position: absolute; inset: 0; background-image: radial-gradient(circle at 12% 30%, rgba(56,182,216,0.35) 0, transparent 22%), radial-gradient(circle at 88% 70%, rgba(56,182,216,0.28) 0, transparent 26%), radial-gradient(rgba(255,255,255,0.14) 1.2px, transparent 1.4px); background-size: auto, auto, 1.8cqw 1.8cqw; pointer-events: none;"></div>
+                            <div class="slide-top-brand" style="position: absolute; top: 1.4cqw; left: 2cqw; background: #ffffff; border-radius: 0.8cqw; padding: 0.35cqw 0.9cqw; z-index: 2;">
+                                <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                                <div class="slide-brand-text">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
                             </div>
+                            <h1 class="slide-title-preview preview-titulo" style="position: relative; z-index: 1; margin: 0 0 0.4cqw 0; font-size: 3.4cqw; font-weight: 800; color: #ffffff; line-height: 1.12; letter-spacing: 0.02em; text-transform: uppercase;">Prêmios e Reconhecimentos</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo" style="position: relative; z-index: 1; margin: 0; font-size: 1.25cqw; color: #cbd5e1; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
                         </div>
 
-                        <div class="premios-header" style="margin-top: 1cqw; margin-bottom: 1.2cqw;">
-                            <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 0.3cqw 1cqw; font-size: 0.9cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5cqw;">
-                                <i class="bi bi-trophy-fill text-warning"></i>
-                                <span>Excelência & Reconhecimento Público</span>
-                            </div>
-                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.35cqw 0; font-size: 3.3cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Prêmios e Reconhecimentos Oficiais</h1>
-                            <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; font-size: 1.38cqw; color: #64748b; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
-                        </div>
-
-                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2cqw; align-content: center;">
+                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.3cqw 1.6cqw; grid-auto-rows: auto; align-content: center; padding: 1.8cqw 6cqw 2.2cqw;">
                             <!-- Renderizado dinamicamente via JS (3 a 4 troféus/selos) -->
                         </div>
                     </div>
@@ -783,35 +780,48 @@
                     </div>
                 </div>
 
-                <!-- Gráfico específicos -->
+                <!-- Gráfico específicos (editável: cor, dados manuais ou importados do banco) -->
                 <div class="form-group-ap tpl-grafico" style="display: none;">
-                    <label for="selectChartIndicador">Indicador Base</label>
-                    <select class="form-control-ap mb-3" id="selectChartIndicador">
-                        <option value="1">Saúde</option>
-                        <option value="2">Segurança</option>
-                        <option value="3">Educação</option>
-                        <option value="4">Mobilidade</option>
-                        <option value="5">Meio Ambiente</option>
-                        <option value="6">Economia</option>
-                    </select>
+                    <label>Fonte dos dados</label>
+                    <div class="d-flex gap-3 mb-2" style="font-size:0.78rem;">
+                        <label style="cursor:pointer;"><input type="radio" name="chartFonteRadio" value="manual" checked> Manual</label>
+                        <label style="cursor:pointer;"><input type="radio" name="chartFonteRadio" value="banco"> Banco de dados</label>
+                    </div>
+
+                    <div id="chartBancoBox" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px; margin-bottom:12px;">
+                        <label for="selectChartIndicador" style="font-size:0.78rem; font-weight:700; color:#1e3a8a;"><i class="bi bi-database-fill me-1"></i>Indicador do banco</label>
+                        <select class="form-control-ap mb-2" id="selectChartIndicador" style="font-size:0.8rem;">
+                            <option value="1">Carregando indicadores...</option>
+                        </select>
+                        <button type="button" id="btnImportarIndicadorChart" class="btn-editor-visualizar" style="width:100%; font-size:0.78rem;">
+                            <i class="bi bi-cloud-download me-1"></i> Importar / atualizar dados do banco
+                        </button>
+                        <small style="color:#3b82f6; font-size:0.7rem; display:block; margin-top:4px;">Os dados importados continuam editáveis abaixo.</small>
+                    </div>
 
                     <label>Tipo de gráfico</label>
-                    <div class="chart-type-selector">
+                    <div class="chart-type-selector mb-2">
                         <button type="button" class="btn-chart-type active" data-type="line"><i class="bi bi-graph-up"></i> Linha</button>
                         <button type="button" class="btn-chart-type" data-type="bar"><i class="bi bi-bar-chart"></i> Barras</button>
                         <button type="button" class="btn-chart-type" data-type="pie"><i class="bi bi-pie-chart"></i> Pizza</button>
                     </div>
-                    <label class="mt-2">Dados</label>
-                    <div class="d-flex gap-3 mb-2" style="font-size:0.75rem;">
-                        <label><input type="radio" name="fonte" checked> Manual</label>
-                        <label><input type="radio" name="fonte"> Dado do sistema</label>
+
+                    <div style="display:grid; grid-template-columns: 1fr 44px; gap:8px; align-items:end; margin-bottom:10px;">
+                        <div>
+                            <label for="inputChartCardTitulo" style="font-size:0.74rem; font-weight:600; color:#475569;">Título do gráfico</label>
+                            <input type="text" id="inputChartCardTitulo" class="form-control-ap" value="Total de atendimentos" style="font-size:0.8rem; padding:6px 10px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.74rem; font-weight:600; color:#475569;">Cor</label>
+                            <input type="color" id="inputChartCor" value="#0052ff" title="Cor do gráfico (linha/barras)" style="width:100%; height:32px; padding:0; border:1px solid #e2e8f0; border-radius:6px; background:#fff;">
+                        </div>
                     </div>
-                    <label>Período</label>
-                    <select class="form-control-ap" id="selectPeriodo">
-                        <option value="Últimos 12 meses">Últimos 12 meses</option>
-                        <option value="Ano atual">Ano atual</option>
-                        <option value="Ano anterior">Ano anterior</option>
-                    </select>
+
+                    <label>Dados do gráfico</label>
+                    <div id="chartDadosEdit" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
+                    <button type="button" id="btnAddChartRow" class="btn-editor-visualizar" style="width:100%; font-size:0.78rem;">
+                        <i class="bi bi-plus-lg me-1"></i> Adicionar ponto
+                    </button>
                 </div>
 
                                 <!-- Mapa especificos -->
@@ -919,6 +929,26 @@
 
                 <!-- Prêmios e Reconhecimentos específicos (Template 10 - premios_marcos) -->
                 <div class="form-group-ap tpl-premios" style="display: none;">
+                    <!-- Faixa superior (cabeçalho) editável: cor ou imagem de fundo -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                        <label style="font-size: 0.82rem; font-weight: 700; color: #1e293b; display: block; margin-bottom: 8px;">
+                            <i class="bi bi-palette-fill me-1 text-primary"></i> Faixa Superior (Título)
+                        </label>
+                        <div style="display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
+                            <input type="color" id="inputPremiosHeaderCor" value="#2e2a72" style="width: 100%; height: 32px; padding: 0; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff;">
+                            <span style="font-size: 0.74rem; color: #64748b;">Cor de fundo da faixa</span>
+                        </div>
+                        <div class="media-upload-preview">
+                            <button type="button" class="btn-editor-visualizar" style="flex: 1; font-size: 0.8rem;" id="btnPremiosHeaderImg">
+                                <i class="bi bi-image me-1"></i> Imagem de fundo
+                            </button>
+                            <button type="button" class="btn-media-action" id="btnPremiosHeaderReset" style="background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; font-size: 0.8rem;" title="Restaurar faixa padrão">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </button>
+                            <input type="file" id="inputPremiosHeaderImg" accept="image/*" style="display: none;">
+                        </div>
+                    </div>
+
                     <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label for="selectPremioCatalogo" style="font-size: 0.82rem; font-weight: 700; color: #92400e; margin: 0;">
@@ -1545,6 +1575,7 @@
     }
 
     .slide-surface.template-mapa,
+    .slide-surface.template-premios_marcos,
     .slide-surface.template-apresentador {
         padding: 0 !important;
         position: relative !important;

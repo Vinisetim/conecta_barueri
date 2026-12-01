@@ -7,44 +7,36 @@ class DictObject(dict):
     Estrutura que estende dict permitindo acesso por atributos (dot notation)
     e compatibilidade total com Jinja2, getattr() e serialização JSON.
     """
+    # Aliases de compatibilidade do modelo relacional (Pasta x Projeto)
+    _ALIASES = {
+        'projeto': ('pasta', 'pasta_pai'),
+        'projeto_pai': ('pasta', 'pasta_pai'),
+        'pasta': ('projeto', 'projeto_pai'),
+        'pasta_pai': ('projeto', 'projeto_pai'),
+        'dono': ('usuario',),
+    }
+    _COLECOES = ('slides', 'campos', 'apresentacoes', 'pastas', 'projetos')
+
     def __getattr__(self, name):
-        if name in self:
-            val = self[name]
+        # Chave existe (mesmo que o valor seja None): devolve o valor real
+        if dict.__contains__(self, name):
+            val = dict.__getitem__(self, name)
             if isinstance(val, dict) and not isinstance(val, DictObject):
                 val = DictObject(val)
-                self[name] = val
+                dict.__setitem__(self, name, val)
             elif isinstance(val, list):
                 val = [DictObject(i) if isinstance(i, dict) and not isinstance(i, DictObject) else i for i in val]
-                self[name] = val
+                dict.__setitem__(self, name, val)
             return val
-        # Aliases de compatibilidade para modelo relacional (Pasta x Projeto)
-        if name in ('projeto', 'projeto_pai'):
-            return self.get('pasta') or self.get('pasta_pai')
-        if name in ('pasta', 'pasta_pai'):
-            return self.get('projeto') or self.get('projeto_pai')
-        if name == 'dono':
-            return self.get('usuario')
-        if name in ('slides', 'campos', 'apresentacoes', 'pastas', 'projetos'):
+        # Chave ausente: tenta aliases
+        for alias in self._ALIASES.get(name, ()):
+            alvo = dict.get(self, alias)
+            if alvo is not None:
+                return alvo
+        if name in self._COLECOES:
             return []
+        # Atributo inexistente -> None (Jinja2 avalia como falso, sem quebrar)
         return None
-
-    def get(self, name, default=None):
-        val = super().get(name)
-        if val is not None:
-            return val
-        if name in ('projeto', 'projeto_pai'):
-            return super().get('pasta') or super().get('pasta_pai') or default
-        if name in ('pasta', 'pasta_pai'):
-            return super().get('projeto') or super().get('projeto_pai') or default
-        if name == 'dono':
-            return super().get('usuario', default)
-        return default
-
-    def __getitem__(self, name):
-        val = self.get(name)
-        if val is not None:
-            return val
-        raise KeyError(name)
 
     def __setattr__(self, name, value):
         self[name] = value
