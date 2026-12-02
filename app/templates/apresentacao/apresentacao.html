@@ -83,7 +83,7 @@
         <!-- CARDS DINÂMICOS DO BANCO DE DADOS (MÁXIMO 5 VISÍVEIS POR VEZ) -->
         {% for ap in apresentacoes %}
             {% set cor_tema = ap.projeto.capa_uri if (ap.projeto and ap.projeto.capa_uri and ap.projeto.capa_uri.startswith('#')) else '#0d6efd' %}
-            {% set qtd_slides = ap.slides|length %}
+            {% set qtd_slides = (ap.slides or [])|length %}
             {% set status_ap = 'published' if qtd_slides > 0 else 'draft' %}
             {% set dono_ap = ap.projeto.dono if (ap.projeto and ap.projeto.dono) else current_user %}
             {% set nome_pasta = ap.projeto.nome if ap.projeto else 'Projeto Geral' %}
@@ -145,7 +145,7 @@
 
                     <h5 class="card-title">{{ ap.nome }}</h5>
                     <p class="card-desc">
-                        {{ ns.subtitulo_capa or ap.projeto.descricao or 'Apresentação institucional vinculada ao projeto ' ~ nome_pasta ~ '.' }}
+                        {{ ns.subtitulo_capa or (ap.projeto.descricao if ap.projeto else '') or 'Apresentação institucional vinculada ao projeto ' ~ nome_pasta ~ '.' }}
                     </p>
 
                     <div class="card-creator">
