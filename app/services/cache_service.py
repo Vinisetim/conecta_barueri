@@ -1,0 +1,247 @@
+import os
+from datetime import datetime
+from app import db, cache
+from app.models import Pasta, Apresentacao, Slide, Templates, Indicador
+
+# ==============================================================================
+# ESTRUTURA COMPATÍVEL COM JINJA2 E SERIALIZAÇÃO JSON
+# ==============================================================================
+
+class DictObject(dict):
+    """
+    Estrutura flexível que permite acesso a chaves tanto via notação de ponto
+    (ex: obj.nome, obj.apresentacoes) quanto via índice de dicionário (obj['nome']).
+    Garante 100% de compatibilidade com os templates Jinja2 e previne erros de
+    DetachedInstanceError ao restaurar dados do cache SimpleCache.
+    """
+    def __getattr__(self, name):
+        try:
+            val = self[name]
+            if isinstance(val, dict):
+                return DictObject(val)
+            if isinstance(val, list):
+                return [DictObject(x) if isinstance(x, dict) else x for x in val]
+            return val
+        except KeyError:
+            # Coleções comuns vazias para prevenir TypeErrors em loops Jinja2
+            if name in ('campos', 'slides', 'apresentacoes', 'projetos', 'pastas'):
+                return []
+            return None
+
+    def __setattr__(self, name, value):
+        self[name] = value
+
+
+# ==============================================================================
+# GESTÃO DE CACHE DE PASTAS E PROJETOS DO USUÁRIO (ISOLAMENTO E SEGURANÇA)
+# ==============================================================================
+
+def get_user_pastas_cache_key(user_id):
+    """
+    Gera a chave de cache segura contendo obrigatoriamente o ID do usuário.
+    Garante o isolamento multi-tenant, evitando vazamento de dados entre usuários.
+    """
+    return f"user_pastas_{user_id}"
+
+
+def obter_pastas_usuario_cacheadas(user_id, is_admin=False, as_objects=True):
+    """
+    Recupera a lista de pastas e apresentações do usuário autenticado a partir do SimpleCache.
+    A chave de cache inclui estritamente o ID do usuário (ex: 'user_pastas_1').
+    Se não estiver em cache, consulta o banco via SQLAlchemy ORM, serializa os dados
+    e armazena no cache pelo tempo configurado (default: 300 segundos).
+    """
+    if not user_id:
+        return []
+
+    cache_key = "admin_pastas_todas" if is_admin else get_user_pastas_cache_key(user_id)
+    cached_data = cache.get(cache_key)
+
+    if cached_data is not None:
+        if as_objects:
+            return [DictObject(p) for p in cached_data]
+        return cached_data
+
+    # Consulta segura ao banco de dados utilizando SQLAlchemy ORM
+    if is_admin:
+        pastas = Pasta.query.order_by(Pasta.nome.asc()).all()
+    else:
+        pastas = Pasta.query.filter_by(usuario_id=user_id).order_by(Pasta.nome.asc()).all()
+
+    pastas_data = []
+    for p in pastas:
+        apresentacoes_data = []
+        for ap in p.apresentacoes:
+            slides_data = []
+            for s in ap.slides:
+                campos_data = [{'chave_campo': c.chave_campo, 'valor_manual': c.valor_manual} for c in s.campos]
+                slides_data.append({
+                    'id': s.id,
+                    'ordem': s.ordem,
+                    'campos': campos_data
+                })
+
+            apresentacoes_data.append({
+                'id': ap.id,
+                'pasta_id': ap.pasta_id,
+                'projeto_id': ap.pasta_id,
+                'nome': ap.nome,
+                'data_criacao': ap.data_criacao,
+                'slides': slides_data,
+                'pasta': {'id': p.id, 'nome': p.nome, 'capa_uri': p.capa_uri},
+                'projeto': {'id': p.id, 'nome': p.nome, 'capa_uri': p.capa_uri}
+            })
+
+        # Ordena apresentações por data de criação mais recente
+        apresentacoes_data.sort(
+            key=lambda x: x['data_criacao'] if x['data_criacao'] else datetime.min,
+            reverse=True
+        )
+
+        pastas_data.append({
+            'id': p.id,
+            'usuario_id': p.usuario_id,
+            'nome': p.nome,
+            'descricao': p.descricao or '',
+            'capa_uri': p.capa_uri or '#0052ff',
+            'total_apresentacoes': len(apresentacoes_data),
+            'apresentacoes': apresentacoes_data
+        })
+
+    # Armazena na chave principal e em chaves de redundância
+    cache.set(cache_key, pastas_data, timeout=300)
+    if not is_admin:
+        cache.set(f"user_{user_id}_pastas", pastas_data, timeout=300)
+        cache.set(f"user_projetos_{user_id}", pastas_data, timeout=300)
+
+    if as_objects:
+        return [DictObject(p) for p in pastas_data]
+    return pastas_data
+
+
+def limpar_cache_pastas_usuario(user_id):
+    """
+    Invalida o cache de pastas e projetos do usuário informado para evitar dados desatualizados.
+    Garante que ao criar, editar ou deletar uma pasta, a listagem seja imediatamente renovada.
+    """
+    if not user_id:
+        return
+
+    chaves_para_remover = [
+        get_user_pastas_cache_key(user_id),
+        f"user_{user_id}_pastas",
+        f"user_projetos_{user_id}",
+        f"user_{user_id}_projetos",
+        "admin_pastas_todas"
+    ]
+    for k in chaves_para_remover:
+        cache.delete(k)
+
+
+# ==============================================================================
+# GESTÃO DE CACHE DOS TEMPLATES DE SLIDES
+# ==============================================================================
+
+def get_templates_slides_cache_key():
+    return "templates_slides_catalogo"
+
+
+def obter_templates_slides_cacheados():
+    """
+    Recupera o catálogo oficial de Templates de Slides do SimpleCache.
+    Evita queries repetidas à tabela apresentacao.templates durante navegação e edição.
+    """
+    cache_key = get_templates_slides_cache_key()
+    cached_tpls = cache.get(cache_key)
+
+    if cached_tpls is not None:
+        return cached_tpls
+
+    templates = Templates.query.order_by(Templates.id.asc()).all()
+    tpls_data = [{
+        'id': t.id,
+        'nome': t.nome,
+        'codigo': t.codigo,
+        'descricao': t.descricao
+    } for t in templates]
+
+    cache.set(cache_key, tpls_data, timeout=3600)  # 1 hora
+    return tpls_data
+
+
+def limpar_cache_templates():
+    """Limpa o cache dos templates de slides caso um template seja adicionado ou alterado."""
+    cache.delete(get_templates_slides_cache_key())
+
+
+# ==============================================================================
+# GESTÃO DE CACHE DOS INDICADORES MUNICIPAIS
+# ==============================================================================
+
+def get_indicadores_municipais_cache_key():
+    return "indicadores_municipais_catalogo"
+
+
+def obter_indicadores_municipais_cacheados():
+    """
+    Recupera os Indicadores Municipais tratados de Barueri do SimpleCache.
+    Alimenta os gráficos, popups de mapa e cards de indicadores em tempo real.
+    """
+    cache_key = get_indicadores_municipais_cache_key()
+    cached_inds = cache.get(cache_key)
+
+    if cached_inds is not None:
+        return cached_inds
+
+    indicadores_db = Indicador.query.order_by(Indicador.id.asc()).all()
+
+    icones_secretaria = {
+        'Inovação e Tecnologia (CIT)': 'bi-cpu',
+        'Saúde': 'bi-heart-pulse',
+        'Educação': 'bi-mortarboard',
+        'Segurança Urbana': 'bi-shield-check',
+        'Finanças e Planejamento': 'bi-graph-up-arrow',
+        'Mobilidade Urbana': 'bi-cone-striped',
+        'Meio Ambiente e Sustentabilidade': 'bi-tree',
+        'Assistência Social': 'bi-people'
+    }
+
+    cores_secretaria = {
+        'Inovação e Tecnologia (CIT)': '#0052ff',
+        'Saúde': '#ef4444',
+        'Educação': '#f59e0b',
+        'Segurança Urbana': '#10b981',
+        'Finanças e Planejamento': '#6366f1',
+        'Mobilidade Urbana': '#06b6d4',
+        'Meio Ambiente e Sustentabilidade': '#16a34a',
+        'Assistência Social': '#ec4899'
+    }
+
+    resultado = []
+    for ind in indicadores_db:
+        icone = icones_secretaria.get(ind.secretaria, 'bi-graph-up')
+        cor = cores_secretaria.get(ind.secretaria, '#0052ff')
+        valor_str = f"{ind.valor_numerico:g} {ind.unidade_medida}".strip() if ind.unidade_medida else f"{ind.valor_numerico:g}"
+        resultado.append({
+            'id': ind.id,
+            'id_padrao': ind.id,
+            'secretaria': ind.secretaria,
+            'nome': ind.nome_metrica,
+            'nome_metrica': ind.nome_metrica,
+            'valor': valor_str,
+            'valor_numerico': ind.valor_numerico,
+            'unidade_medida': ind.unidade_medida or '',
+            'icone': icone,
+            'cor': cor,
+            'historico': ind.historico_json or []
+        })
+
+    cache.set(cache_key, resultado, timeout=1800)  # 30 minutos
+    cache.set("indicadores_municipais", resultado, timeout=1800)
+    return resultado
+
+
+def limpar_cache_indicadores():
+    """Limpa o cache de indicadores municipais ao atualizar dados no painel administrativo."""
+    cache.delete(get_indicadores_municipais_cache_key())
+    cache.delete("indicadores_municipais")

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ apresentacao.nome }} | Modo Apresentação</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='img/logo-barueri.jpeg') }}">
+
+    <!-- Google Fonts: Inter & Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <!-- Leaflet CSS (Mapa) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+
+    <!-- Estilos do Canvas e Variáveis do Conecta Barueri -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.5">
+
+    <style>
+        /* Ajustes específicos para a visualização pública 100% tela inteira sem barras nem botões */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000000;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #previewModal.presentation-mode-modal {
+            display: flex !important;
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            background: #000000 !important;
+            z-index: 999999 !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+
+        .presentation-stage,
+        #previewContainer,
+        #previewContainer .slide-surface {
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: 100vw !important;
+            max-height: 100vh !important;
+            aspect-ratio: auto !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }
+
+        .presentation-stage,
+        #previewContainer {
+            padding: 0 !important;
+        }
+    </style>
+</head>
+<body>
+
+<!-- PREVIEW MODAL (Modo Apresentação Fullscreen Total 100% sem barra/botões) -->
+<div id="previewModal" class="presentation-mode-modal">
+    <!-- Palco do Slide Fullscreen 100% da Tela -->
+    <main class="presentation-stage">
+        <div id="previewContainer" class="presentation-slide-box">
+            <!-- activeSlideSurface idêntico ao original -->
+                            <div class="slide-surface template-capa" id="activeSlideSurface">
+
+                    <!-- CAPA LAYOUT -->
+                    <div class="layout-capa">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+                        <div class="slide-main-content">
+                            <h1 class="slide-title-preview preview-titulo">Capa</h1>
+                            <h2 class="slide-subtitle-preview preview-subtitulo">Apresentação Executiva - Indicadores Municipais</h2>
+                        </div>
+                    </div>
+
+                    <!-- MODULOS E PILARES LAYOUT (KIT PROJETO CIT / DADOS GERAIS) -->
+                    <div class="layout-modulos-pilares" id="layoutModulosPilares" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: inherit;">
+                        
+                        <!-- MODO 1: LINHA CONECTADA / DADOS GERAIS (DARK INSTITUCIONAL - MODELO CANVA) -->
+                        <!-- MODO 1: LINHA CONECTADA (LIGHT MODE PADRÃO, ADAPTÁVEL A FUNDO ESCURO) -->
+                        <div class="mp-view-linha-tempo" id="mpViewLinhaTempo" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #ffffff; box-sizing: border-box; overflow: hidden;">
+                            <!-- Imagem lateral opcional em degradê suave -->
+                            <div class="mp-bg-image-wrapper" id="mpBgImageWrapper" style="position: absolute; left: 0; top: 0; bottom: 0; width: 38%; overflow: hidden; pointer-events: none; z-index: 1; display: none;">
+                                <img id="mpBgImage" src="" alt="Barueri" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.22; display: block;">
+                                <div id="mpBgOverlay" style="position: absolute; inset: 0; background: linear-gradient(to right, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.78) 65%, #ffffff 100%);"></div>
+                            </div>
+
+                            <!-- Topo: Título e Logos Oficiais -->
+                            <div class="mp-top-header-block" id="mpTopHeaderBlock" style="position: relative; z-index: 2; display: flex; flex-direction: column; gap: 0.9cqw;">
+                                <div class="mp-top-bar-row" style="display: flex; justify-content: space-between; align-items: center; gap: 2cqw; width: 100%;">
+                                    <h1 class="slide-title-preview preview-titulo preview-mp-titulo" style="font-size: 3.1cqw; font-weight: 800; color: #0f2454; letter-spacing: -0.01em; margin: 0; line-height: 1.15; min-width: 0; flex: 1;">Módulos e Pilares</h1>
+                                    <div class="slide-top-brand mp-logos-container" style="display: flex; align-items: center; justify-content: flex-end; gap: 1cqw; flex-shrink: 0; max-width: 58%;">
+                                        <!-- Logos institucionais -->
+                                    </div>
+                                </div>
+                                <p class="slide-subtitle-preview preview-subtitulo preview-mp-subtitulo" style="font-size: 1.2cqw; color: #64748b; line-height: 1.48; margin: 0; max-width: 82%;">Principais pontos, indicadores e diretrizes estratégicas do projeto.</p>
+                            </div>
+
+                            <!-- Linha Conectada Horizontal Central (1 a 5 pontos) -->
+                            <div class="mp-timeline-wrapper" style="position: relative; z-index: 2; width: 100%; margin: 1.2cqw 0; padding: 0 1cqw; box-sizing: border-box;">
+                                <!-- Linha tracejada de conexão -->
+                                <div class="mp-timeline-line" id="mpTimelineLine" style="position: absolute; top: 1.8cqw; left: 6cqw; right: 6cqw; height: 0; border-top: 2px dashed #cbd5e1; z-index: 1;"></div>
+                                
+                                <!-- Itens conectados (1 a 5) -->
+                                <div class="mp-timeline-items-row" id="mpTimelineItemsRow" style="position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-start; gap: 1.5cqw;">
+                                    <!-- Gerado dinamicamente via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Rodapé: Fontes à esquerda e Banner Oficial ODS à direita -->
+                            <div class="mp-footer-row" id="mpFooterRow" style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 2cqw; padding-top: 0.5cqw;">
+                                <div class="mp-fontes-box" id="previewMpFonte" style="max-width: 58%; font-size: 0.72cqw; color: #64748b; line-height: 1.35; font-style: italic;">
+                                    Fonte: Prefeitura Municipal de Barueri
+                                </div>
+                                <div class="mp-ods-banner" id="mpOdsBanner" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.3cqw;">
+                                    <span id="mpOdsBannerTitle" style="font-size: 0.62cqw; font-weight: 700; color: #475569; letter-spacing: 0.05em; text-transform: uppercase;">PROJETOS ALINHADOS COM OS OBJETIVOS DA ONU</span>
+                                    <div class="mp-ods-badges-row" id="mpOdsBadgesRow" style="display: flex; gap: 3px; align-items: center;">
+                                        <!-- badges oficiais dos ODS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MODO 2: CARDS DE PILARES (LIGHT) -->
+                        <div class="mp-view-cards" id="mpViewCards" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #ffffff; box-sizing: border-box;">
+                            <div class="slide-top-brand">
+                                <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                                <div class="slide-brand-text">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
+                            </div>
+                            <div class="mp-header" style="margin-bottom: 1.8cqw;">
+                                <h1 class="slide-title-preview preview-titulo" style="font-size: 3.5cqw; font-weight: 800; color: #0f172a; margin: 0 0 0.4cqw 0; line-height: 1.2;">Pilares de Sustentação</h1>
+                                <p class="slide-subtitle-preview preview-subtitulo" style="font-size: 1.6cqw; color: #64748b; margin: 0; line-height: 1.4;">Diretrizes estratégicas do projeto</p>
+                            </div>
+                            <div class="mp-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8cqw; flex: 1; align-items: stretch;">
+                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">1</div>
+                                    <h3 class="preview-pilar-1-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 1</h3>
+                                    <p class="preview-pilar-1-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 1</p>
+                                </div>
+                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">2</div>
+                                    <h3 class="preview-pilar-2-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 2</h3>
+                                    <p class="preview-pilar-2-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 2</p>
+                                </div>
+                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">3</div>
+                                    <h3 class="preview-pilar-3-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 3</h3>
+                                    <p class="preview-pilar-3-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 3</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- IMAGEM + TEXTO LAYOUT -->
+                    <div class="layout-imagem-texto" style="display: none;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+                        <div class="it-content-wrapper">
+                            <div class="it-left">
+                                <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb" alt="Imagem" class="it-img">
+                                <div class="it-qr-slot"></div>
+                            </div>
+                            <div class="it-right">
+                                <div class="it-ods-slot"></div>
+                                <div class="it-text-content">
+                                    <span class="it-label">Título do Slide</span>
+                                    <h1 class="slide-title-preview preview-titulo">Visão Geral dos Indicadores</h1>
+                                    <span class="it-label">Texto de Apoio</span>
+                                    <p class="slide-subtitle-preview preview-subtitulo">Resumo comparativo dos principais dados socioeconômicos.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INDICADORES LAYOUT -->
+                    <div class="layout-indicadores" style="display: none;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+                        <div class="ind-content-wrapper">
+                            <div class="ind-header">
+                                <h1 class="slide-title-preview preview-titulo">Principais Indicadores Municipais</h1>
+                                <p class="slide-subtitle-preview preview-subtitulo">Plataforma integrada de dados da cidade.</p>
+                            </div>
+                            <div class="ind-grid" id="indGridPreview">
+                                <!-- Renderizado via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GRÁFICO LAYOUT -->
+                    <div class="layout-grafico" style="display: none; flex: 1; min-height: 0; flex-direction: column;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+                        <div class="gra-header" style="margin-top: 2cqw;">
+                            <h1 class="slide-title-preview preview-titulo">Atendimentos médicos</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo">Evolução no número de atendimentos médicos.</p>
+                        </div>
+                        <div class="gra-content" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
+                            <div class="gra-main-chart" style="flex:1; width:100%; position:relative; min-height:0; display:flex; flex-direction:column; background: #fff; padding: 2cqw; border-radius: 2cqw; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2cqw;">
+                                    <h4 style="margin: 0; font-size: 2.2cqw; font-weight: 700; color: #1e293b;">Total de atendimentos</h4>
+                                    <span class="gra-tag" id="previewPeriodo">Últimos 12 meses</span>
+                                </div>
+                                <div class="fake-chart-area" style="display:block; flex:1; position:relative; width:100%; min-height:0; padding: 0; background: transparent;">
+                                    <canvas id="slideChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="gra-side">
+                                <div class="gra-dropdown">Últimos 12 meses <i class="bi bi-chevron-down"></i></div>
+                                <div class="gra-stat">
+                                    <i class="bi bi-heart-pulse"></i>
+                                    <div>
+                                        <small>Consultas</small>
+                                        <strong>6.421</strong>
+                                    </div>
+                                </div>
+                                <div class="gra-stat">
+                                    <i class="bi bi-file-medical"></i>
+                                    <div>
+                                        <small>Exames</small>
+                                        <strong>1.842</strong>
+                                    </div>
+                                </div>
+                                <div class="gra-stat">
+                                    <i class="bi bi-file-earmark-text"></i>
+                                    <div>
+                                        <small>Procedimentos</small>
+                                        <strong>472</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAPA LAYOUT (Cabeçalho dedicado no topo sem tampar o mapa + Flechas nos Pins) -->
+                    <div class="layout-mapa" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; flex-direction: column; background: #ffffff;">
+                        <!-- FAIXA SUPERIOR DEDICADA: TÍTULO E SUBTÍTULO ACIMA DO MAPA (NUNCA TAMPA O MAPA) -->
+                        <div class="mapa-header-band">
+                            <div class="slide-top-brand mapa-brand-corner">
+                                <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                                <div class="slide-brand-text">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
+                            </div>
+                            <div class="mapa-header-texts">
+                                <span class="mapa-regiao-tag" id="mapaRegiaoTag">Município de Barueri</span>
+                                <h1 class="slide-title-preview preview-titulo">Alcance Municipal</h1>
+                                <p class="slide-subtitle-preview preview-subtitulo">Distribuição territorial e projetos estratégicos por região.</p>
+                            </div>
+                        </div>
+
+                        <!-- PALCO EXCLUSIVO DO MAPA -->
+                        <div class="mapa-stage-body" id="mapaStageBody">
+                            <div id="slideMapContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; z-index: 1; pointer-events: auto;"></div>
+
+                            <!-- CARD LATERAL DIREITO: PONTOS DE INTERESSE (LEGENDA DOS PINS) -->
+                            <div id="mapaPontosInteresseCard" style="display: none; position: absolute; top: 1.4cqw; right: 1.8cqw; z-index: 450; pointer-events: auto; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.1cqw; padding: 0.9cqw 1.2cqw; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14); border: 1px solid rgba(255, 255, 255, 0.9); min-width: 135px; max-width: 210px;">
+                                <div style="font-size: 1.1cqw; font-weight: 700; color: #0f172a; margin-bottom: 0.5cqw; display: flex; align-items: center; gap: 0.4cqw; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.35cqw;">
+                                    <i class="bi bi-geo-alt-fill text-primary" style="font-size: 1.05cqw;"></i> Pontos de interesse
+                                </div>
+                                <div id="mapaPontosInteresseLista" style="display: flex; flex-direction: column; gap: 0.45cqw;">
+                                    <!-- Gerado dinamicamente via JS -->
+                                </div>
+                            </div>
+
+                            <!-- CANTO INFERIOR ESQUERDO: ORIENTAÇÃO / ESCALA -->
+                            <div class="mapa-scale-badge">
+                                <i class="bi bi-compass" style="font-size: 1.1cqw; color: #0052ff;"></i>
+                                <span id="mapaRegiaoBadgeInferior" style="font-size: 0.85cqw; color: #334155; font-weight: 700;">Barueri • SP</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PRÊMIOS E RECONHECIMENTOS LAYOUT (Template 10 - premios_marcos) -->
+                    <div class="layout-premios-marcos" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+
+                        <div class="premios-header" style="margin-top: 1cqw; margin-bottom: 1.2cqw;">
+                            <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 0.3cqw 1cqw; font-size: 0.9cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5cqw;">
+                                <i class="bi bi-trophy-fill text-warning"></i>
+                                <span>Excelência & Reconhecimento Público</span>
+                            </div>
+                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.35cqw 0; font-size: 3.3cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Prêmios e Reconhecimentos Oficiais</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; font-size: 1.38cqw; color: #64748b; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
+                        </div>
+
+                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2cqw; align-content: center;">
+                            <!-- Renderizado dinamicamente via JS (3 a 4 troféus/selos) -->
+                        </div>
+                    </div>
+
+                    <!-- APRESENTADOR / PERFIL DE AUTORIDADE LAYOUT (Template 7) -->
+                    <div class="layout-apresentador" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+
+                        <div class="apres-content-wrapper" style="flex: 1; min-height: 0; display: grid; grid-template-columns: 35% 62%; gap: 3%; align-items: center; padding: 0.6cqw 0;">
+                            <!-- COLUNA ESQUERDA: Card da Foto Oficial com Moldura + Badge de Cargo/Secretaria -->
+                            <div class="apres-left-col" style="height: 100%; max-height: 36cqw; display: flex; flex-direction: column;">
+                                <div style="position: relative; width: 100%; height: 100%; min-height: 27cqw; border-radius: 1.6cqw; padding: 0.6cqw; background: linear-gradient(145deg, #0052ff 0%, #38bdf8 100%); box-shadow: 0 1cqw 2.4cqw rgba(0, 82, 255, 0.18); display: flex; flex-direction: column;">
+                                    <div style="flex: 1; width: 100%; border-radius: 1.2cqw; overflow: hidden; background: #0f172a; position: relative;">
+                                        <img id="previewApresFoto" src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80" alt="Foto da Autoridade" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                                        <div style="position: absolute; inset: auto 0 0 0; background: linear-gradient(to top, rgba(7, 25, 79, 0.96) 0%, rgba(7, 25, 79, 0.78) 65%, transparent 100%); padding: 2.2cqw 1.2cqw 1.1cqw;">
+                                            <span id="previewApresCargoBadge" style="display: inline-block; background: #0052ff; color: #ffffff; font-size: 0.92cqw; font-weight: 800; padding: 0.28cqw 0.85cqw; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.35cqw; box-shadow: 0 2px 8px rgba(0,0,0,0.25);">Secretário Municipal</span>
+                                            <div id="previewApresSecretariaBadge" style="color: #e2e8f0; font-size: 1.05cqw; font-weight: 700; line-height: 1.25;">Secretaria de Inovação e Tecnologia (SIT)</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- COLUNA DIREITA: Nome Completo + Minibiografia + Grid de 4 Badges de Conquistas -->
+                            <div class="apres-right-col" style="display: flex; flex-direction: column; justify-content: center; gap: 1.2cqw; min-width: 0;">
+                                <div>
+                                    <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #eff6ff; color: #0052ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 0.35cqw 1.1cqw; font-size: 0.95cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.8cqw;">
+                                        <i class="bi bi-person-Vcard-fill"></i>
+                                        <span id="previewApresTagKicker">Perfil de Autoridade • Conheça</span>
+                                    </div>
+                                    <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.7cqw 0; font-size: 3.6cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Jonatas Randal</h1>
+                                    <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; font-size: 1.45cqw; color: #475569; line-height: 1.5;">Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.</p>
+                                </div>
+
+                                <!-- Grid de 4 Badges de Conquistas Históricas -->
+                                <div style="margin-top: 0.4cqw;">
+                                    <div style="font-size: 0.9cqw; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.7cqw; display: flex; align-items: center; gap: 0.4cqw;">
+                                        <i class="bi bi-stars text-primary"></i> Destaques & Conquistas Históricas
+                                    </div>
+                                    <div id="previewApresConquistasGrid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9cqw;">
+                                        <div style="display: flex; align-items: center; gap: 0.8cqw; background: rgba(248, 250, 252, 0.95); border: 1px solid #cbd5e1; border-left: 0.35cqw solid #0052ff; border-radius: 0.9cqw; padding: 0.85cqw 1.1cqw; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);">
+                                            <div style="width: 2.5cqw; height: 2.5cqw; border-radius: 0.6cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-size: 1.25cqw; flex-shrink: 0;"><i class="bi bi-award-fill"></i></div>
+                                            <strong id="previewApresConq1" style="font-size: 1.12cqw; font-weight: 700; color: #0f172a; line-height: 1.2;">+27 anos na política</strong>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.8cqw; background: rgba(248, 250, 252, 0.95); border: 1px solid #cbd5e1; border-left: 0.35cqw solid #10b981; border-radius: 0.9cqw; padding: 0.85cqw 1.1cqw; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);">
+                                            <div style="width: 2.5cqw; height: 2.5cqw; border-radius: 0.6cqw; background: #ecfdf5; color: #10b981; display: flex; align-items: center; justify-content: center; font-size: 1.25cqw; flex-shrink: 0;"><i class="bi bi-file-earmark-check-fill"></i></div>
+                                            <strong id="previewApresConq2" style="font-size: 1.12cqw; font-weight: 700; color: #0f172a; line-height: 1.2;">Criador do Barueri sem Papel</strong>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.8cqw; background: rgba(248, 250, 252, 0.95); border: 1px solid #cbd5e1; border-left: 0.35cqw solid #f59e0b; border-radius: 0.9cqw; padding: 0.85cqw 1.1cqw; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);">
+                                            <div style="width: 2.5cqw; height: 2.5cqw; border-radius: 0.6cqw; background: #fffbeb; color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 1.25cqw; flex-shrink: 0;"><i class="bi bi-trophy-fill"></i></div>
+                                            <strong id="previewApresConq3" style="font-size: 1.12cqw; font-weight: 700; color: #0f172a; line-height: 1.2;">+20 prêmios</strong>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 0.8cqw; background: rgba(248, 250, 252, 0.95); border: 1px solid #cbd5e1; border-left: 0.35cqw solid #7c3aed; border-radius: 0.9cqw; padding: 0.85cqw 1.1cqw; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);">
+                                            <div style="width: 2.5cqw; height: 2.5cqw; border-radius: 0.6cqw; background: #f5f3ff; color: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 1.25cqw; flex-shrink: 0;"><i class="bi bi-cpu-fill"></i></div>
+                                            <strong id="previewApresConq4" style="font-size: 1.12cqw; font-weight: 700; color: #0f172a; line-height: 1.2;">1º Secretário do Metaverso</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ENCERRAMENTO LAYOUT -->
+                    <div class="layout-encerramento" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
+                        <div class="slide-top-brand">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+
+                        <div class="enc-center-hero" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1cqw 5cqw;">
+                            <div style="display: inline-flex; align-items: center; gap: 0.6cqw; background: #eff6ff; color: #0052ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 0.45cqw 1.4cqw; font-size: 1.05cqw; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1.4cqw;">
+                                <i class="bi bi-check2-circle" style="font-size: 1.25cqw;"></i>
+                                <span>Encerramento Institucional</span>
+                            </div>
+                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 1cqw 0; font-size: 4.5cqw; font-weight: 800; color: #0f172a; line-height: 1.15;">Obrigado!</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; max-width: 78%; font-size: 1.8cqw; color: #64748b; line-height: 1.45;">Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.</p>
+                        </div>
+
+                        <div class="enc-footer-contacts" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; padding-top: 1.4cqw; border-top: 1px solid rgba(226, 232, 240, 0.9);">
+                            <div style="display: flex; align-items: center; gap: 0.9cqw; background: rgba(248, 250, 252, 0.92); border: 1px solid #e2e8f0; border-radius: 1cqw; padding: 0.9cqw 1.2cqw;">
+                                <div style="width: 3cqw; height: 3cqw; border-radius: 0.7cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-size: 1.4cqw; flex-shrink: 0;">
+                                    <i class="bi bi-envelope-fill"></i>
+                                </div>
+                                <div style="min-width: 0; text-align: left;">
+                                    <small style="display: block; font-size: 0.85cqw; font-weight: 700; color: #64748b; text-transform: uppercase; line-height: 1.1;">E-mail / Contato</small>
+                                    <strong id="previewEncEmail" style="display: block; font-size: 1.1cqw; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">contato@barueri.sp.gov.br</strong>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; align-items: center; gap: 0.9cqw; background: rgba(248, 250, 252, 0.92); border: 1px solid #e2e8f0; border-radius: 1cqw; padding: 0.9cqw 1.2cqw;">
+                                <div style="width: 3cqw; height: 3cqw; border-radius: 0.7cqw; background: #ecfdf5; color: #10b981; display: flex; align-items: center; justify-content: center; font-size: 1.4cqw; flex-shrink: 0;">
+                                    <i class="bi bi-telephone-fill"></i>
+                                </div>
+                                <div style="min-width: 0; text-align: left;">
+                                    <small style="display: block; font-size: 0.85cqw; font-weight: 700; color: #64748b; text-transform: uppercase; line-height: 1.1;">Telefone / Ouvidoria</small>
+                                    <strong id="previewEncTelefone" style="display: block; font-size: 1.1cqw; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">(11) 4199-8000</strong>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; align-items: center; gap: 0.9cqw; background: rgba(248, 250, 252, 0.92); border: 1px solid #e2e8f0; border-radius: 1cqw; padding: 0.9cqw 1.2cqw;">
+                                <div style="width: 3cqw; height: 3cqw; border-radius: 0.7cqw; background: #f5f3ff; color: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 1.4cqw; flex-shrink: 0;">
+                                    <i class="bi bi-globe2"></i>
+                                </div>
+                                <div style="min-width: 0; text-align: left;">
+                                    <small style="display: block; font-size: 0.85cqw; font-weight: 700; color: #64748b; text-transform: uppercase; line-height: 1.1;">Portal Oficial</small>
+                                    <strong id="previewEncSite" style="display: block; font-size: 1.1cqw; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">www.barueri.sp.gov.br</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VÍDEO LAYOUT (TELA CHEIA SEM BORDAS) -->
+                    <div class="layout-video" id="layoutVideo" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; background: #000000;">
+                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden;">
+                            <div id="videoEmptyPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #94a3b8; padding: 2cqw; gap: 1cqw;">
+                                <div style="width: 6cqw; height: 6cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-size: 2.8cqw; color: #ef4444;">
+                                    <i class="bi bi-play-circle-fill"></i>
+                                </div>
+                                <div style="font-size: 1.8cqw; font-weight: 700; color: #f8fafc;">Nenhum vídeo configurado</div>
+                                <p style="font-size: 1.1cqw; margin: 0; max-width: 80%; color: #94a3b8; line-height: 1.4;">
+                                    Cole a URL de um vídeo do YouTube, Vimeo ou link direto MP4 na barra lateral para preencher o slide completamente.
+                                </p>
+                            </div>
+                            <div id="videoPlayerWrapper" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0;"></div>
+                        </div>
+                    </div>
+
+                    <!-- SLOTS (Global posicionado absoluto ou no rodapé) -->
+                    <div class="global-slots-container" style="z-index: 1000; position: absolute; bottom: 12px; right: 12px; display: flex; gap: 10px; align-items: flex-end;">
+                        <div class="slide-slot-item" id="slotODS" style="display: none; flex-direction: row; gap: 3px; flex-wrap: nowrap; flex-shrink: 0;">
+                            <!-- badges gerados pelo JS -->
+                        </div>
+                        <div class="slide-slot-item" id="slotQRCode" style="display: none;">
+                            <div class="qr-code-box" style="padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                                <img id="qrCodeImg" src="" style="width:100%; height:100%; object-fit:contain; display:none;">
+                                <i class="bi bi-qr-code" id="qrCodePlaceholder"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+    window.SLIDES_DADOS = {{ slides_iniciais | tojson }};
+    window.APRESENTACAO_ID = {{ apresentacao.id }};
+    window.APRESENTACAO_NOME = {{ apresentacao.nome | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/visualizar_publico.js') }}?v=7.5"></script>
+</body>
+</html>
