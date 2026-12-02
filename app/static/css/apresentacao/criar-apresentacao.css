@@ -149,7 +149,7 @@
    ========================================================================== */
 .editor-workspace {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr) 290px;
+    grid-template-columns: 200px minmax(0, 1fr) 326px;
     gap: 14px;
     align-items: stretch;
     height: calc(100vh - 148px);
@@ -550,67 +550,394 @@
 .slide-config-panel {
     height: 100%;
     overflow-y: auto;
-    padding-right: 10px;
+    padding: 18px 16px 16px 18px;
+    border-radius: 18px;
+    border: 1px solid #e3eaf5;
+    background: #ffffff;
+    box-shadow: 0 8px 26px rgba(11, 31, 77, 0.06);
+}
+
+/* Header inspirado no modelo UI-03 */
+.cfg-panel-header {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 14px;
+    padding-bottom: 0;
+    border-bottom: none;
+    flex-shrink: 0;
+}
+
+.cfg-panel-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cfg-panel-title-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.cfg-aa-icon {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0d6efd;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.cfg-panel-title-left h2 {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f295c;
+    margin: 0;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.cfg-ui-badge {
+    background: #eaf2ff;
+    color: #1d63ed;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.cfg-panel-desc {
+    font-size: 0.76rem;
+    color: #64748b;
+    line-height: 1.42;
+    margin: 7px 0 0 0;
+    font-weight: 500;
 }
 
 .config-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
+    flex: 1;
 }
 
 .form-group-ap {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
 }
 
-.form-group-ap label {
-    font-size: 0.72rem;
-    font-weight: 800;
-    color: var(--text-main);
-    margin: 0;
-}
-
-.form-control-ap {
-    width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-sm);
+.form-group-ap label,
+.cfg-field-label {
     font-size: 0.78rem;
-    color: var(--text-main);
+    font-weight: 700;
+    color: #162d59;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.cfg-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+
+.cfg-link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #eaf2ff;
+    color: #0d6efd !important;
+    border: 1px solid #d4e3fc;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.cfg-link-pill:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+
+/* Inputs, Textareas e Selects com cantos suaves estilo UI-03 */
+.form-control-ap,
+.slide-config-panel .form-control,
+.slide-config-panel .ods-select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #dfe6f2;
+    border-radius: 11px;
+    font-size: 0.81rem;
+    font-weight: 500;
+    color: #2b3a55;
     background: #ffffff;
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    line-height: 1.42;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
-.form-control-ap:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.12);
+.form-control-ap:focus,
+.slide-config-panel .form-control:focus,
+.slide-config-panel .ods-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.12);
+    background: #ffffff;
 }
 
-/* Wrapper Select */
+textarea.form-control-ap {
+    min-height: 76px;
+    resize: vertical;
+}
+
+/* Wrapper Select estilo barra arredondada UI-03 */
 .select-wrapper {
     position: relative;
     display: flex;
     align-items: center;
+    width: 100%;
 }
 
 .select-wrapper select {
     appearance: none;
+    -webkit-appearance: none;
     cursor: pointer;
-    padding-right: 28px;
+    padding-right: 32px;
+    background-color: #f8fafd;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.select-wrapper.has-lead-icon select {
+    padding-left: 34px;
+}
+
+.select-lead-icon {
+    position: absolute;
+    left: 12px;
+    font-size: 0.9rem;
+    color: #0d6efd;
+    pointer-events: none;
+    z-index: 2;
 }
 
 .select-chevron {
     position: absolute;
-    right: 10px;
-    font-size: 0.7rem;
-    color: var(--text-muted);
+    right: 12px;
+    font-size: 0.74rem;
+    color: #64748b;
     pointer-events: none;
 }
 
-/* Upload de Background */
+/* Botões Segmentados (Estilo e Alinhamento do modelo UI-03) */
+.cfg-segmented,
+.chart-type-selector,
+.cfg-popup-segmented {
+    display: flex;
+    align-items: stretch;
+    background: #f8fafd;
+    border: 1.5px solid #dfe6f2;
+    border-radius: 10px;
+    overflow: hidden;
+    gap: 0 !important;
+    width: 100%;
+}
+
+.cfg-segmented > button,
+.cfg-segmented > .cfg-seg-radio,
+.chart-type-selector > button,
+.cfg-popup-segmented > .btn-tipo-popup {
+    flex: 1;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    padding: 8px 6px !important;
+    border: none !important;
+    border-right: 1px solid #e2e8f4 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #64748b !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    margin: 0 !important;
+    transition: background-color 0.16s ease, color 0.16s ease;
+    position: relative;
+    text-align: center;
+}
+
+.cfg-segmented > *:last-child,
+.chart-type-selector > *:last-child,
+.cfg-popup-segmented > *:last-child {
+    border-right: none !important;
+}
+
+.cfg-segmented > button:hover,
+.cfg-segmented > .cfg-seg-radio:hover,
+.chart-type-selector > button:hover,
+.cfg-popup-segmented > .btn-tipo-popup:hover {
+    background: #eef4ff !important;
+    color: #0d6efd !important;
+}
+
+.cfg-segmented > button.active,
+.cfg-segmented > .cfg-seg-radio:has(input:checked),
+.chart-type-selector > button.active,
+.cfg-popup-segmented > .btn-tipo-popup.active {
+    background: #0d6efd !important;
+    color: #ffffff !important;
+}
+
+.cfg-seg-radio input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+/* Paleta Circular Padrão Barueri (8 cores + seletor livre) */
+.cfg-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px 10px;
+    justify-items: center;
+    padding: 4px 2px 2px;
+}
+
+.cfg-swatch-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(15, 23, 42, 0.1);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    outline: none;
+    position: relative;
+}
+
+.cfg-swatch-btn:hover {
+    transform: scale(1.08);
+}
+
+.cfg-swatch-btn.active {
+    box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 4.5px #155eef !important;
+    transform: scale(1.04);
+}
+
+.cfg-custom-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: #f8fafd;
+    border: 1.5px solid #e4ebf5;
+    border-radius: 10px;
+}
+
+.cfg-color-circle-wrap {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1.5px #cbd5e1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.cfg-color-circle-wrap input[type="color"] {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    cursor: pointer;
+}
+
+/* Subcards e Blocos Internos dos Templates */
+.cfg-subcard {
+    background: #f8fafd;
+    border: 1.5px solid #e4ebf5;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.cfg-soft-blue-box {
+    background: #f2f7ff;
+    border: 1.5px solid #cfe0fc;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.cfg-item-card {
+    background: #ffffff;
+    border: 1.5px solid #e4ebf5;
+    border-radius: 11px;
+    padding: 10px 12px;
+    box-shadow: 0 2px 6px rgba(15, 35, 85, 0.03);
+}
+
+.cfg-btn-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #f2f7ff;
+    color: #0d6efd;
+    border: 1.5px solid #cfe0fc;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.cfg-btn-soft:hover {
+    background: #e0edff;
+    border-color: #0d6efd;
+}
+
+.cfg-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 14px;
+    background: #0d6efd;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(13, 110, 253, 0.18);
+    transition: all 0.16s ease;
+}
+
+.cfg-btn-primary:hover {
+    background: #0b5ed7;
+}
+
+/* Upload de Mídia */
 .media-upload-preview {
     display: flex;
     align-items: center;
@@ -619,11 +946,11 @@
 
 .media-thumb-box {
     flex: 1;
-    height: 40px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-sm);
+    height: 38px;
+    border: 1.5px solid #dfe6f2;
+    border-radius: 10px;
     overflow: hidden;
-    background: #f1f5f9;
+    background: #f8fafd;
 }
 
 .media-thumb-box img {
@@ -634,281 +961,155 @@
 
 .btn-media-action,
 .btn-input-icon {
-    width: 32px;
-    height: 32px;
-    background: var(--primary);
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    background: #0d6efd;
     color: #ffffff;
     border: none;
-    border-radius: var(--radius-sm);
-    display: flex;
+    border-radius: 10px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.85rem;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.2s;
+    transition: all 0.18s ease;
 }
 
 .btn-media-action:hover,
 .btn-input-icon:hover {
-    background: var(--primary-dark);
+    background: #0b5ed7;
 }
 
-/* Input com Ãcone Embutido */
 .input-with-action {
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
-/* SeÃ§Ã£o de Switches de Slots FlexÃ­veis */
+/* Acordeões estilo barra arredondada UI-03 */
 .config-slots-section {
-    padding-top: 8px;
-    border-top: 1px solid var(--border-soft);
-    margin-top: 2px;
+    padding-top: 0;
+    border-top: none;
+    margin-top: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.slots-header h4 {
-    font-size: 0.76rem;
-    font-weight: 800;
-    color: var(--text-main);
-    margin: 0 0 1px 0;
-}
-
-.slots-header p {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-    margin: 0 0 8px 0;
-}
-
-.slot-toggle-row {
+.slots-header {
+    background: #f8fafd;
+    border: 1.5px solid #e2e8f4;
+    border-radius: 11px;
+    padding: 9px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 0;
-}
-
-.slot-row-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--text-main);
-    min-width: 70px;
-}
-
-.slot-row-label i {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-}
-
-.slot-pos-tag {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-}
-
-/* Switch Toggle Compacto */
-.switch-ap {
-    position: relative;
-    display: inline-block;
-    width: 32px;
-    height: 18px;
-}
-
-.switch-ap input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-}
-
-.slider-ap {
-    position: absolute;
     cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: #cbd5e1;
-    transition: 0.2s;
-    border-radius: 18px;
+    transition: all 0.18s ease;
 }
 
-.slider-ap:before {
-    position: absolute;
-    content: "";
-    height: 12px;
-    width: 12px;
-    left: 3px;
-    bottom: 3px;
-    background-color: white;
-    transition: 0.2s;
-    border-radius: 50%;
+.slots-header:hover,
+.slots-header[aria-expanded="true"] {
+    background: #f2f7ff;
+    border-color: #c5d7fb;
 }
 
-input:checked + .slider-ap {
-    background-color: var(--primary);
-}
-
-input:checked + .slider-ap:before {
-    transform: translateX(14px);
-}
-
-/* ==========================================================================
-   RESPONSIVIDADE E ADAPTAÃ‡ÃƒO PARA TELAS MENORES / ZOOM
-   ========================================================================== */
-@media (max-width: 1366px) {
-    .editor-workspace {
-        grid-template-columns: 185px minmax(0, 1fr) 265px;
-        gap: 10px;
-    }
-
-    .slide-surface {
-        padding: 14px 18px;
-    }
-}
-
-@media (max-height: 720px) {
-    .editor-workspace {
-        height: calc(100vh - 130px);
-    }
-
-    .editor-header {
-        padding-bottom: 2px;
-    }
-
-    .editor-title {
-        font-size: 1.15rem;
-    }
-}
-
-@media (max-width: 1080px) {
-    .editor-workspace {
-        grid-template-columns: 1fr;
-        height: auto;
-    }
-
-    .slides-nav-panel {
-        max-height: 180px;
-    }
-
-    .slides-thumbs-list {
-        flex-direction: row;
-        overflow-x: auto;
-    }
-
-    .slide-thumb-item {
-        min-width: 120px;
-    }
-
-    .slide-canvas-panel,
-    .slide-config-panel {
-        height: auto;
-        overflow: visible;
-    }
-}
+.slots-header h4 {
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.media-thumb-box {
-    flex: 1;
-    height: 40px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    background: #f1f5f9;
+.slots-header h4 i {
+    color: #0d6efd;
+    font-size: 0.9rem;
 }
 
-.media-thumb-box img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.btn-media-action,
-.btn-input-icon {
-    width: 32px;
-    height: 32px;
-    background: var(--primary);
-    color: #ffffff;
-    border: none;
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.2s;
-}
-
-.btn-media-action:hover,
-.btn-input-icon:hover {
-    background: var(--primary-dark);
-}
-
-/* Input com Ã cone Embutido */
-.input-with-action {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-/* SeÃ§Ã£o de Switches de Slots FlexÃ­veis */
-.config-slots-section {
-    padding-top: 8px;
-    border-top: 1px solid var(--border-soft);
-    margin-top: 2px;
-}
-
-.slots-header h4 {
-    font-size: 0.76rem;
-    font-weight: 800;
-    color: var(--text-main);
-    margin: 0 0 1px 0;
-}
-
-.slots-header p {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-    margin: 0 0 8px 0;
+.cfg-collapse-body {
+    padding: 10px 2px 4px;
 }
 
 .slot-toggle-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 0;
+    padding: 8px 10px;
+    background: #f8fafd;
+    border: 1px solid #e4ebf5;
+    border-radius: 10px;
+    margin-bottom: 6px;
 }
 
 .slot-row-label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.74rem;
+    gap: 8px;
+    font-size: 0.78rem;
     font-weight: 700;
-    color: var(--text-main);
-    min-width: 70px;
+    color: #162d59;
 }
 
 .slot-row-label i {
-    font-size: 0.85rem;
-    color: var(--text-muted);
+    font-size: 0.9rem;
+    color: #0d6efd;
 }
 
-.slot-pos-tag {
-    font-size: 0.68rem;
-    color: var(--text-muted);
+/* Checkboxes de Logos estilizados */
+.cfg-logo-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cfg-logo-check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #f8fafd;
+    border: 1.5px solid #e4ebf5;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s ease;
+}
+
+.cfg-logo-check-item:hover {
+    border-color: #bfd4fb;
+    background: #f2f7ff;
+}
+
+.cfg-logo-check-item:has(input:checked) {
+    border-color: #0d6efd;
+    background: #eff6ff;
+    color: #0f295c;
+}
+
+.cfg-logo-check-item input[type="checkbox"] {
+    accent-color: #0d6efd;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
 }
 
 /* Switch Toggle Compacto */
 .switch-ap {
     position: relative;
     display: inline-block;
-    width: 32px;
-    height: 18px;
+    width: 36px;
+    height: 20px;
+    margin: 0;
 }
 
 .switch-ap input {
@@ -920,41 +1121,66 @@ input:checked + .slider-ap:before {
 .slider-ap {
     position: absolute;
     cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     background-color: #cbd5e1;
     transition: 0.2s;
-    border-radius: 18px;
+    border-radius: 20px;
 }
 
 .slider-ap:before {
     position: absolute;
     content: "";
-    height: 12px;
-    width: 12px;
+    height: 14px;
+    width: 14px;
     left: 3px;
     bottom: 3px;
-    background-color: white;
+    background-color: #ffffff;
     transition: 0.2s;
     border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 input:checked + .slider-ap {
-    background-color: var(--primary);
+    background-color: #0d6efd;
 }
 
 input:checked + .slider-ap:before {
-    transform: translateX(14px);
+    transform: translateX(16px);
+}
+
+/* Botão Principal Inferior (Salvar Alterações do modelo UI-03) */
+.cfg-btn-save-bottom {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 16px;
+    background: #0d6efd;
+    color: #ffffff;
+    border: none;
+    border-radius: 11px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(13, 110, 253, 0.24);
+    transition: all 0.18s ease;
+    margin-top: 6px;
+    flex-shrink: 0;
+}
+
+.cfg-btn-save-bottom:hover {
+    background: #0b5ed7;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(13, 110, 253, 0.32);
 }
 
 /* ==========================================================================
-   RESPONSIVIDADE E ADAPTAÃ‡ÃƒO PARA TELAS MENORES / ZOOM
+   RESPONSIVIDADE E ADAPTAÇÃO PARA TELAS MENORES / ZOOM
    ========================================================================== */
 @media (max-width: 1366px) {
     .editor-workspace {
-        grid-template-columns: 185px minmax(0, 1fr) 265px;
+        grid-template-columns: 185px minmax(0, 1fr) 300px;
         gap: 10px;
     }
 
@@ -1049,14 +1275,9 @@ input:checked + .slider-ap:before {
 
 /* Indicadores Side Menu */
 .ind-list-edit { display: flex; flex-direction: column; gap: 8px; }
-.ind-edit-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.8rem; font-weight: 600; color: #475569; }
-.ind-edit-item i:first-child { color: #3b82f6; }
+.ind-edit-item { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1.5px solid #e4ebf5; border-radius: 11px; background: #f8fafd; font-size: 0.8rem; font-weight: 600; color: #1e293b; }
+.ind-edit-item i:first-child { color: #0d6efd; }
 .ind-actions { margin-left: auto; display: flex; gap: 8px; cursor: pointer; }
-
-/* Gráfico Side Menu */
-.chart-type-selector { display: flex; gap: 4px; }
-.chart-type-selector button { flex: 1; padding: 6px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 0.7rem; font-weight: 600; color: #475569; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.chart-type-selector button.active { border-color: #3b82f6; color: #3b82f6; background: #eff6ff; }
 
 /* Global Slots positioning */
 .global-slots-container { position: absolute; bottom: 12px; right: 12px; display: flex; gap: 10px; align-items: flex-end; }
