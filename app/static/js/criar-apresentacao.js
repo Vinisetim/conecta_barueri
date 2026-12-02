@@ -253,12 +253,12 @@ document.addEventListener("DOMContentLoaded", function() {
     const inputPinGraficoTitulo = document.getElementById("inputPinGraficoTitulo");
     const selectPinGraficoTipo = document.getElementById("selectPinGraficoTipo");
     const selectPinGraficoIndicador = document.getElementById("selectPinGraficoIndicador");
-    const inputPinImgTitulo = document.getElementById("inputPinImgTitulo");
+    const inputPinImgTitulo = document.getElementById("inputPinImgTitulo") || document.getElementById("inputPinImgLegenda");
     const inputPinImgUrl = document.getElementById("inputPinImgUrl");
     const btnUploadPinImg = document.getElementById("btnUploadPinImg");
     const inputUploadPinImgFile = document.getElementById("inputUploadPinImgFile");
     const btnAddPin = document.getElementById("btnAddPinMapa") || document.getElementById("btnAddPin");
-    const listaPinsAdicionados = document.getElementById("listaPinsAdicionados");
+    const listaPinsAdicionados = document.getElementById("listaPinsAdicionados") || document.getElementById("mapaPinsListEdit");
 
     let slideMapInstance = null;
     let slideMapMarkers = [];
@@ -1144,6 +1144,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if(inputCorFundo) inputCorFundo.value = slide.corFundo || "#ffffff";
         if(inputCorTitulo) inputCorTitulo.value = slide.corTitulo || "#0f172a";
         if(inputCorSubtitulo) inputCorSubtitulo.value = slide.corSubtitulo || "#64748b";
+        if (typeof syncBarueriTextSwatches === "function") syncBarueriTextSwatches();
         if(inputRangeTitulo) {
             inputRangeTitulo.value = slide.tamanhoTitulo || 4.0;
         }
@@ -1330,7 +1331,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
         // Render Sidebar Edit List
         listEdit.innerHTML = slide.indicadores.map(ind => `
-            <div class="ind-edit-item" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; margin-bottom: 4px;">
+            <div class="ind-edit-item" style="justify-content: space-between;">
                 <div style="display: flex; gap: 8px; align-items: center;">
                     <i class="bi ${ind.icone}" style="color: ${ind.cor};"></i>
                     <span style="font-size: 0.85rem; font-weight: 600;">${ind.nome} (${ind.valor})</span>
@@ -1778,6 +1779,23 @@ document.addEventListener("DOMContentLoaded", function() {
             fgSubtitulo.style.display = "flex";
         }
 
+        const cfgBadge = document.getElementById("cfgTemplateBadge");
+        if (cfgBadge) {
+            const nomesCurtos = {
+                capa: "Capa",
+                modulos_pilares: "Pilares",
+                imagem_texto: "Img + Texto",
+                indicadores: "Indicadores",
+                grafico: "Gráfico",
+                mapa: "Mapa",
+                premios_marcos: "Prêmios",
+                apresentador: "Autoridade",
+                encerramento: "Encerramento",
+                video: "Vídeo"
+            };
+            cfgBadge.textContent = nomesCurtos[val] || "Slide";
+        }
+
         updateSlotsVisibility();
     }
 
@@ -1916,7 +1934,7 @@ document.addEventListener("DOMContentLoaded", function() {
         // Renderiza os cards de edição na Sidebar Direita
         if (premiosListEdit) {
             premiosListEdit.innerHTML = lista.map((p, idx) => `
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid ${p.cor || '#d97706'}; border-radius: 8px; padding: 10px;">
+                <div class="cfg-item-card" style="border-left: 3.5px solid ${p.cor || '#0d6efd'};">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                         <strong style="font-size: 0.78rem; color: #1e293b;">
                             <i class="bi bi-trophy-fill text-warning me-1"></i> Troféu / Selo #${idx + 1}
@@ -2359,16 +2377,62 @@ document.addEventListener("DOMContentLoaded", function() {
             if (slide) { slide.tamanhoSubtitulo = val; updatePreviewTexts(); updateActiveThumbnail(); }
         });
     }
+    let alvoCorTextoAtual = "inputCorTitulo";
+
+    function syncBarueriTextSwatches() {
+        const inpAlvo = document.getElementById(alvoCorTextoAtual);
+        const hexAtual = ((inpAlvo && inpAlvo.value) || "#0f172a").toLowerCase();
+        const equivalentes = {
+            "#0f295c": "#0f172a",
+            "#0b1f4d": "#0f172a",
+            "#0d6efd": "#0052ff",
+            "#1fa155": "#10b981",
+            "#f5911e": "#f59e0b",
+            "#e53935": "#ef4444",
+            "#7b2cbf": "#7c3aed",
+            "#3f4752": "#475569",
+            "#64748b": "#475569"
+        };
+        const norm = equivalentes[hexAtual] || hexAtual;
+        document.querySelectorAll("#barueriTextSwatches .cfg-swatch-btn").forEach(btn => {
+            const sw = (btn.dataset.color || "").toLowerCase();
+            btn.classList.toggle("active", sw === norm || sw === hexAtual);
+        });
+    }
+
+    document.querySelectorAll("#groupAlvoCorTexto .btn-alvo-cor").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#groupAlvoCorTexto .btn-alvo-cor").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            alvoCorTextoAtual = btn.dataset.targetInput || "inputCorTitulo";
+            syncBarueriTextSwatches();
+        });
+    });
+
+    document.querySelectorAll("#barueriTextSwatches .cfg-swatch-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const cor = btn.dataset.color;
+            const inpAlvo = document.getElementById(alvoCorTextoAtual);
+            if (inpAlvo && cor) {
+                inpAlvo.value = cor;
+                inpAlvo.dispatchEvent(new Event("input", { bubbles: true }));
+                syncBarueriTextSwatches();
+            }
+        });
+    });
+
     if (inputCorTitulo) {
         inputCorTitulo.addEventListener("input", (e) => {
             const slide = slides.find(s => s.id === activeSlideId);
             if (slide) { slide.corTitulo = e.target.value; updatePreviewTexts(); updateActiveThumbnail(); }
+            syncBarueriTextSwatches();
         });
     }
     if (inputCorSubtitulo) {
         inputCorSubtitulo.addEventListener("input", (e) => {
             const slide = slides.find(s => s.id === activeSlideId);
             if (slide) { slide.corSubtitulo = e.target.value; updatePreviewTexts(); updateActiveThumbnail(); }
+            syncBarueriTextSwatches();
         });
     }
 
@@ -2843,6 +2907,10 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // --- Lógica de Salvar ---
     const btnSalvar = document.getElementById("btnSalvar");
+    const btnSalvarSidebar = document.getElementById("btnSalvarSidebar");
+    if (btnSalvarSidebar && btnSalvar) {
+        btnSalvarSidebar.addEventListener("click", () => btnSalvar.click());
+    }
     const saveToast = document.getElementById("saveToast");
     const saveModal = document.getElementById("saveModal");
     const btnCloseSave = document.getElementById("btnCloseSave");
@@ -4327,16 +4395,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
     btnTipoPopups.forEach(btn => {
         btn.addEventListener("click", () => {
-            btnTipoPopups.forEach(b => {
-                b.classList.remove("active");
-                b.style.background = "#f8fafc";
-                b.style.color = "#475569";
-                b.style.borderColor = "#cbd5e1";
-            });
+            btnTipoPopups.forEach(b => b.classList.remove("active"));
             btn.classList.add("active");
-            btn.style.background = "#0052ff";
-            btn.style.color = "#ffffff";
-            btn.style.borderColor = "#0052ff";
 
             activeTipoPopup = btn.getAttribute("data-popup") || "texto";
 
