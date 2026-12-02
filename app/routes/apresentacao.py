@@ -227,21 +227,19 @@ def criar_apresentacao():
             elif tpl_escolhido == 'modulos_pilares':
                 campos_iniciais.extend([
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_estilo', valor_manual='linha_tempo'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_qtd_itens', valor_manual='5'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_fonte', valor_manual='¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_qtd_itens', valor_manual='3'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_fonte', valor_manual='Fonte: Prefeitura Municipal de Barueri'),
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_icones', valor_manual=json.dumps(['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'])),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_titulo', valor_manual='População¹'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_texto', valor_manual='297 Mil pessoas'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_titulo', valor_manual='Área¹'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_texto', valor_manual='65,701 km²'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_titulo', valor_manual='15º PIB do País ²'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_texto', valor_manual='R$ 58 Bilhões'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_titulo', valor_manual='IDHM³'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_texto', valor_manual='0,786 Alto'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_titulo', valor_manual='FIRJAN'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_texto', valor_manual='0,8529 42º do Estado'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='odsNums', valor_manual=json.dumps(['9', '11', '12', '16', '17'])),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='ods', valor_manual='true')
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_titulo', valor_manual='Ponto 1'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_texto', valor_manual='Descrição do ponto 1'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_titulo', valor_manual='Ponto 2'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_texto', valor_manual='Descrição do ponto 2'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_titulo', valor_manual='Ponto 3'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_texto', valor_manual='Descrição do ponto 3'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_titulo', valor_manual='Ponto 4'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_texto', valor_manual='Descrição do ponto 4'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_titulo', valor_manual='Ponto 5'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_texto', valor_manual='Descrição do ponto 5')
                 ])
             elif tpl_escolhido == 'video':
                 campos_iniciais.append(
@@ -385,6 +383,8 @@ def salvar_apresentacao():
                 'videoUrl': item.get('videoUrl', ''),
                 'chartType': item.get('chartType', 'line'),
                 'chartIndicador': item.get('chartIndicador'),
+                'chartFonte': item.get('chartFonte', 'manual'),
+                'chartDadosManuais': json.dumps(item.get('chartDadosManuais')) if item.get('chartDadosManuais') is not None else None,
                 'periodo': item.get('periodo', 'Últimos 12 meses'),
                 'indicadores': json.dumps(item.get('indicadores') or []) if item.get('indicadores') is not None else None,
                 'mapaTipo': item.get('mapaTipo', 'barueri'),
@@ -518,25 +518,27 @@ def carregar_slides_apresentacao(apresentacao):
             'videoUrl': '',
             'chartType': 'line',
             'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',
             'mapaPins': [],
             'mp_estilo': 'linha_tempo',
-            'mp_qtd_itens': 5,
-            'mp_fonte': '¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal',
+            'mp_qtd_itens': 3,
+            'mp_fonte': 'Fonte: Prefeitura Municipal de Barueri',
             'mp_imagem': '',
             'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
-            'pilar_1_titulo': 'População¹',
-            'pilar_1_texto': '297 Mil pessoas',
-            'pilar_2_titulo': 'Área¹',
-            'pilar_2_texto': '65,701 km²',
-            'pilar_3_titulo': '15º PIB do País ²',
-            'pilar_3_texto': 'R$ 58 Bilhões',
-            'pilar_4_titulo': 'IDHM³',
-            'pilar_4_texto': '0,786 Alto',
-            'pilar_5_titulo': 'FIRJAN',
-            'pilar_5_texto': '0,8529 42º do Estado',
+            'pilar_1_titulo': 'Ponto 1',
+            'pilar_1_texto': 'Descrição do ponto 1',
+            'pilar_2_titulo': 'Ponto 2',
+            'pilar_2_texto': 'Descrição do ponto 2',
+            'pilar_3_titulo': 'Ponto 3',
+            'pilar_3_texto': 'Descrição do ponto 3',
+            'pilar_4_titulo': 'Ponto 4',
+            'pilar_4_texto': 'Descrição do ponto 4',
+            'pilar_5_titulo': 'Ponto 5',
+            'pilar_5_texto': 'Descrição do ponto 5',
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
@@ -562,16 +564,22 @@ def carregar_slides_apresentacao(apresentacao):
                     slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
                 except (ValueError, TypeError):
                     slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
-            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos'):
+            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos', 'mp_icones'):
                 try:
                     slide_dict[campo.chave_campo] = json.loads(val) if val else []
                 except Exception:
                     slide_dict[campo.chave_campo] = []
             elif campo.chave_campo == 'mp_qtd_itens':
                 try:
-                    slide_dict['mp_qtd_itens'] = int(val) if val else 5
+                    val_qtd = int(val) if val else 3
+                    slide_dict['mp_qtd_itens'] = max(1, min(5, val_qtd))
                 except (ValueError, TypeError):
-                    slide_dict['mp_qtd_itens'] = 5
+                    slide_dict['mp_qtd_itens'] = 3
+            elif campo.chave_campo == 'chartDadosManuais':
+                try:
+                    slide_dict['chartDadosManuais'] = json.loads(val) if val else None
+                except Exception:
+                    slide_dict['chartDadosManuais'] = None
             elif campo.chave_campo == 'chartIndicador':
                 try:
                     slide_dict[campo.chave_campo] = int(val) if val else 1
@@ -602,6 +610,8 @@ def carregar_slides_apresentacao(apresentacao):
             'imgTexto': None,
             'chartType': 'line',
             'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',
@@ -673,6 +683,8 @@ def editar_apresentacao(id):
             'imgTexto': None,
             'chartType': 'line',
             'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',

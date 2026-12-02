@@ -3,7 +3,7 @@
 {% block title %}Editor de Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=6.3">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.5">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 {% endblock %}
 
@@ -91,43 +91,43 @@
                     <!-- MODULOS E PILARES LAYOUT (KIT PROJETO CIT / DADOS GERAIS) -->
                     <div class="layout-modulos-pilares" id="layoutModulosPilares" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: inherit;">
                         
-                        <!-- MODO 1: LINHA CONECTADA / DADOS GERAIS (DARK INSTITUCIONAL - MODELO CANVA) -->
-                        <div class="mp-view-linha-tempo" id="mpViewLinhaTempo" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #081026; box-sizing: border-box; overflow: hidden;">
-                            <!-- Imagem de Barueri à esquerda em degradê suave -->
-                            <div class="mp-bg-image-wrapper" style="position: absolute; left: 0; top: 0; bottom: 0; width: 44%; overflow: hidden; pointer-events: none; z-index: 1;">
-                                <img id="mpBgImage" src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80" alt="Barueri" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.55; display: block;">
-                                <div style="position: absolute; inset: 0; background: linear-gradient(to right, rgba(8, 16, 38, 0.15) 0%, rgba(8, 16, 38, 0.65) 60%, #081026 100%), linear-gradient(to top, rgba(8, 16, 38, 0.7) 0%, transparent 40%);"></div>
+                        <!-- MODO 1: LINHA CONECTADA (LIGHT MODE PADRÃO, ADAPTÁVEL A FUNDO ESCURO) -->
+                        <div class="mp-view-linha-tempo" id="mpViewLinhaTempo" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #ffffff; box-sizing: border-box; overflow: hidden;">
+                            <!-- Imagem lateral opcional em degradê suave -->
+                            <div class="mp-bg-image-wrapper" id="mpBgImageWrapper" style="position: absolute; left: 0; top: 0; bottom: 0; width: 38%; overflow: hidden; pointer-events: none; z-index: 1; display: none;">
+                                <img id="mpBgImage" src="" alt="Barueri" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.22; display: block;">
+                                <div id="mpBgOverlay" style="position: absolute; inset: 0; background: linear-gradient(to right, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.78) 65%, #ffffff 100%);"></div>
                             </div>
 
-                            <!-- Topo: Título + Texto Introdutório à esquerda e Logos Oficiais à direita -->
-                            <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 2cqw;">
-                                <div style="flex: 1; max-width: 65%;">
-                                    <h1 class="slide-title-preview preview-titulo preview-mp-titulo" style="font-size: 3.2cqw; font-weight: 800; color: #ffffff; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 0.8cqw 0; line-height: 1.15;">DADOS GERAIS</h1>
-                                    <p class="slide-subtitle-preview preview-subtitulo preview-mp-subtitulo" style="font-size: 1.1cqw; color: rgba(255, 255, 255, 0.9); line-height: 1.45; margin: 0;">Barueri é um dos principais polos empresariais do Estado de São Paulo. Situada na região oeste da Grande São Paulo, com acesso principal pela rodovia Castello Branco, a 26 quilômetros da capital Sao Paulo, neste ano completa 73 anos de emancipação política.</p>
+                            <!-- Topo: Título e Logos Oficiais (alinhamento controlado pelo grid, sem sobreposição) -->
+                            <div class="mp-top-header-block" id="mpTopHeaderBlock" style="position: relative; z-index: 2; display: flex; flex-direction: column; gap: 0.9cqw;">
+                                <div class="mp-top-bar-row" style="display: flex; justify-content: space-between; align-items: center; gap: 2cqw; width: 100%;">
+                                    <h1 class="slide-title-preview preview-titulo preview-mp-titulo" style="font-size: 3.1cqw; font-weight: 800; color: #0f2454; letter-spacing: -0.01em; margin: 0; line-height: 1.15; min-width: 0; flex: 1;">Módulos e Pilares</h1>
+                                    <div class="slide-top-brand mp-logos-container" style="display: flex; align-items: center; justify-content: flex-end; gap: 1cqw; flex-shrink: 0; max-width: 58%;">
+                                        <!-- Logos institucionais -->
+                                    </div>
                                 </div>
-                                <div class="slide-top-brand mp-logos-container" style="display: flex; align-items: center; gap: 1.2cqw; flex-shrink: 0;">
-                                    <!-- Logos institucionais em branco -->
-                                </div>
+                                <p class="slide-subtitle-preview preview-subtitulo preview-mp-subtitulo" style="font-size: 1.2cqw; color: #64748b; line-height: 1.48; margin: 0; max-width: 82%;">Principais pontos, indicadores e diretrizes estratégicas do projeto.</p>
                             </div>
 
-                            <!-- Linha Conectada Horizontal Central com Círculos Brancos -->
-                            <div class="mp-timeline-wrapper" style="position: relative; z-index: 2; width: 100%; margin: 1.5cqw 0; padding: 0 1cqw; box-sizing: border-box;">
-                                <!-- Linha tracejada branca de conexão -->
-                                <div class="mp-timeline-line" style="position: absolute; top: 1.8cqw; left: 3cqw; right: 3cqw; height: 0; border-top: 1.5px dashed rgba(255, 255, 255, 0.45); z-index: 1;"></div>
+                            <!-- Linha Conectada Horizontal Central (1 a 5 pontos) -->
+                            <div class="mp-timeline-wrapper" style="position: relative; z-index: 2; width: 100%; margin: 1.2cqw 0; padding: 0 1cqw; box-sizing: border-box;">
+                                <!-- Linha tracejada de conexão -->
+                                <div class="mp-timeline-line" id="mpTimelineLine" style="position: absolute; top: 1.8cqw; left: 6cqw; right: 6cqw; height: 0; border-top: 2px dashed #cbd5e1; z-index: 1;"></div>
                                 
                                 <!-- Itens conectados (1 a 5) -->
-                                <div class="mp-timeline-items-row" id="mpTimelineItemsRow" style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 1cqw;">
+                                <div class="mp-timeline-items-row" id="mpTimelineItemsRow" style="position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-start; gap: 1.5cqw;">
                                     <!-- Gerado dinamicamente via JS -->
                                 </div>
                             </div>
 
                             <!-- Rodapé: Fontes à esquerda e Banner Oficial ODS à direita -->
-                            <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 2cqw; padding-top: 0.5cqw;">
-                                <div class="mp-fontes-box" id="previewMpFonte" style="max-width: 58%; font-size: 0.68cqw; color: rgba(255, 255, 255, 0.55); line-height: 1.35; font-style: italic;">
-                                    ¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal
+                            <div class="mp-footer-row" id="mpFooterRow" style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 2cqw; padding-top: 0.5cqw;">
+                                <div class="mp-fontes-box" id="previewMpFonte" style="max-width: 58%; font-size: 0.72cqw; color: #64748b; line-height: 1.35; font-style: italic;">
+                                    Fonte: Prefeitura Municipal de Barueri
                                 </div>
-                                <div class="mp-ods-banner" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.3cqw;">
-                                    <span style="font-size: 0.62cqw; font-weight: 700; color: rgba(255, 255, 255, 0.8); letter-spacing: 0.05em; text-transform: uppercase;">PROJETOS ALINHADOS COM OS OBJETIVOS DA ONU</span>
+                                <div class="mp-ods-banner" id="mpOdsBanner" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.3cqw;">
+                                    <span id="mpOdsBannerTitle" style="font-size: 0.62cqw; font-weight: 700; color: #475569; letter-spacing: 0.05em; text-transform: uppercase;">PROJETOS ALINHADOS COM OS OBJETIVOS DA ONU</span>
                                     <div class="mp-ods-badges-row" id="mpOdsBadgesRow" style="display: flex; gap: 3px; align-items: center;">
                                         <!-- badges oficiais dos ODS -->
                                     </div>
@@ -135,7 +135,7 @@
                             </div>
                         </div>
 
-                        <!-- MODO 2: CARDS DE PILARES (LIGHT) -->
+                        <!-- MODO 2: CARDS DE PILARES (1 A 5 CARDS DINÂMICOS) -->
                         <div class="mp-view-cards" id="mpViewCards" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0; flex-direction: column; justify-content: space-between; padding: 2.2cqw 3.5cqw; background: #ffffff; box-sizing: border-box;">
                             <div class="slide-top-brand">
                                 <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
@@ -144,26 +144,12 @@
                                     <strong>Barueri</strong>
                                 </div>
                             </div>
-                            <div class="mp-header" style="margin-bottom: 1.8cqw;">
-                                <h1 class="slide-title-preview preview-titulo" style="font-size: 3.5cqw; font-weight: 800; color: #0f172a; margin: 0 0 0.4cqw 0; line-height: 1.2;">Pilares de Sustentação</h1>
-                                <p class="slide-subtitle-preview preview-subtitulo" style="font-size: 1.6cqw; color: #64748b; margin: 0; line-height: 1.4;">Diretrizes estratégicas do projeto</p>
+                            <div class="mp-header" id="mpCardsHeader" style="margin-bottom: 1.5cqw;">
+                                <h1 class="slide-title-preview preview-titulo" style="font-size: 3.3cqw; font-weight: 800; color: #0f2454; margin: 0 0 0.4cqw 0; line-height: 1.2;">Módulos e Pilares</h1>
+                                <p class="slide-subtitle-preview preview-subtitulo" style="font-size: 1.4cqw; color: #64748b; margin: 0; line-height: 1.4;">Principais pontos, indicadores e diretrizes estratégicas do projeto.</p>
                             </div>
-                            <div class="mp-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8cqw; flex: 1; align-items: stretch;">
-                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
-                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">1</div>
-                                    <h3 class="preview-pilar-1-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 1</h3>
-                                    <p class="preview-pilar-1-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 1</p>
-                                </div>
-                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
-                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">2</div>
-                                    <h3 class="preview-pilar-2-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 2</h3>
-                                    <p class="preview-pilar-2-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 2</p>
-                                </div>
-                                <div class="mp-card" style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.6cqw; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
-                                    <div class="mp-badge" style="width: 2.8cqw; height: 2.8cqw; border-radius: 0.8cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3cqw; margin-bottom: 1.2cqw; border: 1px solid #bfdbfe;">3</div>
-                                    <h3 class="preview-pilar-3-titulo" style="font-size: 1.4cqw; font-weight: 700; color: #0f172a; margin: 0 0 0.8cqw 0; line-height: 1.3;">Pilar 3</h3>
-                                    <p class="preview-pilar-3-texto" style="font-size: 1.05cqw; color: #475569; line-height: 1.45; margin: 0; flex: 1; word-break: break-word;">Descrição do pilar 3</p>
-                                </div>
+                            <div class="mp-grid" id="mpCardsGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5cqw; flex: 1; align-items: stretch; min-height: 0;">
+                                <!-- Renderizado dinamicamente de 1 a 5 cards via JS -->
                             </div>
                         </div>
 
@@ -265,44 +251,43 @@
                         </div>
                     </div>
 
-                                        <!-- MAPA LAYOUT (Ocupa o slide inteiro com limites destacados e sobreposicao de informacoes) -->
-                    <div class="layout-mapa" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none;">
-                        <!-- O mapa ocupa 100% da area do slide -->
-                        <div id="slideMapContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; z-index: 1; pointer-events: auto;"></div>
-
-                        <!-- TOPO: TITULO E LOGO INSTITUCIONAL SOBREPOSTOS AO MAPA -->
-                        <div class="mapa-top-overlay" style="position: absolute; top: 2cqw; left: 2.2cqw; right: 2.2cqw; z-index: 10; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-start;">
-                            <!-- Bloco do Titulo e Subtitulo com efeito translucido -->
-                            <div style="pointer-events: auto; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.2cqw; padding: 1cqw 1.8cqw; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12); border: 1px solid rgba(255, 255, 255, 0.9); max-width: 62%;">
-                                <span class="mapa-regiao-tag" id="mapaRegiaoTag" style="font-size: 1.05cqw; font-weight: 700; color: #0052ff; text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 0.3cqw;">Município de Barueri</span>
-                                <h1 class="slide-title-preview preview-titulo" style="margin: 0; line-height: 1.15; font-size: 3.2cqw; font-weight: 800; color: #0f172a;">Mapa de Indicadores</h1>
-                                <p class="slide-subtitle-preview preview-subtitulo" style="margin-top: 0.2cqw; margin-bottom: 0; font-size: 1.4cqw; color: #64748b;">Distribuição territorial e dados de atendimentos por região.</p>
-                            </div>
-
-                            <!-- Logo da Prefeitura sobreposta no topo direito -->
-                            <div class="slide-top-brand" style="pointer-events: auto; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.2cqw; padding: 0.8cqw 1.4cqw; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12); border: 1px solid rgba(255, 255, 255, 0.9); display: flex; align-items: center; gap: 0.8cqw; margin: 0;">
+                    <!-- MAPA LAYOUT (Cabeçalho dedicado no topo sem tampar o mapa + Flechas nos Pins) -->
+                    <div class="layout-mapa" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; flex-direction: column; background: #ffffff;">
+                        <!-- FAIXA SUPERIOR DEDICADA: TÍTULO E SUBTÍTULO ACIMA DO MAPA (NUNCA TAMPA O MAPA) -->
+                        <div class="mapa-header-band">
+                            <div class="slide-top-brand mapa-brand-corner">
                                 <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
                                 <div class="slide-brand-text">
                                     <span>Prefeitura de</span>
                                     <strong>Barueri</strong>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- CARD LATERAL DIREITO: PONTOS DE INTERESSE (LEGENDA DOS PINS) -->
-                        <div id="mapaPontosInteresseCard" style="display: none; position: absolute; top: 9.5cqw; right: 2.2cqw; z-index: 10; pointer-events: auto; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.2cqw; padding: 1cqw 1.4cqw; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14); border: 1px solid rgba(255, 255, 255, 0.9); min-width: 140px; max-width: 210px;">
-                            <div style="font-size: 1.15cqw; font-weight: 700; color: #0f172a; margin-bottom: 0.6cqw; display: flex; align-items: center; gap: 0.4cqw; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.4cqw;">
-                                <i class="bi bi-geo-alt-fill text-primary" style="font-size: 1.1cqw;"></i> Pontos de interesse
-                            </div>
-                            <div id="mapaPontosInteresseLista" style="display: flex; flex-direction: column; gap: 0.5cqw;">
-                                <!-- Gerado dinamicamente via JS -->
+                            <div class="mapa-header-texts">
+                                <span class="mapa-regiao-tag" id="mapaRegiaoTag">Município de Barueri</span>
+                                <h1 class="slide-title-preview preview-titulo">Alcance Municipal</h1>
+                                <p class="slide-subtitle-preview preview-subtitulo">Distribuição territorial e projetos estratégicos por região.</p>
                             </div>
                         </div>
 
-                        <!-- CANTO INFERIOR ESQUERDO: ORIENTACAO / ESCALA -->
-                        <div style="position: absolute; bottom: 2cqw; left: 2.2cqw; z-index: 10; pointer-events: none; display: flex; align-items: center; gap: 0.6cqw; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(6px); padding: 0.4cqw 0.8cqw; border-radius: 0.6cqw; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid rgba(255,255,255,0.7);">
-                            <i class="bi bi-compass" style="font-size: 1.2cqw; color: #0052ff;"></i>
-                            <span id="mapaRegiaoBadgeInferior" style="font-size: 0.9cqw; color: #334155; font-weight: 700;">Barueri • SP</span>
+                        <!-- PALCO EXCLUSIVO DO MAPA -->
+                        <div class="mapa-stage-body" id="mapaStageBody">
+                            <div id="slideMapContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; z-index: 1; pointer-events: auto;"></div>
+
+                            <!-- CARD LATERAL DIREITO: PONTOS DE INTERESSE (LEGENDA DOS PINS) -->
+                            <div id="mapaPontosInteresseCard" style="display: none; position: absolute; top: 1.4cqw; right: 1.8cqw; z-index: 450; pointer-events: auto; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.1cqw; padding: 0.9cqw 1.2cqw; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14); border: 1px solid rgba(255, 255, 255, 0.9); min-width: 135px; max-width: 210px;">
+                                <div style="font-size: 1.1cqw; font-weight: 700; color: #0f172a; margin-bottom: 0.5cqw; display: flex; align-items: center; gap: 0.4cqw; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.35cqw;">
+                                    <i class="bi bi-geo-alt-fill text-primary" style="font-size: 1.05cqw;"></i> Pontos de interesse
+                                </div>
+                                <div id="mapaPontosInteresseLista" style="display: flex; flex-direction: column; gap: 0.45cqw;">
+                                    <!-- Gerado dinamicamente via JS -->
+                                </div>
+                            </div>
+
+                            <!-- CANTO INFERIOR ESQUERDO: ORIENTAÇÃO / ESCALA -->
+                            <div class="mapa-scale-badge">
+                                <i class="bi bi-compass" style="font-size: 1.1cqw; color: #0052ff;"></i>
+                                <span id="mapaRegiaoBadgeInferior" style="font-size: 0.85cqw; color: #334155; font-weight: 700;">Barueri • SP</span>
+                            </div>
                         </div>
                     </div>
 
@@ -478,16 +463,29 @@
             </div>
         </main>
 
-        <!-- CONFIGURAÇÃO -->
+        <!-- CONFIGURAÇÃO (PAINEL LATERAL REDESENHADO - PADRÃO BARUERI) -->
         <aside class="panel-card slide-config-panel">
-            <div class="panel-header">
-                <h2>Configuração do Slide</h2>
+            <!-- Cabeçalho institucional com ícone Aa, título e badge dinâmico do template -->
+            <div class="config-panel-header">
+                <div class="config-header-top">
+                    <div class="config-header-title-wrap">
+                        <span class="config-aa-icon" aria-hidden="true">Aa</span>
+                        <h2>Configuração do Slide</h2>
+                    </div>
+                    <span class="config-template-pill" id="badgeTemplateAtual">Capa</span>
+                </div>
+                <p class="config-header-desc">
+                    Edite o conteúdo, o estilo do texto e escolha as cores oficiais aprovadas para a apresentação.
+                </p>
             </div>
+
             <form class="config-form" id="slideConfigForm" onsubmit="return false;">
 
+                <!-- Seletor de Template com ícone lateral e bordas suaves -->
                 <div class="form-group-ap">
                     <label for="selectTemplate">Tipo de Template</label>
-                    <div class="select-wrapper">
+                    <div class="select-wrapper select-wrapper-icon">
+                        <i class="bi bi-text-left select-leading-icon" aria-hidden="true"></i>
                         <select id="selectTemplate" class="form-control-ap">
                             <option value="capa" selected>Capa / Abertura</option>
                             <option value="modulos_pilares">Módulos e Pilares (Kit CIT)</option>
@@ -500,48 +498,26 @@
                             <option value="apresentador">Apresentador / Perfil de Autoridade</option>
                             <option value="encerramento">Encerramento</option>
                         </select>
-                        <i class="bi bi-chevron-down select-chevron"></i>
+                        <i class="bi bi-chevron-down select-chevron" aria-hidden="true"></i>
                     </div>
                 </div>
 
+                <!-- Título + Botão pílula para reaproveitar textos da pasta -->
                 <div class="form-group-ap fg-titulo">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <label for="inputTitulo" id="labelTitulo" style="margin: 0;">Título</label>
-                        <button type="button" class="btn btn-link p-0 text-decoration-none btn-abrir-acervo-dados" data-tipo="textos" style="font-size: 0.78rem; color: #0052ff; font-weight: 500;" title="Reaproveitar textos salvos nesta pasta"><i class="bi bi-folder-symlink me-1"></i>Textos da Pasta</button>
+                    <div class="config-label-row">
+                        <label for="inputTitulo" id="labelTitulo">Título</label>
+                        <button type="button" class="btn-pasta-pill btn-abrir-acervo-dados" data-tipo="textos" title="Reaproveitar textos salvos nesta pasta">
+                            <i class="bi bi-folder-symlink"></i>
+                            <span>Textos da Pasta</span>
+                        </button>
                     </div>
-                    <input type="text" id="inputTitulo" class="form-control-ap" value="Capa">
+                    <input type="text" id="inputTitulo" class="form-control-ap" value="Capa" placeholder="Digite o título do slide">
                 </div>
 
+                <!-- Subtítulo / Texto Introdutório -->
                 <div class="form-group-ap fg-subtitulo">
                     <label for="inputSubtitulo" id="labelSubtitulo">Texto Introdutório</label>
-                    <textarea id="inputSubtitulo" class="form-control-ap" rows="3">Apresentação Executiva - Indicadores Municipais</textarea>
-                </div>
-
-                <!-- Fundo do Slide -->
-                <div class="config-slots-section mt-3">
-                    <div class="slots-header" data-bs-toggle="collapse" data-bs-target="#collapseFundo" role="button" aria-expanded="false" aria-controls="collapseFundo" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                        <h4>Fundo do Slide</h4>
-                        <i class="bi bi-chevron-down" style="font-size: 0.9rem; color: #64748b;"></i>
-                    </div>
-                    <div class="collapse" id="collapseFundo">
-                        <div style="padding-top: 8px;">
-                            <label style="font-size: 0.85rem; font-weight: 600;">Cor de Fundo</label>
-                            <div style="display:flex; align-items: center; margin-bottom: 12px; gap:8px;">
-                                <div style="position:relative; width:38px; height:38px; border-radius:50%; overflow:hidden; border:2px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.05); cursor:pointer;">
-                                    <input type="color" id="inputCorFundo" value="#ffffff" style="position:absolute; top:-10px; left:-10px; width:60px; height:60px; padding:0; border:none; cursor:pointer;">
-                                </div>
-                            </div>
-
-                            <label style="font-size: 0.85rem; font-weight: 600;">Imagem de Fundo</label>
-                            <div class="media-upload-preview" style="margin-top: 4px;">
-                                <div class="media-thumb-box"><img id="bgGeralThumbPreview" src="" alt="BG" style="display:none;"></div>
-                                <button type="button" class="btn-media-action" id="btnUploadBgGeral" style="flex:1;">Upload Imagem</button>
-                                <button type="button" class="btn-media-action btn-abrir-acervo-midia" data-target="bgCapa" style="background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe;" title="Escolher imagem do acervo da pasta"><i class="bi bi-folder-symlink"></i> Acervo</button>
-                                <button type="button" class="btn-media-action" id="btnRemoveBgGeral" style="background:#fee2e2; color:#ef4444; border:1px solid #f87171; display:none;"><i class="bi bi-trash"></i></button>
-                                <input type="file" id="inputUploadBgGeral" accept="image/*" style="display: none;">
-                            </div>
-                        </div>
-                    </div>
+                    <textarea id="inputSubtitulo" class="form-control-ap" rows="3" placeholder="Digite o texto introdutório...">Apresentação Executiva - Indicadores Municipais</textarea>
                 </div>
 
                 <!-- Módulos e Pilares específicos -->
@@ -557,33 +533,35 @@
                             <label style="font-size: 0.74rem; font-weight: 700; color: #475569; display: block; margin-bottom: 6px;">Modelo Visual do Slide</label>
                             <div class="btn-group w-100" role="group">
                                 <button type="button" class="btn btn-sm btn-outline-primary btn-mp-estilo active" data-estilo="linha_tempo" id="btnMpEstiloLinhaTempo" style="font-size: 0.75rem; font-weight: 600;">
-                                    <i class="bi bi-bezier2 me-1"></i> Linha Conectada (Dark)
+                                    <i class="bi bi-bezier2 me-1"></i> Linha Conectada
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-primary btn-mp-estilo" data-estilo="cards" id="btnMpEstiloCards" style="font-size: 0.75rem; font-weight: 600;">
-                                    <i class="bi bi-grid-3x3 me-1"></i> 3 Cards (Light)
+                                    <i class="bi bi-grid-3x3 me-1"></i> Cards
                                 </button>
                             </div>
                         </div>
 
                         <!-- Botão de Preenchimento Rápido com Dados Oficiais de Barueri (Canva) -->
                         <button type="button" class="btn btn-sm btn-primary w-100 mb-3" id="btnCarregarDadosCanva" style="background: #0052ff; font-weight: 600; font-size: 0.78rem; padding: 7px 10px;">
-                            <i class="bi bi-stars me-1"></i> Preencher Dados Gerais de Barueri (Canva)
+                            <i class="bi bi-stars me-1"></i> Carregar Exemplo Dados Gerais (Barueri)
                         </button>
 
-                        <!-- Configurações do Modo Linha Conectada (Dark) -->
+                        <!-- Configurações dos Pontos (1 até 5 pontos, compartilhado entre Linha Conectada e Cards) -->
                         <div id="mpConfigLinhaTempo">
-                            <!-- Quantidade de Itens -->
+                            <!-- Quantidade de Itens (1 até 5) -->
                             <div style="margin-bottom: 12px;">
-                                <label style="font-size: 0.74rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Quantidade de Pontos Conectados</label>
+                                <label for="selectMpQtdItens" style="font-size: 0.74rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">Quantidade de Pontos (1 a 5)</label>
                                 <select id="selectMpQtdItens" class="form-control-ap" style="font-size: 0.82rem; padding: 6px 10px;">
-                                    <option value="3">3 Pontos</option>
+                                    <option value="1">1 Ponto</option>
+                                    <option value="2">2 Pontos</option>
+                                    <option value="3" selected>3 Pontos</option>
                                     <option value="4">4 Pontos</option>
-                                    <option value="5" selected>5 Pontos (Oficial)</option>
+                                    <option value="5">5 Pontos (Máximo)</option>
                                 </select>
                             </div>
 
                             <!-- Ponto 1 -->
-                            <div class="mp-item-config-box" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                            <div class="mp-item-config-box" id="mpBoxPonto1" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                     <div style="display: flex; align-items: center; gap: 6px;">
                                         <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">1</span>
@@ -598,12 +576,12 @@
                                         <option value="bi-bar-chart-fill">Gráfico</option>
                                     </select>
                                 </div>
-                                <input type="text" id="inputPilar1Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: População¹)" style="font-size: 0.82rem; padding: 5px 8px;">
-                                <input type="text" id="inputPilar1Texto" class="form-control-ap" placeholder="Valor (Ex: 297 Mil pessoas)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar1Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: Ponto 1)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar1Texto" class="form-control-ap" placeholder="Valor / Descrição" style="font-size: 0.82rem; padding: 5px 8px;">
                             </div>
 
                             <!-- Ponto 2 -->
-                            <div class="mp-item-config-box" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                            <div class="mp-item-config-box" id="mpBoxPonto2" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                     <div style="display: flex; align-items: center; gap: 6px;">
                                         <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">2</span>
@@ -618,12 +596,12 @@
                                         <option value="bi-bar-chart-fill">Gráfico</option>
                                     </select>
                                 </div>
-                                <input type="text" id="inputPilar2Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: Área¹)" style="font-size: 0.82rem; padding: 5px 8px;">
-                                <input type="text" id="inputPilar2Texto" class="form-control-ap" placeholder="Valor (Ex: 65,701 km²)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar2Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: Ponto 2)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar2Texto" class="form-control-ap" placeholder="Valor / Descrição" style="font-size: 0.82rem; padding: 5px 8px;">
                             </div>
 
                             <!-- Ponto 3 -->
-                            <div class="mp-item-config-box" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                            <div class="mp-item-config-box" id="mpBoxPonto3" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                                     <div style="display: flex; align-items: center; gap: 6px;">
                                         <span style="width: 20px; height: 20px; border-radius: 5px; background: #eff6ff; color: #0052ff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">3</span>
@@ -638,8 +616,8 @@
                                         <option value="bi-bar-chart-fill">Gráfico</option>
                                     </select>
                                 </div>
-                                <input type="text" id="inputPilar3Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: 15º PIB do País ²)" style="font-size: 0.82rem; padding: 5px 8px;">
-                                <input type="text" id="inputPilar3Texto" class="form-control-ap" placeholder="Valor (Ex: R$ 58 Bilhões)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar3Titulo" class="form-control-ap mb-1" placeholder="Rótulo (Ex: Ponto 3)" style="font-size: 0.82rem; padding: 5px 8px;">
+                                <input type="text" id="inputPilar3Texto" class="form-control-ap" placeholder="Valor / Descrição" style="font-size: 0.82rem; padding: 5px 8px;">
                             </div>
 
                             <!-- Ponto 4 -->
@@ -750,35 +728,79 @@
                     </div>
                 </div>
 
-                <!-- Gráfico específicos -->
+                <!-- Gráfico específicos (Card Fonte dos Dados - Manual | Banco de dados) -->
                 <div class="form-group-ap tpl-grafico" style="display: none;">
-                    <label for="selectChartIndicador">Indicador Base</label>
-                    <select class="form-control-ap mb-3" id="selectChartIndicador">
-                        <option value="1">Saúde</option>
-                        <option value="2">Segurança</option>
-                        <option value="3">Educação</option>
-                        <option value="4">Mobilidade</option>
-                        <option value="5">Meio Ambiente</option>
-                        <option value="6">Economia</option>
-                    </select>
+                    <div class="config-subcard">
+                        <label class="config-subcard-title">Fonte dos dados</label>
 
-                    <label>Tipo de gráfico</label>
-                    <div class="chart-type-selector">
-                        <button type="button" class="btn-chart-type active" data-type="line"><i class="bi bi-graph-up"></i> Linha</button>
-                        <button type="button" class="btn-chart-type" data-type="bar"><i class="bi bi-bar-chart"></i> Barras</button>
-                        <button type="button" class="btn-chart-type" data-type="pie"><i class="bi bi-pie-chart"></i> Pizza</button>
+                        <!-- Controle segmentado Manual vs Banco de dados -->
+                        <div class="fonte-dados-toggle" role="group" aria-label="Fonte dos dados do gráfico">
+                            <button type="button" class="fonte-toggle-btn active" id="btnChartFonteManual" data-fonte="manual">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>Manual</span>
+                            </button>
+                            <button type="button" class="fonte-toggle-btn" id="btnChartFonteBanco" data-fonte="banco">
+                                <i class="bi bi-database"></i>
+                                <span>Banco de dados</span>
+                            </button>
+                        </div>
+
+                        <!-- Painel de preenchimento MANUAL (Regra primária do MVP) -->
+                        <div id="boxChartFonteManual" class="mt-3">
+                            <div class="mb-2">
+                                <label for="inputChartManualSerie" class="config-mini-label">Nome da Série / Legenda</label>
+                                <input type="text" id="inputChartManualSerie" class="form-control-ap" placeholder="Ex: Atendimentos Mensais" value="Atendimentos">
+                            </div>
+                            <div class="config-label-row mb-1">
+                                <label class="config-mini-label">Pontos do Gráfico (Rótulo / Valor)</label>
+                                <button type="button" id="btnAddChartPonto" class="btn-pasta-pill" style="padding: 2px 8px; font-size: 0.7rem;">
+                                    <i class="bi bi-plus-lg"></i> Ponto
+                                </button>
+                            </div>
+                            <div id="chartManualRows" class="chart-manual-rows">
+                                <!-- Gerado dinamicamente via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Painel de seleção do BANCO DE DADOS (Indicadores tratados) -->
+                        <div id="boxChartFonteBanco" class="mt-3" style="display: none;">
+                            <label for="selectChartIndicador" class="config-mini-label">Indicador Base (Barueri)</label>
+                            <div class="select-wrapper">
+                                <select class="form-control-ap" id="selectChartIndicador">
+                                    <option value="1">Saúde</option>
+                                    <option value="2">Segurança</option>
+                                    <option value="3">Educação</option>
+                                    <option value="4">Mobilidade</option>
+                                    <option value="5">Meio Ambiente</option>
+                                    <option value="6">Economia</option>
+                                </select>
+                                <i class="bi bi-chevron-down select-chevron" aria-hidden="true"></i>
+                            </div>
+                        </div>
+
+                        <!-- Tipo de Gráfico (Chart.js) -->
+                        <div class="mt-3">
+                            <label class="config-mini-label">Tipo de gráfico</label>
+                            <div class="chart-type-selector">
+                                <button type="button" class="btn-chart-type active" data-type="line"><i class="bi bi-graph-up"></i> Linha</button>
+                                <button type="button" class="btn-chart-type" data-type="bar"><i class="bi bi-bar-chart"></i> Barras</button>
+                                <button type="button" class="btn-chart-type" data-type="pie"><i class="bi bi-pie-chart"></i> Pizza</button>
+                            </div>
+                        </div>
+
+                        <!-- Período exibido na tag do gráfico -->
+                        <div class="mt-3">
+                            <label for="selectPeriodo" class="config-mini-label">Período</label>
+                            <div class="select-wrapper">
+                                <select class="form-control-ap" id="selectPeriodo">
+                                    <option value="Últimos 12 meses">Últimos 12 meses</option>
+                                    <option value="Ano atual">Ano atual</option>
+                                    <option value="Ano anterior">Ano anterior</option>
+                                </select>
+                                <i class="bi bi-chevron-down select-chevron" aria-hidden="true"></i>
+                            </div>
+                        </div>
                     </div>
-                    <label class="mt-2">Dados</label>
-                    <div class="d-flex gap-3 mb-2" style="font-size:0.75rem;">
-                        <label><input type="radio" name="fonte" checked> Manual</label>
-                        <label><input type="radio" name="fonte"> Dado do sistema</label>
-                    </div>
-                    <label>Período</label>
-                    <select class="form-control-ap" id="selectPeriodo">
-                        <option value="Últimos 12 meses">Últimos 12 meses</option>
-                        <option value="Ano atual">Ano atual</option>
-                        <option value="Ano anterior">Ano anterior</option>
-                    </select>
                 </div>
 
                                 <!-- Mapa especificos -->
@@ -1044,217 +1066,325 @@
                     </div>
                 </div>
 
-                <!-- Posição dos Elementos no Slide (Grid) -->
-                <div class="config-slots-section mt-3">
-                    <div class="slots-header" data-bs-toggle="collapse" data-bs-target="#collapsePosicaoGrid" role="button" aria-expanded="true" aria-controls="collapsePosicaoGrid" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                        <h4><i class="bi bi-grid-3x3-gap me-1 text-primary"></i> Posição no Slide (Grid)</h4>
-                        <i class="bi bi-chevron-down" style="font-size: 0.9rem; color: #64748b;"></i>
+                <!-- Cor do Texto (Padrão Oficial Barueri - Paleta Aprovada) -->
+                <div class="barueri-color-section">
+                    <label class="barueri-section-label">Cor do Texto (Padrão Barueri)</label>
+
+                    <!-- Alternador Título / Subtítulo -->
+                    <div class="cor-target-toggle" role="group" aria-label="Selecionar texto para alterar cor">
+                        <button type="button" class="cor-target-btn active" id="btnCorTargetTitulo" data-cor-target="titulo">Título</button>
+                        <button type="button" class="cor-target-btn" id="btnCorTargetSubtitulo" data-cor-target="subtitulo">Subtítulo</button>
                     </div>
-                    <div class="collapse show" id="collapsePosicaoGrid">
-                        <div class="pos-grid-panel">
-                            <div class="pos-grid-group-label">
-                                <span>Conteúdo do Slide</span>
-                                <span class="pos-grid-badge">Todas as 9 posições</span>
-                            </div>
-                            <div class="pos-grid-cards-row pos-grid-3cols">
-                                <!-- Grid Título (9 posições) -->
-                                <div class="pos-grid-card">
-                                    <span class="pos-grid-card-title"><i class="bi bi-type-h1"></i> Título</span>
-                                    <div class="pos-grid-matrix" data-grid-target="posTitulo" role="group" aria-label="Posição do Título">
-                                        <button type="button" class="pos-grid-btn" data-pos="top-left" title="Superior Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-center" title="Superior Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-right" title="Superior Direito"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-left" title="Meio Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-center" title="Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-right" title="Meio Direito"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Inferior Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-center" title="Inferior Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Inferior Direito"></button>
-                                    </div>
-                                </div>
 
-                                <!-- Grid Texto / Subtítulo (9 posições) -->
-                                <div class="pos-grid-card">
-                                    <span class="pos-grid-card-title"><i class="bi bi-text-paragraph"></i> Texto</span>
-                                    <div class="pos-grid-matrix" data-grid-target="posTexto" role="group" aria-label="Posição do Texto">
-                                        <button type="button" class="pos-grid-btn" data-pos="top-left" title="Superior Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-center" title="Superior Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-right" title="Superior Direito"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-left" title="Meio Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-center" title="Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-right" title="Meio Direito"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Inferior Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-center" title="Inferior Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Inferior Direito"></button>
-                                    </div>
-                                </div>
+                    <!-- Grade 4x2 de cores institucionais aprovadas (Padrão Barueri) -->
+                    <div class="barueri-color-grid" id="barueriColorGrid" role="radiogroup" aria-label="Paleta oficial Barueri">
+                        <button type="button" class="barueri-swatch active" data-color="#0f2454" style="--swatch-color: #0f2454;" title="Azul Marinho Barueri" aria-label="Azul Marinho Barueri"></button>
+                        <button type="button" class="barueri-swatch" data-color="#0d6efd" style="--swatch-color: #0d6efd;" title="Azul Institucional" aria-label="Azul Institucional"></button>
+                        <button type="button" class="barueri-swatch" data-color="#19974c" style="--swatch-color: #19974c;" title="Verde Barueri" aria-label="Verde Barueri"></button>
+                        <button type="button" class="barueri-swatch" data-color="#f08c18" style="--swatch-color: #f08c18;" title="Laranja Destaque" aria-label="Laranja Destaque"></button>
+                        <button type="button" class="barueri-swatch" data-color="#e53935" style="--swatch-color: #e53935;" title="Vermelho Alerta" aria-label="Vermelho Alerta"></button>
+                        <button type="button" class="barueri-swatch" data-color="#7c2ae8" style="--swatch-color: #7c2ae8;" title="Roxo Inovação" aria-label="Roxo Inovação"></button>
+                        <button type="button" class="barueri-swatch" data-color="#3f4752" style="--swatch-color: #3f4752;" title="Grafite Corporativo" aria-label="Grafite Corporativo"></button>
+                        <button type="button" class="barueri-swatch" data-color="#cbd5e1" style="--swatch-color: #cbd5e1;" title="Prata / Claro" aria-label="Prata / Claro"></button>
+                    </div>
 
-                                <!-- Grid Imagem (9 posições) -->
-                                <div class="pos-grid-card">
-                                    <span class="pos-grid-card-title"><i class="bi bi-image"></i> Imagem</span>
-                                    <div class="pos-grid-matrix" data-grid-target="posImagem" role="group" aria-label="Posição da Imagem">
-                                        <button type="button" class="pos-grid-btn" data-pos="top-left" title="Superior Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-center" title="Superior Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-right" title="Superior Direito"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-left" title="Meio Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-center" title="Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="middle-right" title="Meio Direito"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Inferior Esquerdo"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-center" title="Inferior Centro"></button>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Inferior Direito"></button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="pos-grid-group-label mt-2">
-                                <span>Logos &amp; ODS</span>
-                                <span class="pos-grid-badge pos-grid-badge-corners">Apenas 4 cantos</span>
-                            </div>
-                            <div class="pos-grid-cards-row pos-grid-2cols">
-                                <!-- Grid Logos (Somente 4 cantos) -->
-                                <div class="pos-grid-card">
-                                    <span class="pos-grid-card-title"><i class="bi bi-award"></i> Logos</span>
-                                    <div class="pos-grid-matrix pos-grid-corners-only" data-grid-target="posLogos" role="group" aria-label="Posição das Logos (apenas cantos)">
-                                        <button type="button" class="pos-grid-btn" data-pos="top-left" title="Canto Superior Esquerdo"></button>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-right" title="Canto Superior Direito"></button>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Canto Inferior Esquerdo"></button>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Canto Inferior Direito"></button>
-                                    </div>
-                                </div>
-
-                                <!-- Grid ODS (Somente 4 cantos) -->
-                                <div class="pos-grid-card">
-                                    <span class="pos-grid-card-title"><i class="bi bi-globe"></i> ODS</span>
-                                    <div class="pos-grid-matrix pos-grid-corners-only" data-grid-target="posOds" role="group" aria-label="Posição dos ODS (apenas cantos)">
-                                        <button type="button" class="pos-grid-btn" data-pos="top-left" title="Canto Superior Esquerdo"></button>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <button type="button" class="pos-grid-btn" data-pos="top-right" title="Canto Superior Direito"></button>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Canto Inferior Esquerdo"></button>
-                                        <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
-                                        <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Canto Inferior Direito"></button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button type="button" id="btnResetPosicoesGrid" class="btn btn-sm btn-outline-secondary w-100 mt-2" style="font-size: 0.72rem; padding: 4px 8px; display: flex; align-items: center; justify-content: center; gap: 5px;">
-                                <i class="bi bi-arrow-counterclockwise"></i> Restaurar posições padrão
-                            </button>
+                    <!-- Seletor livre de qualquer cor (igual ao seletor de Cor de Fundo) -->
+                    <div class="cor-personalizada-row">
+                        <div class="cor-picker-circle" title="Escolher qualquer cor personalizada">
+                            <input type="color" id="inputCorTextoCustom" value="#0f2454" aria-label="Cor personalizada do texto">
+                        </div>
+                        <div class="cor-personalizada-info">
+                            <span class="cor-personalizada-label">Cor personalizada</span>
+                            <small id="lblCorTextoHex">#0F2454</small>
                         </div>
                     </div>
+
+                    <!-- Barra resumo das cores ativas (Título e Subtítulo) -->
+                    <div class="cor-resumo-bar">
+                        <button type="button" class="cor-resumo-item active" id="btnResumoCorTitulo" data-cor-target="titulo" title="Editar cor do Título">
+                            <span class="cor-resumo-dot" id="previewDotCorTitulo" style="background-color: #0f2454;"></span>
+                            <span>Título</span>
+                        </button>
+                        <button type="button" class="cor-resumo-item" id="btnResumoCorSubtitulo" data-cor-target="subtitulo" title="Editar cor do Subtítulo">
+                            <span>Subtítulo</span>
+                            <span class="cor-resumo-dot" id="previewDotCorSubtitulo" style="background-color: #64748b;"></span>
+                        </button>
+                    </div>
+
+                    <!-- Inputs ocultos mantidos para retrocompatibilidade com a lógica de estado e persistência -->
+                    <input type="hidden" id="inputCorTitulo" value="#0f2454">
+                    <input type="hidden" id="inputCorSubtitulo" value="#64748b">
                 </div>
 
-                <!-- Estilos de Texto -->
-                <div class="config-slots-section mt-3">
-                    <div class="slots-header" data-bs-toggle="collapse" data-bs-target="#collapseTexto" role="button" aria-expanded="false" aria-controls="collapseTexto" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                        <h4>Estilos de Texto</h4>
-                        <i class="bi bi-chevron-down" style="font-size: 0.9rem; color: #64748b;"></i>
-                    </div>
-                    <div class="collapse" id="collapseTexto">
-                        <div style="padding-top: 8px;">
-                            <label style="font-size: 0.85rem; font-weight: 600;">Tamanho do Texto (Proporção)</label>
-                            <div style="display:flex; flex-direction:column; gap: 8px; margin-bottom: 16px;">
-                                <div style="display:flex; align-items: center; justify-content: space-between;">
-                                    <label style="font-size: 0.75rem; color:#475569;">Título</label>
-                                    <div class="input-group input-group-sm" style="width: 120px;">
-                                        <input type="number" class="form-control" id="inputRangeTitulo" min="1.0" max="15.0" step="0.2" value="4.0" style="text-align:center; border-color:#e2e8f0;">
-                                        <span class="input-group-text" style="background:#f8fafc; border-color:#e2e8f0; color:#64748b; font-size:0.7rem;">x</span>
-                                    </div>
-                                </div>
-                                <div style="display:flex; align-items: center; justify-content: space-between;">
-                                    <label style="font-size: 0.75rem; color:#475569;">Subtítulo</label>
-                                    <div class="input-group input-group-sm" style="width: 120px;">
-                                        <input type="number" class="form-control" id="inputRangeSubtitulo" min="0.5" max="10.0" step="0.2" value="1.8" style="text-align:center; border-color:#e2e8f0;">
-                                        <span class="input-group-text" style="background:#f8fafc; border-color:#e2e8f0; color:#64748b; font-size:0.7rem;">x</span>
-                                    </div>
-                                </div>
-                            </div>
+                <!-- Lista de Accordions em Cards Arredondados (Padrão Barueri) -->
+                <div class="config-accordion-stack">
 
-                            <label style="font-size: 0.85rem; font-weight: 600;">Cor do Texto</label>
-                            <div style="display:flex; gap: 16px; align-items: center; margin-bottom: 12px;">
-                                <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
-                                    <label style="font-size: 0.7rem; color:#64748b; font-weight:600; text-transform:uppercase;">Título</label>
-                                    <div style="position:relative; width:38px; height:38px; border-radius:50%; overflow:hidden; border:2px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.05); cursor:pointer;">
-                                        <input type="color" id="inputCorTitulo" value="#0f172a" style="position:absolute; top:-10px; left:-10px; width:60px; height:60px; padding:0; border:none; cursor:pointer;">
+                    <!-- 1. Tamanho do Texto -->
+                    <div class="config-accordion-card">
+                        <div class="slots-header config-accordion-trigger" data-bs-toggle="collapse" data-bs-target="#collapseTexto" role="button" aria-expanded="false" aria-controls="collapseTexto">
+                            <span class="config-accordion-title">
+                                <i class="bi bi-aspect-ratio"></i>
+                                <span>Tamanho do Texto</span>
+                            </span>
+                            <i class="bi bi-chevron-down config-accordion-chevron"></i>
+                        </div>
+                        <div class="collapse" id="collapseTexto">
+                            <div class="config-accordion-body">
+                                <label class="config-mini-label mb-2">Proporção Tipográfica (cqw)</label>
+                                <div class="d-flex flex-column gap-2">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <label for="inputRangeTitulo" class="config-field-inline-label">Título</label>
+                                        <div class="input-group input-group-sm" style="width: 118px;">
+                                            <input type="number" class="form-control" id="inputRangeTitulo" min="1.0" max="15.0" step="0.2" value="4.0" style="text-align:center; border-color:#e2e8f0;">
+                                            <span class="input-group-text" style="background:#f8fafc; border-color:#e2e8f0; color:#64748b; font-size:0.72rem;">x</span>
+                                        </div>
                                     </div>
-                                </div>
-                                <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
-                                    <label style="font-size: 0.7rem; color:#64748b; font-weight:600; text-transform:uppercase;">Subtítulo</label>
-                                    <div style="position:relative; width:38px; height:38px; border-radius:50%; overflow:hidden; border:2px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.05); cursor:pointer;">
-                                        <input type="color" id="inputCorSubtitulo" value="#64748b" style="position:absolute; top:-10px; left:-10px; width:60px; height:60px; padding:0; border:none; cursor:pointer;">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <label for="inputRangeSubtitulo" class="config-field-inline-label">Subtítulo</label>
+                                        <div class="input-group input-group-sm" style="width: 118px;">
+                                            <input type="number" class="form-control" id="inputRangeSubtitulo" min="0.5" max="10.0" step="0.2" value="1.8" style="text-align:center; border-color:#e2e8f0;">
+                                            <span class="input-group-text" style="background:#f8fafc; border-color:#e2e8f0; color:#64748b; font-size:0.72rem;">x</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- 2. Fundo do Slide -->
+                    <div class="config-accordion-card">
+                        <div class="slots-header config-accordion-trigger" data-bs-toggle="collapse" data-bs-target="#collapseFundo" role="button" aria-expanded="false" aria-controls="collapseFundo">
+                            <span class="config-accordion-title">
+                                <i class="bi bi-palette"></i>
+                                <span>Fundo do Slide</span>
+                            </span>
+                            <i class="bi bi-chevron-down config-accordion-chevron"></i>
+                        </div>
+                        <div class="collapse" id="collapseFundo">
+                            <div class="config-accordion-body">
+                                <label class="config-mini-label">Cor de Fundo</label>
+                                <div class="d-flex align-items-center gap-2 mb-3">
+                                    <div style="position:relative; width:36px; height:36px; border-radius:50%; overflow:hidden; border:2px solid #e2e8f0; box-shadow:0 2px 4px rgba(0,0,0,0.05); cursor:pointer; flex-shrink:0;">
+                                        <input type="color" id="inputCorFundo" value="#ffffff" style="position:absolute; top:-10px; left:-10px; width:56px; height:56px; padding:0; border:none; cursor:pointer;">
+                                    </div>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <button type="button" class="bg-preset-dot" data-bg-color="#ffffff" style="background:#ffffff;" title="Branco Institucional"></button>
+                                        <button type="button" class="bg-preset-dot" data-bg-color="#f8fafc" style="background:#f8fafc;" title="Cinza Claro"></button>
+                                        <button type="button" class="bg-preset-dot" data-bg-color="#eff6ff" style="background:#eff6ff;" title="Azul Suave"></button>
+                                        <button type="button" class="bg-preset-dot" data-bg-color="#0f2454" style="background:#0f2454;" title="Azul Marinho Barueri"></button>
+                                    </div>
+                                </div>
+
+                                <label class="config-mini-label">Imagem de Fundo</label>
+                                <div class="media-upload-preview" style="margin-top: 4px;">
+                                    <div class="media-thumb-box"><img id="bgGeralThumbPreview" src="" alt="BG" style="display:none;"></div>
+                                    <button type="button" class="btn-media-action" id="btnUploadBgGeral" style="flex:1; width:auto; padding:0 10px; font-size:0.75rem; font-weight:600;">Upload</button>
+                                    <button type="button" class="btn-media-action btn-abrir-acervo-midia" data-target="bgCapa" style="width:auto; padding:0 8px; background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; font-size:0.75rem; gap:4px;" title="Escolher imagem do acervo da pasta"><i class="bi bi-folder-symlink"></i> Acervo</button>
+                                    <button type="button" class="btn-media-action" id="btnRemoveBgGeral" style="background:#fee2e2; color:#ef4444; border:1px solid #f87171; display:none;"><i class="bi bi-trash"></i></button>
+                                    <input type="file" id="inputUploadBgGeral" accept="image/*" style="display: none;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Logos no Slide -->
+                    <div class="config-accordion-card">
+                        <div class="slots-header config-accordion-trigger" data-bs-toggle="collapse" data-bs-target="#collapseLogos" role="button" aria-expanded="false" aria-controls="collapseLogos">
+                            <span class="config-accordion-title">
+                                <i class="bi bi-check-circle"></i>
+                                <span>Logos no Slide</span>
+                            </span>
+                            <i class="bi bi-chevron-down config-accordion-chevron"></i>
+                        </div>
+                        <div class="collapse" id="collapseLogos">
+                            <div class="config-accordion-body">
+                                <div style="display:flex; flex-direction:column; gap:8px; font-size: 0.82rem; color: #334155;">
+                                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;"><input type="checkbox" class="chk-logo-item" value="barueri" checked> Prefeitura de Barueri</label>
+                                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;"><input type="checkbox" class="chk-logo-item" value="sit"> Sec. Inovação (SIT)</label>
+                                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;"><input type="checkbox" class="chk-logo-item" value="inovacao"> Inovação Barueri</label>
+                                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;"><input type="checkbox" class="chk-logo-item" value="tv"> TV Inovação</label>
+                                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;"><input type="checkbox" class="chk-logo-item" value="onu"> ONU BR</label>
+                                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500;"><input type="checkbox" id="chkLogoCustom"> Logo Personalizada</label>
+                                    <div id="fgLogoCustom" style="display:none; padding-left: 20px;">
+                                        <input type="file" id="inputUploadLogoCustom" accept="image/*" class="form-control" style="font-size:0.75rem; padding:4px;">
+                                        <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none btn-abrir-acervo-midia mt-1" data-target="customLogoImg" style="font-size: 0.75rem; color: #0052ff; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-folder-symlink"></i> Escolher Logo do Acervo</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Elementos Extras -->
+                    <div class="config-accordion-card">
+                        <div class="slots-header config-accordion-trigger" data-bs-toggle="collapse" data-bs-target="#collapseExtras" role="button" aria-expanded="false" aria-controls="collapseExtras">
+                            <span class="config-accordion-title">
+                                <i class="bi bi-sliders"></i>
+                                <span>Elementos Extras</span>
+                            </span>
+                            <i class="bi bi-chevron-down config-accordion-chevron"></i>
+                        </div>
+                        <div class="collapse" id="collapseExtras">
+                            <div class="config-accordion-body">
+                                <div class="slot-toggle-row">
+                                    <div class="slot-row-label">
+                                        <img src="https://sdgs.un.org/sites/default/files/2023-08/SDG_logo_without_UN_emblem_Square_Transparent_WEB.png" alt="ODS" style="width:16px;">
+                                        <span>ODS</span>
+                                    </div>
+                                    <label class="switch-ap">
+                                        <input type="checkbox" id="toggleODS">
+                                        <span class="slider-ap"></span>
+                                    </label>
+                                </div>
+                                <div id="fgODSSelect" style="display: none; margin-top: 8px; flex-direction:column; gap:6px;">
+                                    <div id="odsSelectsContainer" style="display:flex; flex-direction:column; gap:6px;">
+                                        <!-- selects gerados pelo JS -->
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddOds" style="font-size:0.78rem;">
+                                        <i class="bi bi-plus-circle"></i> Adicionar ODS
+                                    </button>
+                                </div>
+                                <div class="slot-toggle-row mt-1">
+                                    <div class="slot-row-label">
+                                        <i class="bi bi-qr-code"></i>
+                                        <span>QR Code</span>
+                                    </div>
+                                    <label class="switch-ap">
+                                        <input type="checkbox" id="toggleQR">
+                                        <span class="slider-ap"></span>
+                                    </label>
+                                </div>
+                                <div class="form-group" id="fgQRLink" style="display: none; padding-left: 0; margin-top: 8px;">
+                                    <label for="inputQRLink" class="config-mini-label">Link do QR Code:</label>
+                                    <input type="url" id="inputQRLink" class="form-control-ap" placeholder="https://...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Posição no Slide (Grid 3x3 — recolhido por padrão) -->
+                    <div class="config-accordion-card">
+                        <div class="slots-header config-accordion-trigger" data-bs-toggle="collapse" data-bs-target="#collapsePosicaoGrid" role="button" aria-expanded="false" aria-controls="collapsePosicaoGrid">
+                            <span class="config-accordion-title">
+                                <i class="bi bi-grid-3x3-gap"></i>
+                                <span>Posição no Slide (Grid)</span>
+                            </span>
+                            <i class="bi bi-chevron-down config-accordion-chevron"></i>
+                        </div>
+                        <div class="collapse" id="collapsePosicaoGrid">
+                            <div class="config-accordion-body">
+                                <div class="pos-grid-panel" id="posGridPanel" style="padding-top: 0;">
+                                    <div id="posGridVideoNotice" style="display:none; font-size:0.74rem; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:10px; text-align:center;">
+                                        <i class="bi bi-camera-reels me-1"></i> O template Vídeo ocupa 100% do slide em tela cheia.
+                                    </div>
+                                    <div id="posGridControlsWrap">
+                                    <div class="pos-grid-group-label">
+                                        <span>Conteúdo do Slide</span>
+                                        <span class="pos-grid-badge" id="posGridContentBadge">Todas as 9 posições</span>
+                                    </div>
+                                    <div class="pos-grid-cards-row pos-grid-3cols" id="posGridContentRow">
+                                        <!-- Grid Título -->
+                                        <div class="pos-grid-card" id="posGridCardTitulo">
+                                            <span class="pos-grid-card-title"><i class="bi bi-type-h1"></i> Título</span>
+                                            <div class="pos-grid-matrix" data-grid-target="posTitulo" role="group" aria-label="Posição do Título">
+                                                <button type="button" class="pos-grid-btn" data-pos="top-left" title="Superior Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-center" title="Superior Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-right" title="Superior Direito"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-left" title="Meio Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-center" title="Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-right" title="Meio Direito"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Inferior Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-center" title="Inferior Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Inferior Direito"></button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Grid Texto / Subtítulo -->
+                                        <div class="pos-grid-card" id="posGridCardTexto">
+                                            <span class="pos-grid-card-title"><i class="bi bi-text-paragraph"></i> Texto</span>
+                                            <div class="pos-grid-matrix" data-grid-target="posTexto" role="group" aria-label="Posição do Texto">
+                                                <button type="button" class="pos-grid-btn" data-pos="top-left" title="Superior Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-center" title="Superior Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-right" title="Superior Direito"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-left" title="Meio Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-center" title="Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-right" title="Meio Direito"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Inferior Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-center" title="Inferior Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Inferior Direito"></button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Grid Imagem -->
+                                        <div class="pos-grid-card" id="posGridCardImagem">
+                                            <span class="pos-grid-card-title"><i class="bi bi-image"></i> Imagem</span>
+                                            <div class="pos-grid-matrix" data-grid-target="posImagem" role="group" aria-label="Posição da Imagem">
+                                                <button type="button" class="pos-grid-btn" data-pos="top-left" title="Superior Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-center" title="Superior Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-right" title="Superior Direito"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-left" title="Meio Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-center" title="Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="middle-right" title="Meio Direito"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Inferior Esquerdo"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-center" title="Inferior Centro"></button>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Inferior Direito"></button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="pos-grid-group-label mt-2">
+                                        <span>Logos &amp; ODS</span>
+                                        <span class="pos-grid-badge pos-grid-badge-corners" id="posGridCornersBadge">Apenas 4 cantos</span>
+                                    </div>
+                                    <div class="pos-grid-cards-row pos-grid-2cols">
+                                        <!-- Grid Logos (Somente 4 cantos) -->
+                                        <div class="pos-grid-card" id="posGridCardLogos">
+                                            <span class="pos-grid-card-title"><i class="bi bi-award"></i> Logos</span>
+                                            <div class="pos-grid-matrix pos-grid-corners-only" data-grid-target="posLogos" role="group" aria-label="Posição das Logos (apenas cantos)">
+                                                <button type="button" class="pos-grid-btn" data-pos="top-left" title="Canto Superior Esquerdo"></button>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-right" title="Canto Superior Direito"></button>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Canto Inferior Esquerdo"></button>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Canto Inferior Direito"></button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Grid ODS (Somente 4 cantos) -->
+                                        <div class="pos-grid-card" id="posGridCardOds">
+                                            <span class="pos-grid-card-title"><i class="bi bi-globe"></i> ODS</span>
+                                            <div class="pos-grid-matrix pos-grid-corners-only" data-grid-target="posOds" role="group" aria-label="Posição dos ODS (apenas cantos)">
+                                                <button type="button" class="pos-grid-btn" data-pos="top-left" title="Canto Superior Esquerdo"></button>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <button type="button" class="pos-grid-btn" data-pos="top-right" title="Canto Superior Direito"></button>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-left" title="Canto Inferior Esquerdo"></button>
+                                                <span class="pos-grid-cell-locked" title="Indisponível — apenas cantos"></span>
+                                                <button type="button" class="pos-grid-btn" data-pos="bottom-right" title="Canto Inferior Direito"></button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" id="btnResetPosicoesGrid" class="btn btn-sm btn-outline-secondary w-100 mt-2" style="font-size: 0.72rem; padding: 4px 8px; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                                        <i class="bi bi-arrow-counterclockwise"></i> Restaurar posições padrão
+                                    </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
-                <div class="config-slots-section mt-3">
-                    <div class="slots-header" data-bs-toggle="collapse" data-bs-target="#collapseLogos" role="button" aria-expanded="false" aria-controls="collapseLogos" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                        <h4>Logos no Slide</h4>
-                        <i class="bi bi-chevron-down" style="font-size: 0.9rem; color: #64748b;"></i>
-                    </div>
-                    <div class="collapse" id="collapseLogos">
-                        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom: 16px; font-size: 0.85rem; color: #334155; padding-top: 8px;">
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-logo-item" value="barueri" checked> Prefeitura de Barueri</label>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-logo-item" value="sit"> Sec. Inovação (SIT)</label>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-logo-item" value="inovacao"> Inovação Barueri</label>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-logo-item" value="tv"> TV Inovação</label>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-logo-item" value="onu"> ONU BR</label>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="chkLogoCustom"> Logo Personalizada</label>
-                            <div id="fgLogoCustom" style="display:none; padding-left: 20px;">
-                                <input type="file" id="inputUploadLogoCustom" accept="image/*" class="form-control" style="font-size:0.75rem; padding:4px;">
-                                <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none btn-abrir-acervo-midia mt-1" data-target="customLogoImg" style="font-size: 0.75rem; color: #0052ff; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-folder-symlink"></i> Escolher Logo do Acervo</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="slots-header" data-bs-toggle="collapse" data-bs-target="#collapseExtras" role="button" aria-expanded="false" aria-controls="collapseExtras" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                        <h4>Elementos extras</h4>
-                        <i class="bi bi-chevron-down" style="font-size: 0.9rem; color: #64748b;"></i>
-                    </div>
-                    <div class="collapse" id="collapseExtras">
-                        <div class="slot-toggle-row" style="margin-top: 8px;">
-                            <div class="slot-row-label">
-                                <img src="https://sdgs.un.org/sites/default/files/2023-08/SDG_logo_without_UN_emblem_Square_Transparent_WEB.png" style="width:16px;">
-                                <span>ODS</span>
-                            </div>
-                            <label class="switch-ap">
-                                <input type="checkbox" id="toggleODS">
-                                <span class="slider-ap"></span>
-                            </label>
-                        </div>
-                        <div id="fgODSSelect" style="display: none; margin-top: 8px; display:flex; flex-direction:column; gap:6px;">
-                            <div id="odsSelectsContainer" style="display:flex; flex-direction:column; gap:6px;">
-                                <!-- selects gerados pelo JS -->
-                            </div>
-                            <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddOds" style="font-size:0.8rem;">
-                                <i class="bi bi-plus-circle"></i> Adicionar ODS
-                            </button>
-                        </div>
-                        <div class="slot-toggle-row">
-                            <div class="slot-row-label">
-                                <i class="bi bi-qr-code"></i>
-                                <span>QR Code</span>
-                            </div>
-                            <label class="switch-ap">
-                                <input type="checkbox" id="toggleQR">
-                                <span class="slider-ap"></span>
-                            </label>
-                        </div>
-                        <div class="form-group" id="fgQRLink" style="display: none; padding-left: 0; margin-top: 8px;">
-                            <label style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px; display:block;">Link do QR Code:</label>
-                            <input type="url" id="inputQRLink" class="form-control" placeholder="https://..." style="font-size:0.85rem; padding:8px 12px;">
-                        </div>
-                    </div>
-                </div>
+                <!-- Botão Primário no Rodapé do Painel -->
+                <button type="button" class="btn-config-salvar" id="btnSalvarPainel">
+                    <i class="bi bi-floppy"></i>
+                    <span>Salvar Alterações</span>
+                </button>
 
             </form>
         </aside>
@@ -1715,5 +1845,5 @@
     "salvarUrl": url_for('apresentacao.salvar_apresentacao')
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=6.3"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=7.5"></script>
 {% endblock %}
