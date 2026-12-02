@@ -51,10 +51,15 @@ class CriarApresentacaoForm(FlaskForm):
 
     template_inicial = SelectField('Template do Primeiro Slide', choices=[
         ('capa', 'Slide de Capa Oficial'),
+        ('modulos_pilares', 'Módulos e Pilares (Kit CIT)'),
         ('indicadores', 'Indicadores & Métricas'),
         ('grafico', 'Gráficos com Chart.js'),
         ('imagem_texto', 'Imagem + Texto'),
-        ('mapa', 'Mapa Interativo'), ('apresentador', 'Apresentador / Perfil de Autoridade'), ('premios_marcos', 'Prêmios e Reconhecimentos'), ('encerramento', 'Slide de Encerramento')
+        ('mapa', 'Mapa Interativo'),
+        ('video', 'Vídeo em Tela Cheia'),
+        ('premios_marcos', 'Prêmios e Reconhecimentos'),
+        ('apresentador', 'Apresentador / Perfil de Autoridade'),
+        ('encerramento', 'Slide de Encerramento')
     ], default='capa')
 
     submit = SubmitField('Criar e Ir para o Editor')

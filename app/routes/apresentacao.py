@@ -99,14 +99,14 @@ def criar_apresentacao():
             except (ValueError, TypeError):
                 pass
         tpl_arg = (request.args.get('template') or '').strip()
-        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
+        if tpl_arg in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             form.template_inicial.data = tpl_arg
 
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
-        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
+        if tpl_escolhido not in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             tpl_escolhido = 'capa'
 
         # Criação da entidade Apresentacao apontando para a pasta (projeto_id) escolhida
@@ -137,7 +137,11 @@ def criar_apresentacao():
                 'modulos_pilares': 'DADOS GERAIS',
                 'indicadores': 'Plataforma integrada de dados da cidade.',
                 'grafico': 'Evolução no número de atendimentos e métricas setoriais.',
-                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
+                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.',
+                'mapa': 'Mapeamento territorial e indicadores por região.',
+                'video': 'Vídeo institucional em tela cheia.',
+                'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.',
+                'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
             }
 
             campos_iniciais = [
@@ -313,8 +317,15 @@ def salvar_apresentacao():
         for idx, item in enumerate(slides_data, start=1):
             codigo_template = item.get('template') or 'capa'
             template = Templates.query.filter_by(codigo=codigo_template).first()
-            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador', 'premios_marcos'):
-                nomes_tpl = {'encerramento': 'Encerramento', 'mapa': 'Mapa Interativo', 'apresentador': 'Apresentador / Perfil de Autoridade', 'premios_marcos': 'Prêmios e Reconhecimentos'}
+            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador', 'premios_marcos', 'video', 'modulos_pilares'):
+                nomes_tpl = {
+                    'encerramento': 'Encerramento',
+                    'mapa': 'Mapa Interativo',
+                    'apresentador': 'Apresentador / Perfil de Autoridade',
+                    'premios_marcos': 'Prêmios e Reconhecimentos',
+                    'video': 'Vídeo em Tela Cheia',
+                    'modulos_pilares': 'Módulos e Pilares'
+                }
                 template = Templates(nome=nomes_tpl.get(codigo_template, 'Template'), codigo=codigo_template, descricao='Template institucional')
                 db.session.add(template)
                 db.session.flush()
@@ -329,6 +340,26 @@ def salvar_apresentacao():
             db.session.add(slide)
             db.session.flush()
 
+            # Validação das posições de grid (9 posições para conteúdo, apenas 4 cantos para logos e ODS)
+            valid_grid_9 = {
+                'top-left', 'top-center', 'top-right',
+                'middle-left', 'middle-center', 'middle-right',
+                'bottom-left', 'bottom-center', 'bottom-right'
+            }
+            valid_corners_4 = {'top-left', 'top-right', 'bottom-left', 'bottom-right'}
+
+            pos_titulo = item.get('posTitulo') or ''
+            pos_texto = item.get('posTexto') or ''
+            pos_imagem = item.get('posImagem') or ''
+            pos_logos = item.get('posLogos') or 'top-left'
+            pos_ods = item.get('posOds') or 'top-right'
+
+            pos_titulo = pos_titulo if pos_titulo in valid_grid_9 else ''
+            pos_texto = pos_texto if pos_texto in valid_grid_9 else ''
+            pos_imagem = pos_imagem if pos_imagem in valid_grid_9 else ''
+            pos_logos = pos_logos if pos_logos in valid_corners_4 else 'top-left'
+            pos_ods = pos_ods if pos_ods in valid_corners_4 else 'top-right'
+
             # Mapeamento dos campos estruturados para a tabela CampoPreenchido
             campos_para_salvar = {
                 'titulo': item.get('titulo', ''),
@@ -338,6 +369,11 @@ def salvar_apresentacao():
                 'corTitulo': item.get('corTitulo'),
                 'corSubtitulo': item.get('corSubtitulo'),
                 'corFundo': item.get('corFundo', '#ffffff'),
+                'posTitulo': pos_titulo,
+                'posTexto': pos_texto,
+                'posImagem': pos_imagem,
+                'posLogos': pos_logos,
+                'posOds': pos_ods,
                 'ods': 'true' if item.get('ods') else 'false',
                 'odsNums': json.dumps(item.get('odsNums') or []) if item.get('odsNums') is not None else None,
                 'qr': 'true' if item.get('qr') else 'false',
@@ -346,6 +382,7 @@ def salvar_apresentacao():
                 'customLogoImg': item.get('customLogoImg'),
                 'bgCapa': item.get('bgCapa') or item.get('bgGeral'),
                 'imgTexto': item.get('imgTexto'),
+                'videoUrl': item.get('videoUrl', ''),
                 'chartType': item.get('chartType', 'line'),
                 'chartIndicador': item.get('chartIndicador'),
                 'periodo': item.get('periodo', 'Últimos 12 meses'),
@@ -464,6 +501,11 @@ def carregar_slides_apresentacao(apresentacao):
             'corTitulo': '#0f172a',
             'corSubtitulo': '#64748b',
             'corFundo': '#ffffff',
+            'posTitulo': '',
+            'posTexto': '',
+            'posImagem': '',
+            'posLogos': 'top-left',
+            'posOds': 'top-right',
             'logos': ['barueri'],
             'customLogoImg': None,
             'ods': False,
@@ -608,7 +650,7 @@ def editar_apresentacao(id):
     slides_iniciais = carregar_slides_apresentacao(apresentacao)
 
     tpl_query = (request.args.get('template') or '').strip()
-    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:
+    if tpl_query in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:
         slides_iniciais[0]['template'] = tpl_query
 
     if not slides_iniciais:
