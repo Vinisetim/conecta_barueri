@@ -3,7 +3,7 @@
 {% block title %}Editor de Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=8.0">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=8.1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 {% endblock %}
 
@@ -307,7 +307,7 @@
                             <p class="slide-subtitle-preview preview-subtitulo" style="position: relative; z-index: 1; margin: 0; font-size: 1.25cqw; color: #cbd5e1; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
                         </div>
 
-                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.3cqw 1.6cqw; grid-auto-rows: auto; align-content: center; padding: 1.8cqw 6cqw 2.2cqw;">
+                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.4cqw 1.6cqw; grid-auto-rows: auto; align-content: center; justify-content: center; padding: 1.8cqw 3.8cqw 2.2cqw;">
                             <!-- Renderizado dinamicamente via JS (3 a 4 troféus/selos) -->
                         </div>
                     </div>
@@ -972,9 +972,9 @@
                     <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label for="selectPremioCatalogo" style="font-size: 0.82rem; font-weight: 700; color: #92400e; margin: 0;">
-                                <i class="bi bi-trophy-fill me-1 text-warning"></i> Adicionar Troféu / Selo (3 a 4)
+                                <i class="bi bi-trophy-fill me-1 text-warning"></i> Adicionar Troféu / Selo (até 6)
                             </label>
-                            <span id="premiosCountBadge" style="font-size: 0.74rem; background: #fef3c7; color: #b45309; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #fcd34d;">4 / 4</span>
+                            <span id="premiosCountBadge" style="font-size: 0.74rem; background: #fef3c7; color: #b45309; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #fcd34d;">4 / 6</span>
                         </div>
                         <div style="display: flex; gap: 6px;">
                             <select id="selectPremioCatalogo" class="form-control-ap" style="flex: 1; font-size: 0.8rem; padding: 6px 8px; background: #ffffff;">
@@ -1903,5 +1903,5 @@
     "salvarUrl": url_for('apresentacao.salvar_apresentacao')
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=8.0"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=8.1"></script>
 {% endblock %}

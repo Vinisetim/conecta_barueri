@@ -1227,14 +1227,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (tpl === 'premios_marcos') {
             const listaP = Array.isArray(slide.premiosMarcos) && slide.premiosMarcos.length ? slide.premiosMarcos : getDefaultPremiosList();
-            const cols = listaP.length === 3 ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)';
+            const cols = listaP.length === 1 ? '1fr' : (listaP.length === 3 || listaP.length >= 5) ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)';
             return `
                 <div style="width:100%; height:100%; position:relative; background:#f8fafc; box-sizing:border-box; overflow:hidden; display:flex; flex-direction:column;">
                     <div style="flex:0 0 29%; ${premiosHeaderBgCss(slide)} display:flex; align-items:center; justify-content:center; padding:0 4px;">
                         <div style="font-size:4.4px; font-weight:800; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Prêmios e Reconhecimentos'}</div>
                     </div>
                     <div style="flex:1; display:grid; grid-template-columns:${cols}; gap:1.5px; padding:2px 3px; align-content:center;">
-                        ${listaP.slice(0, 4).map(p => `
+                        ${listaP.slice(0, 6).map(p => `
                             <div style="background:#ffffff; border:0.4px solid #e2e8f0; border-left:1.2px solid ${p.cor || '#d97706'}; border-radius:1.5px; padding:1px 1.5px; overflow:hidden;">
                                 <div style="font-size:2.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.15;">${escapeHtml(p.nome || '')}</div>
                                 <div style="font-size:2px; color:${p.cor || '#d97706'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${escapeHtml(p.categoria || '')}</div>
@@ -2978,22 +2978,37 @@ document.addEventListener("DOMContentLoaded", function() {
         ["bi-cpu-fill", "Tecnologia"]
     ];
 
+    function premiosGridColumns(qtd) {
+        if (qtd === 1) return "minmax(0, 60%)";
+        if (qtd === 3 || qtd >= 5) return "repeat(3, minmax(0, 1fr))";
+        return "repeat(2, minmax(0, 1fr))";
+    }
+
     function premiosCardsHtml(lista) {
-        const tres = lista.length === 3;
+        const qtd = lista.length;
+        const compacto = qtd === 3 || qtd >= 5;
+        const iconSize = qtd <= 2 ? 5.6 : (compacto ? 4.3 : 5.2);
+        const iconFont = qtd <= 2 ? 2.6 : (compacto ? 1.95 : 2.4);
+        const padCard = qtd <= 2 ? "1.4cqw 1.6cqw" : (compacto ? "1.0cqw 1.15cqw" : "1.15cqw 1.35cqw");
+        const titSize = qtd <= 2 ? 1.55 : (compacto ? 1.18 : 1.38);
+        const catSize = qtd <= 2 ? 1.0 : (compacto ? 0.82 : 0.92);
+        const entSize = qtd <= 2 ? 0.95 : (compacto ? 0.78 : 0.86);
+        const anoSize = qtd <= 2 ? 0.9 : (compacto ? 0.76 : 0.84);
+
         return lista.map((p, idx) => {
-            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
-            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
+            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed", "#06b6d4", "#ef4444"][idx % 6];
+            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill", "bi-star-fill", "bi-lightbulb-fill"][idx % 6];
             return `
-                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.5cqw solid ${cor}; border-radius: 1cqw; padding: 0.8cqw 1cqw; box-shadow: 0 0.3cqw 0.9cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${tres ? 'column' : 'row'}; align-items: ${tres ? 'flex-start' : 'center'}; gap: 1.1cqw; min-width: 0;">
-                    <div style="width: ${tres ? 4.4 : 5}cqw; height: ${tres ? 4.4 : 5}cqw; border-radius: ${p.imagem ? '1cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.2cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${tres ? 2 : 2.4}cqw; flex-shrink: 0; overflow: hidden;">
+                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.48cqw solid ${cor}; border-radius: 1cqw; padding: ${padCard}; box-shadow: 0 0.35cqw 1cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${compacto ? 'column' : 'row'}; align-items: ${compacto ? 'flex-start' : 'center'}; gap: ${compacto ? '0.85cqw' : '1.2cqw'}; min-width: 0; height: 100%;">
+                    <div style="width: ${iconSize}cqw; height: ${iconSize}cqw; border-radius: ${p.imagem ? '0.85cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.18cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${iconFont}cqw; flex-shrink: 0; overflow: hidden;">
                         ${p.imagem ? `<img src="${p.imagem}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : `<i class="bi ${icone}"></i>`}
                     </div>
-                    <div style="min-width: 0; flex: 1;">
-                        <div style="font-size: 1.25cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.2cqw;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
-                        <div style="font-size: 0.85cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw;">${escapeHtml(p.categoria || "Categoria")}</div>
-                        <div style="font-size: 0.8cqw; font-weight: 500; color: #64748b; line-height: 1.25;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
+                    <div style="min-width: 0; flex: 1; padding-right: ${compacto ? '0' : '3.8cqw'}; width: 100%;">
+                        <div style="font-size: ${titSize}cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.25cqw; overflow-wrap: break-word;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
+                        <div style="font-size: ${catSize}cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw; overflow-wrap: break-word;">${escapeHtml(p.categoria || "Categoria")}</div>
+                        <div style="font-size: ${entSize}cqw; font-weight: 500; color: #64748b; line-height: 1.25; overflow-wrap: break-word;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
                     </div>
-                    <span style="position: absolute; top: 0.5cqw; right: 0.7cqw; background: #0b1f4d; color: #ffffff; font-size: 0.8cqw; font-weight: 800; padding: 0.2cqw 0.7cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
+                    <span style="position: absolute; top: 0.65cqw; right: 0.8cqw; background: #0b1f4d; color: #ffffff; font-size: ${anoSize}cqw; font-weight: 800; padding: 0.2cqw 0.65cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
                 </div>
             `;
         }).join("");
@@ -3090,12 +3105,12 @@ document.addEventListener("DOMContentLoaded", function() {
         aplicarPremiosHeader(slide);
 
         if (premiosCountBadge) {
-            premiosCountBadge.textContent = `${lista.length} / 4`;
+            premiosCountBadge.textContent = `${lista.length} / 6`;
         }
 
-        // Renderiza no Palco do Slide (Grid de 3 ou 4 troféus/selos)
+        // Renderiza no Palco do Slide (Grid responsivo de 1 a 6 troféus/selos)
         if (premiosGridPreview) {
-            premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+            premiosGridPreview.style.gridTemplateColumns = premiosGridColumns(lista.length);
             premiosGridPreview.innerHTML = premiosCardsHtml(lista);
         }
 
@@ -3221,7 +3236,7 @@ document.addEventListener("DOMContentLoaded", function() {
     function renderPremiosMarcosPalcoOnly(slide) {
         if (!premiosGridPreview || !slide || !Array.isArray(slide.premiosMarcos)) return;
         const lista = slide.premiosMarcos;
-        premiosGridPreview.style.gridTemplateColumns = lista.length === 3 ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+        premiosGridPreview.style.gridTemplateColumns = premiosGridColumns(lista.length);
         premiosGridPreview.innerHTML = premiosCardsHtml(lista);
     }
 
@@ -3230,8 +3245,8 @@ document.addEventListener("DOMContentLoaded", function() {
             const s = slides.find(item => item.id === activeSlideId);
             if (!s) return;
             if (!Array.isArray(s.premiosMarcos)) s.premiosMarcos = getDefaultPremiosList();
-            if (s.premiosMarcos.length >= 4) {
-                alert("O grid comporta no máximo 4 troféus/selos por slide. Remova um item caso queira substituí-lo.");
+            if (s.premiosMarcos.length >= 6) {
+                alert("O grid comporta no máximo 6 troféus/selos por slide. Remova um item caso queira substituí-lo.");
                 return;
             }
             const key = selectPremioCatalogo ? selectPremioCatalogo.value : "custom";
