@@ -3,7 +3,7 @@
 {% block title %}Editor de Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.8">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=8.0">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 {% endblock %}
 
@@ -291,25 +291,23 @@
                     </div>
 
                     <!-- PRÊMIOS E RECONHECIMENTOS LAYOUT (Template 10 - premios_marcos) -->
-                    <div class="layout-premios-marcos" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
-                        <div class="slide-top-brand">
-                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
-                            <div class="slide-brand-text">
-                                <span>Prefeitura de</span>
-                                <strong>Barueri</strong>
+                    <div class="layout-premios-marcos" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; flex-direction: column; z-index: 2; overflow: hidden; border-radius: inherit; background: #f8fafc;">
+                        <!-- Faixa de cabeçalho escura editável -->
+                        <div class="premios-header" id="premiosHeaderBanner" style="position: relative; flex: 0 0 29%; background: linear-gradient(120deg, #0b1f4d 0%, #2e2a72 62%, #0b4a7a 100%); background-size: cover; background-position: center; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4.6cqw 8cqw 0.8cqw;">
+                            <div id="premiosHeaderShade" style="position: absolute; inset: 0; background: rgba(11,31,77,0.55); display: none; pointer-events: none;"></div>
+                            <div style="position: absolute; inset: 0; background-image: radial-gradient(circle at 12% 30%, rgba(56,182,216,0.35) 0, transparent 22%), radial-gradient(circle at 88% 70%, rgba(56,182,216,0.28) 0, transparent 26%), radial-gradient(rgba(255,255,255,0.14) 1.2px, transparent 1.4px); background-size: auto, auto, 1.8cqw 1.8cqw; pointer-events: none;"></div>
+                            <div class="slide-top-brand" style="position: absolute; top: 1.4cqw; left: 2cqw; background: #ffffff; border-radius: 0.8cqw; padding: 0.35cqw 0.9cqw; z-index: 2;">
+                                <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                                <div class="slide-brand-text">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
                             </div>
+                            <h1 class="slide-title-preview preview-titulo" style="position: relative; z-index: 1; margin: 0 0 0.4cqw 0; font-size: 3.4cqw; font-weight: 800; color: #ffffff; line-height: 1.12; letter-spacing: 0.02em; text-transform: uppercase;">Prêmios e Reconhecimentos</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo" style="position: relative; z-index: 1; margin: 0; font-size: 1.25cqw; color: #cbd5e1; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
                         </div>
 
-                        <div class="premios-header" style="margin-top: 1cqw; margin-bottom: 1.2cqw;">
-                            <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 0.3cqw 1cqw; font-size: 0.9cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5cqw;">
-                                <i class="bi bi-trophy-fill text-warning"></i>
-                                <span>Excelência & Reconhecimento Público</span>
-                            </div>
-                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.35cqw 0; font-size: 3.3cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Prêmios e Reconhecimentos Oficiais</h1>
-                            <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; font-size: 1.38cqw; color: #64748b; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
-                        </div>
-
-                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2cqw; align-content: center;">
+                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.3cqw 1.6cqw; grid-auto-rows: auto; align-content: center; padding: 1.8cqw 6cqw 2.2cqw;">
                             <!-- Renderizado dinamicamente via JS (3 a 4 troféus/selos) -->
                         </div>
                     </div>
@@ -952,6 +950,25 @@
 
                 <!-- Prêmios e Reconhecimentos específicos (Template 10 - premios_marcos) -->
                 <div class="form-group-ap tpl-premios" style="display: none;">
+                    <!-- Faixa superior (cabeçalho) editável: cor ou imagem de fundo -->
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                        <label style="font-size: 0.82rem; font-weight: 700; color: #1e293b; display: block; margin-bottom: 8px;">
+                            <i class="bi bi-palette-fill me-1 text-primary"></i> Faixa Superior (Título)
+                        </label>
+                        <div style="display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
+                            <input type="color" id="inputPremiosHeaderCor" value="#2e2a72" style="width: 100%; height: 32px; padding: 0; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff;">
+                            <span style="font-size: 0.74rem; color: #64748b;">Cor de fundo da faixa</span>
+                        </div>
+                        <div class="media-upload-preview">
+                            <button type="button" class="btn-editor-visualizar" style="flex: 1; font-size: 0.8rem;" id="btnPremiosHeaderImg">
+                                <i class="bi bi-image me-1"></i> Imagem de fundo
+                            </button>
+                            <button type="button" class="btn-media-action" id="btnPremiosHeaderReset" style="background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; font-size: 0.8rem;" title="Restaurar faixa padrão">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </button>
+                            <input type="file" id="inputPremiosHeaderImg" accept="image/*" style="display: none;">
+                        </div>
+                    </div>
                     <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label for="selectPremioCatalogo" style="font-size: 0.82rem; font-weight: 700; color: #92400e; margin: 0;">
@@ -1736,7 +1753,8 @@
         object-fit: cover !important;
     }
 
-    .slide-surface.template-mapa {
+    .slide-surface.template-mapa,
+    .slide-surface.template-premios_marcos {
         padding: 0 !important;
         position: relative !important;
     }
@@ -1885,5 +1903,5 @@
     "salvarUrl": url_for('apresentacao.salvar_apresentacao')
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=7.8"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=8.0"></script>
 {% endblock %}

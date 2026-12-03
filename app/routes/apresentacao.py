@@ -414,7 +414,9 @@ def salvar_apresentacao():
                 'apresSecretaria': item.get('apresSecretaria'),
                 'apresFoto': item.get('apresFoto'),
                 'apresConquistas': json.dumps(item.get('apresConquistas') or []) if item.get('apresConquistas') is not None else None,
-                'premiosMarcos': json.dumps(item.get('premiosMarcos') or []) if item.get('premiosMarcos') is not None else None
+                'premiosMarcos': json.dumps(item.get('premiosMarcos') or []) if item.get('premiosMarcos') is not None else None,
+                'premiosHeaderCor': item.get('premiosHeaderCor'),
+                'premiosHeaderImg': item.get('premiosHeaderImg'),
             }
 
             origens_campos = item.get('origens_campos') or {}
@@ -552,6 +554,8 @@ def carregar_slides_apresentacao(apresentacao):
             'apresFoto': None,
             'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
             'premiosMarcos': [],
+            'premiosHeaderCor': None,
+            'premiosHeaderImg': None,
             'origens_campos': {}
         }
 
