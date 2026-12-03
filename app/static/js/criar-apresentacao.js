@@ -1816,16 +1816,16 @@ document.addEventListener("DOMContentLoaded", function() {
             const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed"][idx % 4];
             const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill"][idx % 4];
             return `
-                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.5cqw solid ${cor}; border-radius: 1cqw; padding: 0.8cqw 1cqw; box-shadow: 0 0.3cqw 0.9cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${tres ? 'column' : 'row'}; align-items: ${tres ? 'flex-start' : 'center'}; gap: 1.1cqw; min-width: 0;">
-                    <div style="width: ${tres ? 4.4 : 5}cqw; height: ${tres ? 4.4 : 5}cqw; border-radius: ${p.imagem ? '1cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.2cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${tres ? 2 : 2.4}cqw; flex-shrink: 0; overflow: hidden;">
+                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.5cqw solid ${cor}; border-radius: 1cqw; padding: 1.15cqw 1.35cqw; box-shadow: 0 0.35cqw 1cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${tres ? 'column' : 'row'}; align-items: ${tres ? 'flex-start' : 'center'}; gap: 1.2cqw; min-width: 0;">
+                    <div style="width: ${tres ? 5 : 5.8}cqw; height: ${tres ? 5 : 5.8}cqw; border-radius: ${p.imagem ? '1cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.2cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${tres ? 2.2 : 2.7}cqw; flex-shrink: 0; overflow: hidden;">
                         ${p.imagem ? `<img src="${p.imagem}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : `<i class="bi ${icone}"></i>`}
                     </div>
                     <div style="min-width: 0; flex: 1;">
-                        <div style="font-size: 1.25cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.2cqw;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
-                        <div style="font-size: 0.85cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw;">${escapeHtml(p.categoria || "Categoria")}</div>
-                        <div style="font-size: 0.8cqw; font-weight: 500; color: #64748b; line-height: 1.25;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
+                        <div style="font-size: 1.4cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.25cqw;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
+                        <div style="font-size: 0.95cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw;">${escapeHtml(p.categoria || "Categoria")}</div>
+                        <div style="font-size: 0.9cqw; font-weight: 500; color: #64748b; line-height: 1.25;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
                     </div>
-                    <span style="position: absolute; top: 0.5cqw; right: 0.7cqw; background: #0b1f4d; color: #ffffff; font-size: 0.8cqw; font-weight: 800; padding: 0.2cqw 0.7cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
+                    <span style="position: absolute; top: 0.65cqw; right: 0.85cqw; background: #0b1f4d; color: #ffffff; font-size: 0.88cqw; font-weight: 800; padding: 0.22cqw 0.75cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
                 </div>
             `;
         }).join("");
