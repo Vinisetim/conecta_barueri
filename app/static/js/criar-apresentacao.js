@@ -1173,27 +1173,28 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (tpl === 'grafico') {
             const cType = slide.chartType || 'line';
+            const cc = slide.chartCor || '#3b82f6';
             let chartSvg = '';
             if (cType === 'pie') {
-                chartSvg = `<div style="width:18px; height:18px; border-radius:50%; background:conic-gradient(#3b82f6 0% 45%, #60a5fa 45% 80%, #93c5fd 80% 100%);"></div>`;
+                chartSvg = `<div style="width:18px; height:18px; border-radius:50%; background:conic-gradient(${cc} 0% 45%, ${cc}aa 45% 80%, ${cc}55 80% 100%);"></div>`;
             } else if (cType === 'bar') {
                 chartSvg = `
                     <svg viewBox="0 0 60 22" style="width:80%; height:80%;">
-                        <rect x="3" y="11" width="6" height="11" fill="#3b82f6" rx="1"/>
-                        <rect x="13" y="5" width="6" height="17" fill="#3b82f6" rx="1"/>
-                        <rect x="23" y="9" width="6" height="13" fill="#3b82f6" rx="1"/>
-                        <rect x="33" y="2" width="6" height="20" fill="#3b82f6" rx="1"/>
-                        <rect x="43" y="6" width="6" height="16" fill="#3b82f6" rx="1"/>
-                        <rect x="53" y="1" width="6" height="21" fill="#3b82f6" rx="1"/>
+                        <rect x="3" y="11" width="6" height="11" fill="${cc}" rx="1"/>
+                        <rect x="13" y="5" width="6" height="17" fill="${cc}" rx="1"/>
+                        <rect x="23" y="9" width="6" height="13" fill="${cc}" rx="1"/>
+                        <rect x="33" y="2" width="6" height="20" fill="${cc}" rx="1"/>
+                        <rect x="43" y="6" width="6" height="16" fill="${cc}" rx="1"/>
+                        <rect x="53" y="1" width="6" height="21" fill="${cc}" rx="1"/>
                     </svg>`;
             } else {
                 chartSvg = `
                     <svg viewBox="0 0 60 22" style="width:85%; height:85%;">
-                        <path d="M 2,16 Q 12,12 20,14 T 38,6 T 58,2 L 58,22 L 2,22 Z" fill="rgba(59,130,246,0.15)"/>
-                        <polyline fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" points="2,16 12,11 20,14 30,8 38,6 50,8 58,2"/>
-                        <circle cx="20" cy="14" r="1.5" fill="#3b82f6"/>
-                        <circle cx="38" cy="6" r="1.5" fill="#3b82f6"/>
-                        <circle cx="58" cy="2" r="1.5" fill="#3b82f6"/>
+                        <path d="M 2,16 Q 12,12 20,14 T 38,6 T 58,2 L 58,22 L 2,22 Z" fill="${cc}26"/>
+                        <polyline fill="none" stroke="${cc}" stroke-width="2" stroke-linecap="round" points="2,16 12,11 20,14 30,8 38,6 50,8 58,2"/>
+                        <circle cx="20" cy="14" r="1.5" fill="${cc}"/>
+                        <circle cx="38" cy="6" r="1.5" fill="${cc}"/>
+                        <circle cx="58" cy="2" r="1.5" fill="${cc}"/>
                     </svg>`;
             }
 
@@ -1209,11 +1210,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     <div style="position:relative; z-index:1; display:flex; flex-direction:column; height:100%;">
                         ${logoHtml}
                         <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; line-height:1;">${title || 'Gráfico'}</div>
-                        <div style="flex:1; margin-top:2px; background:#f8fafc; border:0.5px solid #e2e8f0; border-radius:2px; display:flex; flex-direction:column; padding:2px;">
-                            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-                                <span style="font-size:3px; font-weight:700; color:#1e293b;">Total</span>
-                                <span style="font-size:2.5px; background:#e2e8f0; color:#475569; padding:0.5px 1.5px; border-radius:1px;">${slide.periodo || '12 meses'}</span>
-                            </div>
+                        <div style="flex:1; margin-top:2px; display:flex; flex-direction:column; padding:1px 0;">
                             <div style="flex:1; display:flex; align-items:flex-end; justify-content:center;">
                                 ${chartSvg}
                             </div>
@@ -2746,7 +2743,13 @@ document.addEventListener("DOMContentLoaded", function() {
             unidadeMedida = ind.unidade_medida || '';
         }
 
-        // Atualiza o subtítulo interno do card de gráfico com o nome da série ativa
+        const corDefault = (slide.chartFonte || 'manual') === 'manual' ? '#0d6efd' : corPrincipal;
+        corPrincipal = slide.chartCor || corDefault;
+
+        const inputChartCor = document.getElementById("inputChartCor");
+        if (inputChartCor) inputChartCor.value = corPrincipal;
+
+        // Atualiza o subtítulo interno do gráfico com o nome da série ativa
         const chartBoxTitle = document.querySelector('.gra-main-chart h4');
         if (chartBoxTitle) chartBoxTitle.textContent = nomeMetrica;
 
@@ -2758,6 +2761,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     data: valores,
                     borderColor: corPrincipal,
                     backgroundColor: type === "line" ? corPrincipal + '25' : corPrincipal,
+                    pointBackgroundColor: corPrincipal,
                     borderWidth: type === "line" ? 3 : 0,
                     tension: 0.35,
                     fill: type === "line",
@@ -2783,7 +2787,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             };
         } else if (type === "pie") {
-            const coresPie = ['#0052ff', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
+            const coresPie = slide.chartCor
+                ? [corPrincipal, corPrincipal + 'cc', corPrincipal + '99', corPrincipal + '66', corPrincipal + '44']
+                : ['#0052ff', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
             data = {
                 labels: labels.slice(-5),
                 datasets: [{
@@ -4118,14 +4124,13 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    const selectPeriodo = document.getElementById("selectPeriodo");
-    if(selectPeriodo) {
-        selectPeriodo.addEventListener("change", (e) => {
+    const inputChartCor = document.getElementById("inputChartCor");
+    if (inputChartCor) {
+        inputChartCor.addEventListener("input", (e) => {
             const slide = slides.find(s => s.id === activeSlideId);
             if (slide && slide.template === "grafico") {
-                slide.periodo = e.target.value;
-                const previewPeriodo = document.getElementById("previewPeriodo");
-                if(previewPeriodo) previewPeriodo.textContent = slide.periodo;
+                slide.chartCor = e.target.value;
+                renderChart(slide);
                 updateActiveThumbnail();
             }
         });
