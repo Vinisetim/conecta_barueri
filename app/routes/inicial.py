@@ -1,8 +1,11 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from app import db, bcrypt
-from app.models import Pasta, Projeto, Apresentacao, Slide, Senha
-from app.services.cache_service import obter_pastas_usuario_cacheadas
+from app import db, bcrypt, cache
+from app.models import Pasta, Projeto, Apresentacao, Slide, Senha, Usuario
+from app.services.cache_service import (
+    obter_pastas_usuario_cacheadas,
+    limpar_cache_usuario_sessao
+)
 
 app_bp = Blueprint('app', __name__)
 
@@ -50,21 +53,29 @@ def atualizar_perfil():
         return redirect(url_for('app.perfil'))
 
     try:
-        current_user.nome = nome
-        current_user.email = email
+        # Busca a entidade real no banco via SQLAlchemy ORM (current_user é CachedUser leve em cache)
+        usuario_db = db.session.get(Usuario, current_user.id)
+        if not usuario_db:
+            flash('Usuário não encontrado no banco de dados.', 'danger')
+            return redirect(url_for('app.perfil'))
+
+        usuario_db.nome = nome
+        usuario_db.email = email
 
         if nova_senha:
             if len(nova_senha) < 4:
                 flash('A nova senha deve ter pelo menos 4 caracteres.', 'warning')
                 return redirect(url_for('app.perfil'))
             senha_hash = bcrypt.generate_password_hash(nova_senha).decode('utf-8')
-            if current_user.senha_obj:
-                current_user.senha_obj.senha = senha_hash
+            if usuario_db.senha_obj:
+                usuario_db.senha_obj.senha = senha_hash
             else:
-                nova_credencial = Senha(usuario_id=current_user.id, senha=senha_hash)
+                nova_credencial = Senha(usuario_id=usuario_db.id, senha=senha_hash)
                 db.session.add(nova_credencial)
 
         db.session.commit()
+        # Invalida imediatamente o cache de sessão para refletir nome/e-mail atualizados
+        limpar_cache_usuario_sessao(usuario_db.id)
         flash('Suas informações de perfil foram atualizadas com sucesso!', 'success')
     except Exception as e:
         db.session.rollback()

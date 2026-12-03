@@ -134,12 +134,19 @@ document.addEventListener("DOMContentLoaded", () => {
             const vWrap = document.getElementById("videoPlayerWrapper");
             if (vWrap) vWrap.innerHTML = "";
         }
+        if (tpl !== "imagem_texto") {
+            const itVWrap = document.getElementById("itVideoWrapper");
+            if (itVWrap) {
+                itVWrap.innerHTML = "";
+                itVWrap.style.display = "none";
+            }
+        }
 
         // 3. Cor/Imagem de fundo da superfície
         const bgImgUrl = slide.bgGeral || slide.bgCapa;
-        if (tpl === "modulos_pilares" && slide.mp_estilo === "linha_tempo") {
+        if (tpl === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo") {
             activeSlideSurface.style.backgroundImage = "";
-            activeSlideSurface.style.background = "#081026";
+            activeSlideSurface.style.background = slide.corFundo || "#ffffff";
         } else if (tpl === "video") {
             activeSlideSurface.style.backgroundImage = "";
             activeSlideSurface.style.background = "#000000";
@@ -218,16 +225,28 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         // 6. Atualizar Textos Gerais (Título e Subtítulo)
+        const videoTitleOverlay = document.getElementById("videoTitleOverlay");
+        const rawTitulo = (slide.titulo || "").trim();
+        if (videoTitleOverlay) {
+            videoTitleOverlay.style.display = (tpl === "video" && rawTitulo) ? "flex" : "none";
+        }
         if (currentLayout) {
             const titulos = currentLayout.querySelectorAll(".preview-titulo, .slide-title-preview");
             titulos.forEach(el => {
-                if (tpl === "modulos_pilares" && slide.mp_estilo === "linha_tempo") {
-                    el.textContent = slide.titulo || "DADOS GERAIS";
+                if (el.classList.contains("video-title-text")) {
+                    el.textContent = rawTitulo;
+                    const isDarkDefault = !slide.corTitulo || ["#0f172a", "#0f2454"].includes(String(slide.corTitulo).toLowerCase());
+                    el.style.setProperty("color", isDarkDefault ? "#ffffff" : slide.corTitulo, "important");
+                    if (slide.tamanhoTitulo) el.style.setProperty("font-size", `${Math.max(parseFloat(slide.tamanhoTitulo) || 4.8, 2.2)}cqw`, "important");
                 } else {
-                    el.textContent = slide.titulo || "";
+                    if (tpl === "modulos_pilares" && slide.mp_estilo === "linha_tempo") {
+                        el.textContent = slide.titulo || "Módulos e Pilares";
+                    } else {
+                        el.textContent = slide.titulo || "";
+                    }
+                    if (slide.corTitulo) el.style.color = slide.corTitulo;
+                    if (slide.tamanhoTitulo) el.style.fontSize = `${slide.tamanhoTitulo}cqw`;
                 }
-                if (slide.corTitulo) el.style.color = slide.corTitulo;
-                if (slide.tamanhoTitulo) el.style.fontSize = `${slide.tamanhoTitulo}cqw`;
             });
 
             const subtitulos = currentLayout.querySelectorAll(".preview-subtitulo, .slide-subtitle-preview");
@@ -362,8 +381,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     : [];
                 if (mpOdsBanner) mpOdsBanner.style.display = odsKits.length > 0 ? "flex" : "none";
                 mpOdsBadgesRow.innerHTML = odsKits.map(n => `
-                    <div style="width: 2.2cqw; height: 2.2cqw; border-radius: 4px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                        <img src="/static/img/ods/${n}.png" alt="ODS ${n}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.parentElement.innerHTML='<span style=\\'font-size:0.75cqw;font-weight:800;color:#0052ff;\\'>${n}</span>';">
+                    <div class="ods-official-tile" style="width: 2.5cqw; height: 2.5cqw; background: #00689D;">
+                        <img src="/static/img/ods/${n}.svg" alt="ODS ${n}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:0.85cqw;font-weight:900;color:#fff;&quot;>${n}</span>';">
                     </div>
                 `).join("");
             }
@@ -526,11 +545,65 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // --- TEMPLATE 5: IMAGEM + TEXTO ---
+    // --- TEMPLATE 5: IMAGEM + TEXTO (SUPORTA IMAGEM OU VÍDEO NO MESMO LAYOUT) ---
     function renderSlideImagemTexto(slide) {
         const previewImg = document.getElementById("previewImgTexto") || (layoutImgTexto ? layoutImgTexto.querySelector(".it-img") : null);
-        if (previewImg) {
-            previewImg.src = slide.imgTexto || "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=80";
+        const itVideoWrapper = document.getElementById("itVideoWrapper");
+        const isVideo = (slide.itMidiaTipo === "video");
+
+        if (isVideo && itVideoWrapper) {
+            if (previewImg) previewImg.style.display = "none";
+            itVideoWrapper.style.display = "flex";
+            const url = (slide.itVideoUrl || "").trim();
+            if (!url) {
+                itVideoWrapper.innerHTML = `
+                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.8cqw; color:#94a3b8; text-align:center; padding:1.6cqw; width:100%; height:100%;">
+                        <i class="bi bi-camera-video" style="font-size:3.2cqw; color:#38bdf8;"></i>
+                        <span style="font-size:1.15cqw; font-weight:700; color:#e2e8f0;">Vídeo não informado</span>
+                    </div>
+                `;
+                return;
+            }
+            const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/i);
+            if (ytMatch) {
+                const vidId = ytMatch[1];
+                itVideoWrapper.innerHTML = `
+                    <iframe src="https://www.youtube.com/embed/${vidId}?autoplay=0&controls=1&rel=0&modestbranding=1"
+                        style="width: 100%; height: 100%; border: none; display: block;"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                    </iframe>
+                `;
+                return;
+            }
+            const vmMatch = url.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/i);
+            if (vmMatch) {
+                const vidId = vmMatch[3];
+                itVideoWrapper.innerHTML = `
+                    <iframe src="https://player.vimeo.com/video/${vidId}?autoplay=0&controls=1"
+                        style="width: 100%; height: 100%; border: none; display: block;"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allow="autoplay; fullscreen; picture-in-picture"
+                        allowfullscreen>
+                    </iframe>
+                `;
+                return;
+            }
+            itVideoWrapper.innerHTML = `
+                <video src="${escapeHtml(url)}" controls playsinline
+                    style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                </video>
+            `;
+        } else {
+            if (itVideoWrapper) {
+                itVideoWrapper.innerHTML = "";
+                itVideoWrapper.style.display = "none";
+            }
+            if (previewImg) {
+                previewImg.style.display = "block";
+                previewImg.src = slide.imgTexto || "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=80";
+            }
         }
     }
 
@@ -921,14 +994,101 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
     }
 
-    // --- SLOTS GLOBAIS: ODS & QR CODE ---
+    // --- LOGOS DINÂMICAS COM ESCALA ADAPTATIVA ---
+    function buildPublicLogosHtml(slide) {
+        const logos = Array.isArray(slide.logos) ? slide.logos : ["barueri"];
+        if (logos.length === 0) return "";
+
+        const forceLightCard = (slide.template === "video");
+        const hasBg = !forceLightCard && (!!(slide.bgGeral || slide.bgCapa) || isDarkHexPublic(slide.corFundo));
+        const textColor = hasBg ? "#ffffff" : "#0f172a";
+        const barueriColor = hasBg ? "#ffffff" : "#0284c7";
+
+        const activeCount = logos.filter(l => l !== "custom" || !!slide.customLogoImg).length;
+        const scaleMap = { 1: 0.90, 2: 0.78, 3: 0.66, 4: 0.56 };
+        const f = activeCount <= 4 ? (scaleMap[activeCount] || 0.90) : 0.48;
+        const sz = (base) => `${(base * f).toFixed(2)}cqw`;
+
+        let html = `<div class="slide-logos-row" data-logo-count="${activeCount}" style="display:flex; align-items:center; gap:${sz(1.6)}; flex-wrap:nowrap; white-space:nowrap;">`;
+
+        if (logos.includes("barueri")) {
+            html += `
+            <div style="display:flex; align-items:center; gap:${sz(0.7)}; flex-shrink:0;">
+                <img src="/static/img/logo-barueri.jpeg" style="width:${sz(3.6)}; height:${sz(3.6)}; object-fit:contain; border-radius:0.4cqw;">
+                <div style="display:flex; flex-direction:column; line-height:1.05;">
+                    <span style="font-size:${sz(1.05)}; font-weight:600; color:${textColor}; text-transform:uppercase; letter-spacing:0.02em;">Prefeitura de</span>
+                    <span style="font-size:${sz(1.85)}; font-weight:800; color:${barueriColor}; text-transform:uppercase;">Barueri</span>
+                </div>
+            </div>`;
+        }
+        if (logos.includes("sit")) {
+            html += `
+            <div style="display:flex; flex-direction:column; line-height:1.05; text-align:right; flex-shrink:0;">
+                <span style="font-size:${sz(0.95)}; font-weight:700; color:${textColor}; opacity:0.9;">SECRETARIA DE</span>
+                <span style="font-size:${sz(1.25)}; font-weight:900; color:${textColor};">INOVAÇÃO E</span>
+                <span style="font-size:${sz(1.1)}; font-weight:800; color:${textColor};">TECNOLOGIA</span>
+            </div>`;
+        }
+        if (logos.includes("inovacao")) {
+            html += `
+            <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                <i class="bi bi-cpu" style="font-size:${sz(2.5)}; color:${textColor};"></i>
+                <div style="display:flex; flex-direction:column; line-height:1.02;">
+                    <span style="font-size:${sz(1.55)}; font-weight:900; color:${textColor};">INOVAÇÃO</span>
+                    <span style="font-size:${sz(0.92)}; font-weight:600; color:${textColor}; letter-spacing:0.06em;">BARUERI</span>
+                </div>
+            </div>`;
+        }
+        if (logos.includes("tv")) {
+            html += `
+            <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                <i class="bi bi-play-btn" style="font-size:${sz(2.5)}; color:${textColor};"></i>
+                <span style="font-size:${sz(1.45)}; font-weight:900; color:${textColor}; line-height:1;">TV INOVAÇÃO</span>
+            </div>`;
+        }
+        if (logos.includes("onu")) {
+            html += `
+            <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                <i class="bi bi-globe-americas" style="font-size:${sz(2.5)}; color:${textColor};"></i>
+                <div style="display:flex; flex-direction:column; line-height:1.05;">
+                    <span style="font-size:${sz(0.9)}; font-weight:600; color:${textColor};">Projetos alinhados</span>
+                    <span style="font-size:${sz(1.45)}; font-weight:900; color:${textColor};">ONU BR</span>
+                </div>
+            </div>`;
+        }
+        if (logos.includes("custom") && slide.customLogoImg) {
+            html += `
+            <div style="display:flex; align-items:center; flex-shrink:0;">
+                <img src="${slide.customLogoImg}" style="height:${sz(3.4)}; max-width:${sz(11)}; object-fit:contain;">
+            </div>`;
+        }
+
+        html += `</div>`;
+        return html;
+    }
+
+    // --- SLOTS GLOBAIS: LOGOS, ODS OFICIAIS & QR CODE ---
     function renderSlideSlots(slide) {
-        // ODS (posicionado dinamicamente em um dos 4 cantos)
+        // Atualiza logos em todos os templates (incluindo Vídeo e Módulos/Pilares)
+        if (activeSlideSurface) {
+            const logosHtml = buildPublicLogosHtml(slide);
+            activeSlideSurface.querySelectorAll(".slide-top-brand, .mp-logos-container").forEach(el => {
+                if (!logosHtml) {
+                    el.style.display = "none";
+                    el.innerHTML = "";
+                } else {
+                    el.style.display = "flex";
+                    el.innerHTML = logosHtml;
+                }
+            });
+        }
+
+        // ODS (posicionado dinamicamente em um dos 4 cantos com imagens oficiais SVG da ONU Brasil)
         let odsCornerContainer = document.getElementById("publicOdsCorner");
         if (!odsCornerContainer && activeSlideSurface) {
             odsCornerContainer = document.createElement("div");
             odsCornerContainer.id = "publicOdsCorner";
-            odsCornerContainer.style.cssText = "position: absolute; top: 2.2cqw; right: 2.5cqw; z-index: 1000; display: flex; gap: 0.5cqw;";
+            odsCornerContainer.style.cssText = "position: absolute; top: 2.2cqw; right: 2.5cqw; z-index: 1000;";
             activeSlideSurface.appendChild(odsCornerContainer);
         }
         if (slotODS) {
@@ -938,14 +1098,18 @@ document.addEventListener("DOMContentLoaded", () => {
         if (odsCornerContainer) {
             const tplAtual = slide.template || "capa";
             const isMpLinha = (tplAtual === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo");
-            if (slide.ods && tplAtual !== "video" && !isMpLinha) {
-                odsCornerContainer.style.display = "flex";
-                const nums = Array.isArray(slide.odsNums) && slide.odsNums.length > 0 ? slide.odsNums : ["11"];
-                odsCornerContainer.innerHTML = nums.map(num => `
-                    <div class="slot-badge-ods" style="width: 3.4cqw; height: 3.4cqw; border-radius: 0.5cqw; overflow: hidden; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center;">
-                        <img src="/static/img/ods/${num}.png" alt="ODS ${num}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.parentElement.innerHTML='<span style=\\'font-size:1.1cqw;font-weight:800;color:#0052ff;\\'>${num}</span>';">
-                    </div>
-                `).join("");
+            const nums = Array.isArray(slide.odsNums) ? slide.odsNums.filter(Boolean) : [];
+            if (slide.ods && nums.length > 0 && !isMpLinha) {
+                const cols = nums.length <= 5 ? nums.length : Math.min(Math.ceil(nums.length / 2), 9);
+                const tileSize = nums.length <= 4 ? "4.1cqw" : (nums.length <= 8 ? "3.3cqw" : "2.65cqw");
+                const tileGap = nums.length <= 8 ? "0.45cqw" : "0.3cqw";
+                odsCornerContainer.style.display = "block";
+                odsCornerContainer.innerHTML = `<div style="display: grid; grid-template-columns: repeat(${cols}, auto); gap: ${tileGap}; align-items: center;">` +
+                    nums.map(num => `
+                        <div class="ods-official-tile" style="width: ${tileSize}; height: ${tileSize}; background: #00689D;">
+                            <img src="/static/img/ods/${num}.svg" alt="ODS ${num}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:1.4cqw;font-weight:900;color:#fff;&quot;>${num}</span>';">
+                        </div>
+                    `).join("") + `</div>`;
             } else {
                 odsCornerContainer.style.display = "none";
                 odsCornerContainer.innerHTML = "";
@@ -1126,9 +1290,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const isMpLinhaTempo = (tpl === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo");
         const effectivePosLogos = (isMpLinhaTempo && (!posLogos || posLogos === "top-left"))
             ? "top-right"
-            : posLogos;
+            : (posLogos || (tpl === "video" ? "bottom-right" : ""));
 
-        if (effectivePosLogos && tpl !== "video") {
+        if (effectivePosLogos) {
             activeSlideSurface.setAttribute("data-has-pos-logos", "1");
             activeSlideSurface.setAttribute("data-pos-logos", effectivePosLogos);
         } else {
@@ -1160,30 +1324,35 @@ document.addEventListener("DOMContentLoaded", () => {
             mpBgWrap.style.right = (safePosImagem === "middle-right") ? "0" : "auto";
         }
 
-        if (tpl !== "video") {
-            if (isHeaderOrCol) {
-                const applyAlign = (el, p) => {
-                    const col = p.split("-")[1] || "left";
-                    el.style.setProperty("text-align", col, "important");
-                    el.style.setProperty("width", "100%", "important");
-                    el.style.setProperty("align-self", col === "center" ? "center" : (col === "right" ? "flex-end" : "flex-start"), "important");
-                };
-                if (safePosTitulo) activeSlideSurface.querySelectorAll(".preview-titulo").forEach(el => applyAlign(el, safePosTitulo));
-                if (safePosTexto) activeSlideSurface.querySelectorAll(".preview-subtitulo").forEach(el => applyAlign(el, safePosTexto));
-            } else {
-                const sameCell = !!(safePosTitulo && safePosTexto && safePosTitulo === safePosTexto);
-                const isMapa = (tpl === "mapa");
+        if (isHeaderOrCol) {
+            const applyAlign = (el, p) => {
+                const col = p.split("-")[1] || "left";
+                el.style.setProperty("text-align", col, "important");
+                el.style.setProperty("width", "100%", "important");
+                el.style.setProperty("align-self", col === "center" ? "center" : (col === "right" ? "flex-end" : "flex-start"), "important");
+            };
+            if (safePosTitulo) activeSlideSurface.querySelectorAll(".preview-titulo").forEach(el => applyAlign(el, safePosTitulo));
+            if (safePosTexto) activeSlideSurface.querySelectorAll(".preview-subtitulo").forEach(el => applyAlign(el, safePosTexto));
+        } else {
+            const sameCell = !!(safePosTitulo && safePosTexto && safePosTitulo === safePosTexto);
+            const isMapa = (tpl === "mapa");
 
-                if (safePosTitulo) {
-                    activeSlideSurface.querySelectorAll(".preview-titulo").forEach(el => {
-                        applyNineGridToElement(el, safePosTitulo, { sameCell, isTitulo: true, isMapa });
-                    });
-                }
-                if (safePosTexto) {
-                    activeSlideSurface.querySelectorAll(".preview-subtitulo").forEach(el => {
-                        applyNineGridToElement(el, safePosTexto, { sameCell, isTexto: true, isMapa });
-                    });
-                }
+            if (safePosTitulo) {
+                const targetTitulos = (tpl === "video")
+                    ? activeSlideSurface.querySelectorAll(".layout-video .video-title-text")
+                    : activeSlideSurface.querySelectorAll(".preview-titulo");
+                targetTitulos.forEach(el => {
+                    applyNineGridToElement(el, safePosTitulo, { sameCell, isTitulo: true, isMapa });
+                    if (tpl === "video") {
+                        el.style.setProperty("z-index", "26", "important");
+                        el.style.setProperty("pointer-events", "none", "important");
+                    }
+                });
+            }
+            if (safePosTexto && tpl !== "video") {
+                activeSlideSurface.querySelectorAll(".preview-subtitulo").forEach(el => {
+                    applyNineGridToElement(el, safePosTexto, { sameCell, isTexto: true, isMapa });
+                });
             }
         }
 
@@ -1400,7 +1569,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Navegação por clique (esquerda 25% = anterior, restante = próximo)
     if (previewModal) {
         previewModal.addEventListener("click", (e) => {
-            if (e.target.closest("#slideMapContainer, .leaflet-container, #mapaCalloutLayer, .map-callout-card, #mapaPontosInteresseCard, #slideVideoContainer, video, iframe, button, a, input, select, textarea")) {
+            if (e.target.closest("#slideMapContainer, .leaflet-container, #mapaCalloutLayer, .map-callout-card, #mapaPontosInteresseCard, #slideVideoContainer, #itVideoWrapper, video, iframe, button, a, input, select, textarea")) {
                 return;
             }
             const clickX = e.clientX;

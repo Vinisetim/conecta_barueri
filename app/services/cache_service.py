@@ -1,7 +1,108 @@
 import os
 from datetime import datetime
+from flask_login import UserMixin
+from sqlalchemy.orm import selectinload
 from app import db, cache
-from app.models import Pasta, Apresentacao, Slide, Templates, Indicador
+from app.models import Pasta, Apresentacao, Slide, Templates, Indicador, Usuario
+
+
+# ==============================================================================
+# OBJETO LEVE DE SESSÃO DO USUÁRIO PARA CACHE (EVITA QUERY A CADA REQUEST)
+# ==============================================================================
+
+class CachedUser(UserMixin):
+    """
+    Representação leve e segura do usuário autenticado em memória (SimpleCache).
+    Armazena apenas atributos não-sensíveis de sessão para o Flask-Login,
+    evitando idas repetidas ao PostgreSQL/Supabase a cada requisição HTTP
+    e prevenindo DetachedInstanceError.
+    """
+    __slots__ = ('id', 'nome', 'email', 'admin', 'status')
+
+    def __init__(self, id, nome, email, admin=False, status=True):
+        self.id = int(id)
+        self.nome = nome or ''
+        self.email = email or ''
+        self.admin = bool(admin)
+        self.status = bool(status)
+
+    @property
+    def iniciais(self):
+        """Retorna as iniciais do nome do usuário (ex: 'Equipe de DEV' -> 'ED')."""
+        if not self.nome or not self.nome.strip():
+            return "US"
+        partes = [p for p in self.nome.strip().split() if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
+        if not partes:
+            partes = self.nome.strip().split()
+        if len(partes) >= 2:
+            return (partes[0][0] + partes[-1][0]).upper()
+        return partes[0][:2].upper()
+
+    @property
+    def is_active(self):
+        """Contas desativadas (status=False) são barradas pelo Flask-Login."""
+        return bool(self.status)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'nome': self.nome,
+            'email': self.email,
+            'admin': self.admin,
+            'status': self.status,
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            id=data['id'],
+            nome=data.get('nome', ''),
+            email=data.get('email', ''),
+            admin=data.get('admin', False),
+            status=data.get('status', True),
+        )
+
+
+def get_user_session_cache_key(user_id):
+    return f"user_session_{user_id}"
+
+
+def obter_usuario_sessao_cacheado(user_id, ttl=120):
+    """
+    Recupera o objeto CachedUser a partir do SimpleCache (TTL padrão: 120s).
+    Em caso de cache miss, consulta o banco via SQLAlchemy ORM (db.session.get)
+    e grava apenas os metadados leves no cache.
+    """
+    try:
+        uid = int(user_id)
+    except (ValueError, TypeError):
+        return None
+
+    cache_key = get_user_session_cache_key(uid)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return CachedUser.from_dict(cached)
+
+    usuario_db = db.session.get(Usuario, uid)
+    if not usuario_db:
+        return None
+
+    user_obj = CachedUser(
+        id=usuario_db.id,
+        nome=usuario_db.nome,
+        email=usuario_db.email,
+        admin=usuario_db.admin,
+        status=usuario_db.status,
+    )
+    cache.set(cache_key, user_obj.to_dict(), timeout=ttl)
+    return user_obj
+
+
+def limpar_cache_usuario_sessao(user_id):
+    """Invalida imediatamente o cache de sessão de um usuário após alterações no banco."""
+    if not user_id:
+        return
+    cache.delete(get_user_session_cache_key(user_id))
 
 # ==============================================================================
 # ESTRUTURA COMPATÍVEL COM JINJA2 E SERIALIZAÇÃO JSON
@@ -62,24 +163,26 @@ def obter_pastas_usuario_cacheadas(user_id, is_admin=False, as_objects=True):
             return [DictObject(p) for p in cached_data]
         return cached_data
 
-    # Consulta segura ao banco de dados utilizando SQLAlchemy ORM
+    # Consulta otimizada via SQLAlchemy ORM com Eager Loading (selectinload):
+    # Reduz dezenas de queries N+1 para apenas 3 queries (Pasta -> Apresentacao -> Slide)
+    # e evita carregar s.campos (especialmente imagens Base64 pesadas) na listagem de pastas.
+    base_query = Pasta.query.options(
+        selectinload(Pasta.apresentacoes).selectinload(Apresentacao.slides)
+    )
     if is_admin:
-        pastas = Pasta.query.order_by(Pasta.nome.asc()).all()
+        pastas = base_query.order_by(Pasta.nome.asc()).all()
     else:
-        pastas = Pasta.query.filter_by(usuario_id=user_id).order_by(Pasta.nome.asc()).all()
+        pastas = base_query.filter_by(usuario_id=user_id).order_by(Pasta.nome.asc()).all()
 
     pastas_data = []
     for p in pastas:
         apresentacoes_data = []
         for ap in p.apresentacoes:
-            slides_data = []
-            for s in ap.slides:
-                campos_data = [{'chave_campo': c.chave_campo, 'valor_manual': c.valor_manual} for c in s.campos]
-                slides_data.append({
-                    'id': s.id,
-                    'ordem': s.ordem,
-                    'campos': campos_data
-                })
+            # Armazena apenas metadados leves dos slides (id e ordem), sem trafegar s.campos / Base64
+            slides_data = [
+                {'id': s.id, 'ordem': s.ordem}
+                for s in ap.slides
+            ]
 
             apresentacoes_data.append({
                 'id': ap.id,
@@ -87,6 +190,7 @@ def obter_pastas_usuario_cacheadas(user_id, is_admin=False, as_objects=True):
                 'projeto_id': ap.pasta_id,
                 'nome': ap.nome,
                 'data_criacao': ap.data_criacao,
+                'total_slides': len(slides_data),
                 'slides': slides_data,
                 'pasta': {'id': p.id, 'nome': p.nome, 'capa_uri': p.capa_uri},
                 'projeto': {'id': p.id, 'nome': p.nome, 'capa_uri': p.capa_uri}

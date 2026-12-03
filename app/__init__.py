@@ -4,12 +4,14 @@ from flask_bcrypt import Bcrypt
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
 from flask_caching import Cache
+from flask_compress import Compress
 
 # Instancia as extensões fora de create_app() para poder ser importadas em outros arquivos
 bcrypt = Bcrypt()
 login_manager = LoginManager()
 db = SQLAlchemy()
 cache = Cache()
+compress = Compress()
 
 
 def create_app():
@@ -27,15 +29,27 @@ def create_app():
         raw_uri = raw_uri.replace('postgres://', 'postgresql://', 1)
     app.config['SQLALCHEMY_DATABASE_URI'] = raw_uri
 
-    # Configuração de Cache com SimpleCache (em memória para Templates, Indicadores e Pastas de usuário)
+    # Pool de conexões persistentes para PostgreSQL/Supabase (evita handshakes SSL repetidos)
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        'pool_size': 10,
+        'max_overflow': 20,
+        'pool_recycle': 280,
+        'pool_pre_ping': True
+    }
+
+    # Cache HTTP de arquivos estáticos no navegador (24 horas)
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 86400
+
+    # Configuração de Cache com SimpleCache (em memória para Sessão, Templates, Indicadores e Pastas)
     app.config['CACHE_TYPE'] = os.environ.get('CACHE_TYPE', 'SimpleCache')
     app.config['CACHE_DEFAULT_TIMEOUT'] = int(os.environ.get('CACHE_DEFAULT_TIMEOUT', 300))
 
-    # Conecta extensões ao app
+    # Conecta extensões ao app (incluindo compressão HTTP Gzip/Brotli)
     bcrypt.init_app(app)
     login_manager.init_app(app)
     db.init_app(app)
     cache.init_app(app)
+    compress.init_app(app)
 
     # Configurações do Flask-Login para controle de sessão e segurança
     # Define a rota de login padrão para redirecionamento de usuários não autenticados

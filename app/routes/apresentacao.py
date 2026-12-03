@@ -349,13 +349,14 @@ def salvar_apresentacao():
             pos_titulo = item.get('posTitulo') or ''
             pos_texto = item.get('posTexto') or ''
             pos_imagem = item.get('posImagem') or ''
-            pos_logos = item.get('posLogos') or 'top-left'
+            default_logos_pos = 'bottom-right' if codigo_template == 'video' else 'top-left'
+            pos_logos = item.get('posLogos') or default_logos_pos
             pos_ods = item.get('posOds') or 'top-right'
 
             pos_titulo = pos_titulo if pos_titulo in valid_grid_9 else ''
             pos_texto = pos_texto if pos_texto in valid_grid_9 else ''
             pos_imagem = pos_imagem if pos_imagem in valid_grid_9 else ''
-            pos_logos = pos_logos if pos_logos in valid_corners_4 else 'top-left'
+            pos_logos = pos_logos if pos_logos in valid_corners_4 else default_logos_pos
             pos_ods = pos_ods if pos_ods in valid_corners_4 else 'top-right'
 
             # Mapeamento dos campos estruturados para a tabela CampoPreenchido
@@ -380,6 +381,8 @@ def salvar_apresentacao():
                 'customLogoImg': item.get('customLogoImg'),
                 'bgCapa': item.get('bgCapa') or item.get('bgGeral'),
                 'imgTexto': item.get('imgTexto'),
+                'itMidiaTipo': item.get('itMidiaTipo', 'imagem'),
+                'itVideoUrl': item.get('itVideoUrl', ''),
                 'videoUrl': item.get('videoUrl', ''),
                 'chartType': item.get('chartType', 'line'),
                 'chartIndicador': item.get('chartIndicador'),
@@ -515,6 +518,8 @@ def carregar_slides_apresentacao(apresentacao):
             'bgCapa': None,
             'bgGeral': None,
             'imgTexto': None,
+            'itMidiaTipo': 'imagem',
+            'itVideoUrl': '',
             'videoUrl': '',
             'chartType': 'line',
             'chartIndicador': 1,

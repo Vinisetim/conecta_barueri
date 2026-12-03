@@ -4,13 +4,13 @@ from flask_login import UserMixin
 @login_manager.user_loader
 def load_user(user_id):
     """
-    Callback obrigatório do Flask-Login para restaurar o objeto de usuário a partir do ID da sessão.
-    Utiliza db.session.get() (padrão moderno do SQLAlchemy) e trata conversões inválidas de forma segura.
+    Callback obrigatório do Flask-Login para restaurar o usuário da sessão.
+    Utiliza SimpleCache (chave isolada 'user_session_<id>', TTL 120s) retornando
+    um objeto leve CachedUser(UserMixin) para eliminar a query de autenticação
+    a cada requisição HTTP, mantendo 100% de compatibilidade com Flask-Login.
     """
-    try:
-        return db.session.get(Usuario, int(user_id))
-    except (ValueError, TypeError):
-        return None
+    from app.services.cache_service import obter_usuario_sessao_cacheado
+    return obter_usuario_sessao_cacheado(user_id, ttl=120)
 
 class Usuario(UserMixin, db.Model):
     # Configurações da tabela e isolamento no schema 'login'

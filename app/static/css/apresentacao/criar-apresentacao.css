@@ -355,30 +355,38 @@
     background: #f1f5f9;
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-md);
-    padding: 12px 16px;
+    padding: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     min-height: 0;
+    container-type: size;
 }
 
-/* SuperfÃ­cie Proporcional 16:9 ajustada Ã  altura disponÃ­vel */
+/* Superfície Proporcional 16:9 ocupando toda a área cinza disponível sem distorcer */
 .slide-surface {
     width: 100%;
-    max-width: 660px;
+    max-width: 100%;
     max-height: 100%;
     aspect-ratio: 16 / 9;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: var(--radius-lg);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-    padding: 18px 22px;
+    padding: 2.2cqw 2.8cqw;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
     overflow: hidden;
+}
+
+.canvas-stage > .slide-surface {
+    width: min(100cqw, calc(100cqh * 16 / 9));
+    height: min(100cqh, calc(100cqw * 9 / 16));
+    max-width: 100%;
+    max-height: 100%;
 }
 
 /* Topo do Slide */
@@ -806,6 +814,16 @@ input:checked + .slider-ap:before {
         height: auto;
         overflow: visible;
     }
+
+    .canvas-stage {
+        container-type: inline-size;
+        height: auto;
+    }
+
+    .canvas-stage > .slide-surface {
+        width: 100%;
+        height: auto;
+    }
 }
 
 .media-thumb-box {
@@ -997,6 +1015,16 @@ input:checked + .slider-ap:before {
         height: auto;
         overflow: visible;
     }
+
+    .canvas-stage {
+        container-type: inline-size;
+        height: auto;
+    }
+
+    .canvas-stage > .slide-surface {
+        width: 100%;
+        height: auto;
+    }
 }
 /* ADIÇÕES AO CSS DO EDITOR PARA SUPORTAR NOVOS TEMPLATES */
 
@@ -1137,10 +1165,6 @@ input:checked + .slider-ap:before {
     position: relative !important;
     overflow: hidden !important;
     background: #000000 !important;
-}
-.slide-surface.template-video .global-slots-container,
-.slide-surface.template-video .slide-top-brand {
-    display: none !important;
 }
 .layout-video {
     position: absolute !important;
@@ -1481,7 +1505,7 @@ input:checked + .slider-ap:before {
     position: static !important;
 }
 
-.slide-surface[data-has-pos-logos="1"]:not(.template-video) .slide-top-brand {
+.slide-surface[data-has-pos-logos="1"] .slide-top-brand {
     position: absolute !important;
     z-index: 950 !important;
     margin: 0 !important;
@@ -1532,28 +1556,28 @@ input:checked + .slider-ap:before {
     word-break: break-word;
 }
 
-.slide-surface[data-pos-logos="top-left"]:not(.template-video) .slide-top-brand {
+.slide-surface[data-pos-logos="top-left"] .slide-top-brand {
     top: 2cqw !important;
     left: 2.5cqw !important;
     right: auto !important;
     bottom: auto !important;
 }
 
-.slide-surface[data-pos-logos="top-right"]:not(.template-video) .slide-top-brand {
+.slide-surface[data-pos-logos="top-right"] .slide-top-brand {
     top: 2cqw !important;
     right: 2.5cqw !important;
     left: auto !important;
     bottom: auto !important;
 }
 
-.slide-surface[data-pos-logos="bottom-left"]:not(.template-video) .slide-top-brand {
+.slide-surface[data-pos-logos="bottom-left"] .slide-top-brand {
     bottom: 2cqw !important;
     left: 2.5cqw !important;
     right: auto !important;
     top: auto !important;
 }
 
-.slide-surface[data-pos-logos="bottom-right"]:not(.template-video) .slide-top-brand {
+.slide-surface[data-pos-logos="bottom-right"] .slide-top-brand {
     bottom: 2cqw !important;
     right: 2.5cqw !important;
     left: auto !important;
@@ -2253,4 +2277,88 @@ input:checked + .slider-ap:before {
     border-radius: 0.6cqw;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+/* ==============================================================
+   IMAGEM + TEXTO (SUPORTE A VÍDEO NO MESMO LAYOUT) & VÍDEO COM TÍTULO/LOGOS/ODS
+   ============================================================== */
+.it-video-wrapper {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    background: #0f172a;
+    border-radius: inherit;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.it-video-wrapper iframe,
+.it-video-wrapper video {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    border: 0;
+    display: block;
+    object-fit: cover;
+}
+
+.video-title-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4cqw 6cqw;
+    box-sizing: border-box;
+}
+
+.video-title-overlay .video-title-text {
+    color: #ffffff;
+    font-weight: 900;
+    text-align: center;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75), 0 1px 4px rgba(0, 0, 0, 0.6);
+    margin: 0 !important;
+    line-height: 1.1;
+    max-width: 84%;
+    pointer-events: none;
+}
+
+.layout-video .video-brand-bar {
+    position: absolute;
+    bottom: 2cqw;
+    right: 2.5cqw;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 0.7cqw 1.3cqw;
+    border-radius: 0.9cqw;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+}
+
+/* Badges Oficiais das ODS (SVG ONU Brasil) */
+.ods-official-tile {
+    width: 4.5cqw;
+    height: 4.5cqw;
+    border-radius: 0.5cqw;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 0.25cqw 0.75cqw rgba(15, 23, 42, 0.24);
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ods-official-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }

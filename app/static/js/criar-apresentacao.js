@@ -388,6 +388,93 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 
+    // --- IMAGEM + TEXTO: SUPORTE A IMAGEM OU VÍDEO NO MESMO LAYOUT ---
+    function renderItVideo(slide) {
+        const itVideoWrapper = document.getElementById("itVideoWrapper");
+        if (!itVideoWrapper || !imgTextoCanvasImg) return;
+
+        const isVideo = (slide && slide.itMidiaTipo === "video");
+        if (!isVideo) {
+            itVideoWrapper.style.display = "none";
+            if (itVideoWrapper.dataset.renderedUrl) {
+                itVideoWrapper.innerHTML = "";
+                delete itVideoWrapper.dataset.renderedUrl;
+            }
+            imgTextoCanvasImg.style.display = "block";
+            return;
+        }
+
+        imgTextoCanvasImg.style.display = "none";
+        itVideoWrapper.style.display = "flex";
+
+        const url = (slide.itVideoUrl || "").trim();
+        if (itVideoWrapper.dataset.renderedUrl === url && itVideoWrapper.innerHTML.trim() !== "") {
+            return;
+        }
+        itVideoWrapper.dataset.renderedUrl = url;
+
+        if (!url) {
+            itVideoWrapper.innerHTML = `
+                <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.8cqw; color:#94a3b8; text-align:center; padding:1.6cqw; width:100%; height:100%;">
+                    <i class="bi bi-camera-video" style="font-size:3.2cqw; color:#38bdf8;"></i>
+                    <span style="font-size:1.2cqw; font-weight:700; color:#e2e8f0;">Vídeo do Slide</span>
+                    <span style="font-size:0.9cqw; max-width:82%; line-height:1.35;">Cole um link do YouTube, Vimeo ou envie um arquivo MP4/WebM no painel lateral</span>
+                </div>
+            `;
+            return;
+        }
+
+        const parsed = parseVideoUrl(url);
+        if (!parsed) {
+            itVideoWrapper.innerHTML = "";
+            return;
+        }
+
+        if (parsed.type === "youtube" || parsed.type === "vimeo") {
+            const safeEmbed = parsed.embedUrl.replace("autoplay=1", "autoplay=0");
+            itVideoWrapper.innerHTML = `
+                <iframe
+                    src="${safeEmbed}"
+                    style="width:100%; height:100%; border:none; display:block;"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen>
+                </iframe>
+            `;
+        } else {
+            itVideoWrapper.innerHTML = `
+                <video
+                    src="${escapeHtml(parsed.url)}"
+                    controls
+                    playsinline
+                    style="width:100%; height:100%; object-fit:cover; display:block;">
+                </video>
+            `;
+        }
+    }
+
+    function syncItMidiaUI(slide) {
+        if (!slide) return;
+        const tipo = (slide.itMidiaTipo === "video") ? "video" : "imagem";
+        slide.itMidiaTipo = tipo;
+
+        document.querySelectorAll(".it-midia-toggle-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.itMidia === tipo);
+        });
+
+        const boxImg = document.getElementById("boxItMidiaImagem");
+        const boxVid = document.getElementById("boxItMidiaVideo");
+        if (boxImg) boxImg.style.display = (tipo === "imagem") ? "block" : "none";
+        if (boxVid) boxVid.style.display = (tipo === "video") ? "block" : "none";
+
+        const inpItVid = document.getElementById("inputItVideoUrl");
+        if (inpItVid && document.activeElement !== inpItVid) {
+            inpItVid.value = slide.itVideoUrl || "";
+        }
+
+        renderItVideo(slide);
+    }
+
     function syncPilaresSlide(slide) {
         if (!slide) return;
 
@@ -617,17 +704,17 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         let html = `
-            <div style="width: 2.2cqw; height: 2.2cqw; background: #00689D; color: #fff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.4cqw; font-weight: 900; line-height: 1; padding: 0.2cqw; text-align: center; margin-right: 2px;">
+            <div style="width: 2.5cqw; height: 2.5cqw; background: #00689D; color: #fff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.42cqw; font-weight: 900; line-height: 1.05; padding: 0.2cqw; text-align: center; margin-right: 2px; flex-shrink: 0;">
                 <span>OBJETIVOS</span>
-                <span style="font-size: 0.3cqw;">ONU</span>
+                <span style="font-size: 0.34cqw;">ONU BR</span>
             </div>
         `;
         nums.forEach(num => {
             const opt = ODS_OPTIONS[num];
             if (!opt) return;
             html += `
-                <div style="width: 2.2cqw; height: 2.2cqw; background: ${opt.color}; color: #ffffff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2); text-align: center; padding: 0.2cqw;">
-                    <span style="font-size: 0.9cqw; font-weight: 900; line-height: 1;">${opt.num}</span>
+                <div class="ods-official-tile" style="width: 2.5cqw; height: 2.5cqw; background: ${opt.color};" title="ODS ${opt.num} — ${escapeHtml(opt.label)}">
+                    <img src="/static/img/ods/${opt.num}.svg" alt="ODS ${opt.num}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:0.95cqw;font-weight:900;color:#fff;&quot;>${opt.num}</span>';">
                 </div>
             `;
         });
@@ -790,7 +877,8 @@ document.addEventListener("DOMContentLoaded", function() {
         const logos = slide.logos || ["barueri"];
         if (logos.length === 0) return "";
 
-        const hasBg = !!(slide.bgGeral || slide.bgCapa) || isDarkHexColor(slide.corFundo);
+        const forceLightCard = (slide.template === "video");
+        const hasBg = !forceLightCard && (!!(slide.bgGeral || slide.bgCapa) || isDarkHexColor(slide.corFundo));
         const textColor = hasBg ? '#ffffff' : '#0f172a';
         const barueriColor = hasBg ? '#ffffff' : '#0284c7';
 
@@ -880,7 +968,7 @@ document.addEventListener("DOMContentLoaded", function() {
             odsBadge += slide.odsNums.map(num => {
                 const opt = ODS_OPTIONS[num];
                 if(!opt) return '';
-                return `<div style="width:7px; height:7px; background:${opt.color}; color:#fff; font-size:3.5px; font-weight:900; border-radius:1px; display:flex; align-items:center; justify-content:center; line-height:1;">${opt.num}</div>`;
+                return `<div style="width:9px; height:9px; background:${opt.color}; border-radius:1.5px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img src="/static/img/ods/${opt.num}.svg" alt="ODS ${opt.num}" style="width:100%; height:100%; object-fit:cover; display:block;"></div>`;
             }).join('');
             odsBadge += `</div>`;
         }
@@ -1009,12 +1097,23 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (tpl === 'imagem_texto') {
             const imgSrc = slide.imgTexto || 'https://images.unsplash.com/photo-1506744038136-46273834b3fb';
+            const isItVideo = (slide.itMidiaTipo === 'video');
+            const itParsed = isItVideo ? parseVideoUrl(slide.itVideoUrl || '') : null;
             const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
             const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
             const textColor = slide.corTitulo || defaultTextColor;
             const subColor = slide.corSubtitulo || defaultSubColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '6px';
             const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.5) + 'px' : '4.5px';
+
+            const mediaBoxHtml = isItVideo
+                ? `<div style="width:45%; height:100%; border-radius:2px; overflow:hidden; flex-shrink:0; background:#0b0f19; position:relative; display:flex; align-items:center; justify-content:center;">
+                        ${(itParsed && itParsed.type === 'youtube') ? `<img src="https://img.youtube.com/vi/${itParsed.id}/hqdefault.jpg" style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.78;">` : ''}
+                        <div style="position:relative; z-index:2; width:12px; height:12px; border-radius:50%; background:rgba(239,68,68,0.92); color:#fff; display:flex; align-items:center; justify-content:center;"><i class="bi bi-play-fill" style="font-size:7px; margin-left:0.5px;"></i></div>
+                   </div>`
+                : `<div style="width:45%; height:100%; border-radius:2px; overflow:hidden; flex-shrink:0; background:#f1f5f9; position:relative;">
+                        <img src="${imgSrc}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                   </div>`;
 
             const logoHtml = buildLogosHtml(slide, true);
             return `
@@ -1023,9 +1122,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     <div style="position:relative; z-index:1; display:flex; flex-direction:column; height:100%;">
                         ${logoHtml}
                         <div style="display:flex; flex:1; gap:4px; align-items:center; min-height:0;">
-                            <div style="width:45%; height:100%; border-radius:2px; overflow:hidden; flex-shrink:0; background:#f1f5f9; position:relative;">
-                                <img src="${imgSrc}" style="width:100%; height:100%; object-fit:cover; display:block;">
-                            </div>
+                            ${mediaBoxHtml}
                             <div style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:2px;">
                                 <div style="font-size:3.5px; font-weight:700; color:#64748b; text-transform:uppercase; line-height:1;">TÍTULO</div>
                                 <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Título'}</div>
@@ -1229,20 +1326,21 @@ document.addEventListener("DOMContentLoaded", function() {
         if (tpl === 'video') {
             const videoUrl = slide.videoUrl || '';
             const parsed = parseVideoUrl(videoUrl);
+            const logoHtml = buildLogosHtml(slide, true);
             let thumbImg = '';
             if (parsed && parsed.type === 'youtube') {
-                thumbImg = `<img src="https://img.youtube.com/vi/${parsed.id}/hqdefault.jpg" style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.8;">`;
+                thumbImg = `<img src="https://img.youtube.com/vi/${parsed.id}/hqdefault.jpg" style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.75;">`;
             }
+            const videoTitleBadge = title
+                ? `<div style="position:relative; z-index:2; font-size:6.2px; font-weight:900; color:#ffffff; text-shadow:0 1px 4px rgba(0,0,0,0.8); text-align:center; padding:0 4px; max-width:92%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${title}</div>`
+                : `<div style="position:relative; z-index:2; width:20px; height:20px; border-radius:50%; background:rgba(239, 68, 68, 0.95); color:#ffffff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.6);"><i class="bi bi-play-fill" style="font-size:12px; margin-left:1px;"></i></div>`;
             return `
                 <div style="width:100%; height:100%; position:relative; background:#0b0f19; box-sizing:border-box; overflow:hidden; display:flex; align-items:center; justify-content:center;">
                     ${thumbImg}
-                    <div style="position:relative; z-index:2; width:22px; height:22px; border-radius:50%; background:rgba(239, 68, 68, 0.95); color:#ffffff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.6);">
-                        <i class="bi bi-play-fill" style="font-size:13px; margin-left:1px;"></i>
-                    </div>
-                    <div style="position:absolute; bottom:2px; left:4px; right:4px; z-index:2; display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:3px; background:rgba(0,0,0,0.75); color:#ffffff; padding:0.5px 2px; border-radius:1px; font-weight:700;">Vídeo</span>
-                        <span style="font-size:3px; background:rgba(239,68,68,0.85); color:#ffffff; padding:0.5px 2px; border-radius:1px; font-weight:700;">16:9</span>
-                    </div>
+                    ${videoTitleBadge}
+                    ${logoHtml ? `<div style="position:absolute; bottom:2px; right:3px; z-index:3; background:rgba(255,255,255,0.92); padding:1px 3px; border-radius:1.5px;">${logoHtml}</div>` : ''}
+                    ${odsBadge}
+                    ${qrBadge}
                 </div>
             `;
         }
@@ -1568,10 +1666,23 @@ document.addEventListener("DOMContentLoaded", function() {
     function updatePreviewTexts() {
         const slide = slides.find(s => s.id === activeSlideId);
         if (!slide) return;
+        const rawTitulo = (slide.titulo || "").trim();
+        const videoTitleOverlay = document.getElementById("videoTitleOverlay");
+        if (videoTitleOverlay) {
+            videoTitleOverlay.style.display = (slide.template === "video" && rawTitulo) ? "flex" : "none";
+        }
         document.querySelectorAll(".preview-titulo").forEach(el => {
-            el.textContent = slide.titulo || "Título";
-            if (slide.corTitulo) el.style.setProperty('color', slide.corTitulo, 'important');
-            if (slide.tamanhoTitulo) el.style.setProperty('font-size', `${slide.tamanhoTitulo}cqw`, 'important');
+            if (el.classList.contains("video-title-text")) {
+                el.textContent = rawTitulo;
+                const corPadraoEscura = !slide.corTitulo || ["#0f172a", "#0f2454"].includes(slide.corTitulo.toLowerCase());
+                const corVideoTit = corPadraoEscura ? "#ffffff" : slide.corTitulo;
+                el.style.setProperty('color', corVideoTit, 'important');
+                if (slide.tamanhoTitulo) el.style.setProperty('font-size', `${Math.max(parseFloat(slide.tamanhoTitulo) || 4.8, 2.2)}cqw`, 'important');
+            } else {
+                el.textContent = slide.titulo || "Título";
+                if (slide.corTitulo) el.style.setProperty('color', slide.corTitulo, 'important');
+                if (slide.tamanhoTitulo) el.style.setProperty('font-size', `${slide.tamanhoTitulo}cqw`, 'important');
+            }
         });
         document.querySelectorAll(".preview-subtitulo").forEach(el => {
             el.textContent = slide.subtitulo || "Subtítulo";
@@ -1606,18 +1717,21 @@ document.addEventListener("DOMContentLoaded", function() {
         if(fgQRLink) fgQRLink.style.display = slide.qr ? "block" : "none";
         if (slide.qr && inputQRLink) inputQRLink.value = slide.qrLink || "";
 
-        // Build HTML for ODS
+        // Build HTML for ODS (Imagens oficiais ONU Brasil em SVG)
         const nums = (slide.odsNums || []).filter(v => v !== "");
         const hasOds = slide.ods && nums.length > 0;
         let odsHtml = '';
         if (hasOds) {
-            odsHtml = `<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6cqw; z-index: 1000;">`;
+            const cols = nums.length <= 5 ? nums.length : Math.min(Math.ceil(nums.length / 2), 9);
+            const tileSize = nums.length <= 4 ? "4.1cqw" : (nums.length <= 8 ? "3.3cqw" : "2.65cqw");
+            const tileGap = nums.length <= 8 ? "0.45cqw" : "0.3cqw";
+            odsHtml = `<div style="display: grid; grid-template-columns: repeat(${cols}, auto); gap: ${tileGap}; z-index: 1000; align-items: center;">`;
             nums.forEach(num => {
                 const opt = ODS_OPTIONS[num];
                 if(opt) {
                     odsHtml += `
-                    <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: ${opt.color}; color: #ffffff; width: 4.5cqw; height: 4.5cqw; border-radius: 0.6cqw; flex-shrink: 0; box-shadow: 0 0.3cqw 0.8cqw rgba(0,0,0,0.2); text-align: center;">
-                        <span style="font-size: 2.2cqw; font-weight: 900; line-height: 1;">${opt.num}</span>
+                    <div class="ods-official-tile" style="background-color: ${opt.color}; width: ${tileSize}; height: ${tileSize};" title="ODS ${opt.num} — ${escapeHtml(opt.label)}">
+                        <img src="/static/img/ods/${opt.num}.svg" alt="ODS ${opt.num}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:1.5cqw;font-weight:900;color:#fff;&quot;>${opt.num}</span>';">
                     </div>`;
                 }
             });
@@ -1655,6 +1769,9 @@ document.addEventListener("DOMContentLoaded", function() {
             document.getElementById('activeSlideSurface').appendChild(odsContainer);
         }
         const isMpLinhaTempo = (tpl === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo");
+        if (tpl === "modulos_pilares") {
+            renderMpOdsBadges(slide);
+        }
         odsContainer.innerHTML = isMpLinhaTempo ? '' : odsHtml;
         odsContainer.style.display = (isMpLinhaTempo || !odsHtml) ? 'none' : 'block';
 
@@ -1665,7 +1782,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const oldInd = document.getElementById('dyn-ind-slots');
         if(oldInd) oldInd.remove();
 
-        if (tpl === "capa" || tpl === "grafico" || tpl === "encerramento" || tpl === "apresentador" || tpl === "premios_marcos") {
+        if (tpl === "capa" || tpl === "grafico" || tpl === "encerramento" || tpl === "apresentador" || tpl === "premios_marcos" || tpl === "video") {
             if(globalContainer) globalContainer.innerHTML = combinedHtml;
         } else if (tpl === "imagem_texto") {
             // itOdsSlot is no longer used for ODS, but we can leave it empty
@@ -1922,15 +2039,15 @@ document.addEventListener("DOMContentLoaded", function() {
                 defaultOds: "top-right"
             },
             video: {
-                mode: "disabled",
-                badge: "Tela cheia",
-                cornersBadge: "Desativado",
-                posTitulo: [],
+                mode: "nine-grid",
+                badge: "Vídeo: Título em 9 posições",
+                cornersBadge: "Logos & ODS nos 4 cantos",
+                posTitulo: VALID_GRID_9,
                 posTexto: [],
                 posImagem: [],
-                posLogos: [],
-                posOds: [],
-                defaultLogos: "top-left",
+                posLogos: VALID_CORNERS_4,
+                posOds: VALID_CORNERS_4,
+                defaultLogos: "bottom-right",
                 defaultOds: "top-right"
             }
         };
@@ -1989,7 +2106,7 @@ document.addEventListener("DOMContentLoaded", function() {
             ? "top-right"
             : posLogos;
 
-        if (effectivePosLogos && tpl !== "video") {
+        if (effectivePosLogos) {
             surface.setAttribute("data-has-pos-logos", "1");
             surface.setAttribute("data-pos-logos", effectivePosLogos);
         } else {
@@ -2035,39 +2152,44 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         // 3. Aplicar posição de Título e Texto conforme o modo do template
-        if (tpl !== "video") {
-            const layout = getActiveLayoutContainer(surface, tpl, slide) || surface;
-            if (rules.mode === "header-align" || rules.mode === "column-split") {
-                // Alinhamento limpo no fluxo do cabeçalho/coluna (Esquerda / Centro / Direita) — ZERO sobreposição!
-                if (posTitulo) {
-                    layout.querySelectorAll(".preview-titulo").forEach(el => applyHeaderAlignToText(el, posTitulo));
-                }
-                if (posTexto) {
-                    layout.querySelectorAll(".preview-subtitulo").forEach(el => applyHeaderAlignToText(el, posTexto));
-                }
+        const layout = getActiveLayoutContainer(surface, tpl, slide) || surface;
+        if (rules.mode === "header-align" || rules.mode === "column-split") {
+            // Alinhamento limpo no fluxo do cabeçalho/coluna (Esquerda / Centro / Direita) — ZERO sobreposição!
+            if (posTitulo) {
+                layout.querySelectorAll(".preview-titulo").forEach(el => applyHeaderAlignToText(el, posTitulo));
+            }
+            if (posTexto) {
+                layout.querySelectorAll(".preview-subtitulo").forEach(el => applyHeaderAlignToText(el, posTexto));
+            }
 
-                // Em Módulos/Pilares Linha do Tempo: se logos forem top-left, inverte barra superior para nunca sobrepor o título
-                if (isMpLinhaTempo && mpTopRow && effectivePosLogos === "top-left") {
-                    mpTopRow.style.flexDirection = "row-reverse";
-                }
-                // Se ODS for bottom-left no Linha do Tempo, inverte rodapé (ODS esquerda, fontes direita)
-                if (isMpLinhaTempo && mpFooterRow && posOds === "bottom-left") {
-                    mpFooterRow.style.flexDirection = "row-reverse";
-                }
-            } else if (rules.mode === "nine-grid") {
-                const sameCell = !!(posTitulo && posTexto && posTitulo === posTexto);
-                const isMapa = (tpl === "mapa");
+            // Em Módulos/Pilares Linha do Tempo: se logos forem top-left, inverte barra superior para nunca sobrepor o título
+            if (isMpLinhaTempo && mpTopRow && effectivePosLogos === "top-left") {
+                mpTopRow.style.flexDirection = "row-reverse";
+            }
+            // Se ODS for bottom-left no Linha do Tempo, inverte rodapé (ODS esquerda, fontes direita)
+            if (isMpLinhaTempo && mpFooterRow && posOds === "bottom-left") {
+                mpFooterRow.style.flexDirection = "row-reverse";
+            }
+        } else if (rules.mode === "nine-grid") {
+            const sameCell = !!(posTitulo && posTexto && posTitulo === posTexto);
+            const isMapa = (tpl === "mapa");
 
-                if (posTitulo) {
-                    surface.querySelectorAll(".preview-titulo").forEach(el => {
-                        applyNineGridToElement(el, posTitulo, { sameCell, isTitulo: true, isMapa });
-                    });
-                }
-                if (posTexto) {
-                    surface.querySelectorAll(".preview-subtitulo").forEach(el => {
-                        applyNineGridToElement(el, posTexto, { sameCell, isTexto: true, isMapa });
-                    });
-                }
+            if (posTitulo) {
+                const targetTitulos = (tpl === "video")
+                    ? surface.querySelectorAll(".layout-video .video-title-text")
+                    : surface.querySelectorAll(".preview-titulo");
+                targetTitulos.forEach(el => {
+                    applyNineGridToElement(el, posTitulo, { sameCell, isTitulo: true, isMapa });
+                    if (tpl === "video") {
+                        el.style.setProperty("z-index", "26", "important");
+                        el.style.setProperty("pointer-events", "none", "important");
+                    }
+                });
+            }
+            if (posTexto) {
+                surface.querySelectorAll(".preview-subtitulo").forEach(el => {
+                    applyNineGridToElement(el, posTexto, { sameCell, isTexto: true, isMapa });
+                });
             }
         }
 
@@ -2477,14 +2599,19 @@ document.addEventListener("DOMContentLoaded", function() {
         const cornersBadge = document.getElementById("posGridCornersBadge");
         if (cornersBadge) cornersBadge.textContent = rules.cornersBadge;
 
-        // Oculta o card de Imagem nos templates que não possuem bloco de imagem (evita opções inúteis)
+        // Oculta cards de Texto/Imagem nos templates que não utilizam esses blocos
+        const cardTexto = document.getElementById("posGridCardTexto");
         const cardImagem = document.getElementById("posGridCardImagem");
         const contentRow = document.getElementById("posGridContentRow");
+        const hasTextoGrid = rules.posTexto.length > 0;
         const hasImagemGrid = rules.posImagem.length > 0;
+        if (cardTexto) cardTexto.style.display = hasTextoGrid ? "flex" : "none";
         if (cardImagem) cardImagem.style.display = hasImagemGrid ? "flex" : "none";
         if (contentRow) {
-            contentRow.classList.toggle("pos-grid-3cols", hasImagemGrid);
-            contentRow.classList.toggle("pos-grid-2cols", !hasImagemGrid);
+            const visibleCols = 1 + (hasTextoGrid ? 1 : 0) + (hasImagemGrid ? 1 : 0);
+            contentRow.classList.toggle("pos-grid-3cols", visibleCols === 3);
+            contentRow.classList.toggle("pos-grid-2cols", visibleCols === 2);
+            contentRow.style.gridTemplateColumns = visibleCols === 1 ? "1fr" : "";
         }
 
         const mapValues = {
@@ -2713,7 +2840,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if(btnRemoveBgGeral) btnRemoveBgGeral.style.display = "none";
         }
 
-        // Tratar imagem para Imagem + Texto
+        // Tratar imagem ou vídeo para Imagem + Texto
         if (slide.template === "imagem_texto") {
             if (slide.imgTexto) {
                 imgTextoCanvasImg.src = slide.imgTexto;
@@ -2722,6 +2849,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 imgTextoCanvasImg.src = "https://images.unsplash.com/photo-1506744038136-46273834b3fb";
                 imgTextoThumbPreview.src = "https://images.unsplash.com/photo-1506744038136-46273834b3fb";
             }
+            syncItMidiaUI(slide);
         }
     }
 
@@ -2759,6 +2887,13 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (val !== "video" && videoPlayerWrapper) {
             videoPlayerWrapper.innerHTML = "";
+        }
+        if (val !== "imagem_texto") {
+            const itVideoWrapper = document.getElementById("itVideoWrapper");
+            if (itVideoWrapper) {
+                itVideoWrapper.innerHTML = "";
+                delete itVideoWrapper.dataset.renderedUrl;
+            }
         }
 
         tplCapa.forEach(el => el.style.display = "none");
@@ -2831,7 +2966,7 @@ document.addEventListener("DOMContentLoaded", function() {
         } else if(val === "video") {
             if (layoutVideo) layoutVideo.style.display = "block";
             tplVideo.forEach(el => el.style.display = "block");
-            labelTitulo.textContent = "Título do Slide (Referência)";
+            labelTitulo.textContent = "Título sobre o Vídeo";
             fgSubtitulo.style.display = "none";
         }
 
@@ -3572,6 +3707,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if(slide.template === "video") {
                 slide.videoUrl = (slide.videoUrl !== undefined) ? slide.videoUrl : "https://www.youtube.com/watch?v=ScMzIvxBSi4";
                 if (inputVideoUrl) inputVideoUrl.value = slide.videoUrl || "";
+                updatePreviewTexts();
                 renderSlideVideo(slide);
             }
             renderThumbnails();
@@ -3766,6 +3902,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 const slide = slides.find(s => s.id === activeSlideId);
                 if (slide) {
                     slide.imgTexto = event.target.result;
+                    slide.itMidiaTipo = "imagem";
                     updatePreviewMedia();
                     updateActiveThumbnail();
                 }
@@ -3773,6 +3910,71 @@ document.addEventListener("DOMContentLoaded", function() {
             reader.readAsDataURL(file);
         }
     });
+
+    // Alternância Imagem | Vídeo no template Imagem + Texto
+    document.querySelectorAll(".it-midia-toggle-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.itMidiaTipo = (btn.dataset.itMidia === "video") ? "video" : "imagem";
+            syncItMidiaUI(slide);
+            updateActiveThumbnail();
+        });
+    });
+
+    const inputItVideoUrl = document.getElementById("inputItVideoUrl");
+    if (inputItVideoUrl) {
+        let itVideoDebounce = null;
+        inputItVideoUrl.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.itMidiaTipo = "video";
+            slide.itVideoUrl = e.target.value.trim();
+            clearTimeout(itVideoDebounce);
+            itVideoDebounce = setTimeout(() => {
+                renderItVideo(slide);
+                updateActiveThumbnail();
+            }, 250);
+        });
+        inputItVideoUrl.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.itMidiaTipo = "video";
+            slide.itVideoUrl = e.target.value.trim();
+            renderItVideo(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const btnLimparItVideoUrl = document.getElementById("btnLimparItVideoUrl");
+    if (btnLimparItVideoUrl) {
+        btnLimparItVideoUrl.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.itVideoUrl = "";
+            if (inputItVideoUrl) inputItVideoUrl.value = "";
+            renderItVideo(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const btnUploadItVideo = document.getElementById("btnUploadItVideo");
+    const inputUploadItVideo = document.getElementById("inputUploadItVideo");
+    if (btnUploadItVideo && inputUploadItVideo) {
+        btnUploadItVideo.addEventListener("click", () => inputUploadItVideo.click());
+        inputUploadItVideo.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            const blobUrl = URL.createObjectURL(file);
+            slide.itMidiaTipo = "video";
+            slide.itVideoUrl = blobUrl;
+            if (inputItVideoUrl) inputItVideoUrl.value = blobUrl;
+            syncItMidiaUI(slide);
+            updateActiveThumbnail();
+        });
+    }
 
     document.querySelectorAll(".btn-chart-type").forEach(btn => {
         btn.addEventListener("click", (e) => {
@@ -4216,13 +4418,13 @@ document.addEventListener("DOMContentLoaded", function() {
         if (canvasStage && activeSlideSurface) {
             canvasStage.innerHTML = "";
             canvasStage.appendChild(activeSlideSurface);
-            activeSlideSurface.style.maxWidth = "660px";
-            activeSlideSurface.style.maxHeight = "100%";
-            activeSlideSurface.style.width = "100%";
-            activeSlideSurface.style.height = "auto";
-            activeSlideSurface.style.border = "";
-            activeSlideSurface.style.borderRadius = "var(--radius-lg)";
-            activeSlideSurface.style.boxShadow = "0 6px 20px rgba(0, 0, 0, 0.06)";
+            activeSlideSurface.style.removeProperty("max-width");
+            activeSlideSurface.style.removeProperty("max-height");
+            activeSlideSurface.style.removeProperty("width");
+            activeSlideSurface.style.removeProperty("height");
+            activeSlideSurface.style.removeProperty("border");
+            activeSlideSurface.style.removeProperty("border-radius");
+            activeSlideSurface.style.removeProperty("box-shadow");
         }
 
         const curSlideClosed = slides.find(s => s.id === activeSlideId);

@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 
     <!-- Estilos do Canvas e Variáveis do Conecta Barueri -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.6">
 
     <style>
         /* Ajustes específicos para a visualização pública 100% tela inteira sem barras nem botões */
@@ -191,6 +191,7 @@
                         <div class="it-content-wrapper">
                             <div class="it-left">
                                 <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb" alt="Imagem" class="it-img">
+                                <div id="itVideoWrapper" class="it-video-wrapper" style="display: none;"></div>
                                 <div class="it-qr-slot"></div>
                             </div>
                             <div class="it-right">
@@ -454,9 +455,9 @@
                         </div>
                     </div>
 
-                    <!-- VÍDEO LAYOUT (TELA CHEIA SEM BORDAS) -->
+                    <!-- VÍDEO LAYOUT (COM TÍTULO, LOGOS, ODS E QR CODE) -->
                     <div class="layout-video" id="layoutVideo" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; background: #000000;">
-                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden;">
+                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden; z-index: 1;">
                             <div id="videoEmptyPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #94a3b8; padding: 2cqw; gap: 1cqw;">
                                 <div style="width: 6cqw; height: 6cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-size: 2.8cqw; color: #ef4444;">
                                     <i class="bi bi-play-circle-fill"></i>
@@ -467,6 +468,20 @@
                                 </p>
                             </div>
                             <div id="videoPlayerWrapper" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0;"></div>
+                        </div>
+
+                        <!-- Logos institucionais sobre o slide de vídeo -->
+                        <div class="slide-top-brand video-brand-bar">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+
+                        <!-- Título sobreposto ao vídeo -->
+                        <div class="video-title-overlay" id="videoTitleOverlay">
+                            <h1 class="slide-title-preview preview-titulo video-title-text">Título do Vídeo</h1>
                         </div>
                     </div>
 
@@ -499,6 +514,6 @@
     window.APRESENTACAO_ID = {{ apresentacao.id }};
     window.APRESENTACAO_NOME = {{ apresentacao.nome | tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/visualizar_publico.js') }}?v=7.5"></script>
+<script src="{{ url_for('static', filename='js/visualizar_publico.js') }}?v=7.6"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
 from app import db, bcrypt
+from app.services.cache_service import limpar_cache_usuario_sessao, limpar_cache_pastas_usuario
 from app.models import (
     Usuario,
     Senha,
@@ -207,6 +208,7 @@ def editar_usuario(id):
                 db.session.add(Senha(usuario_id=u.id, senha=senha_hash))
 
         db.session.commit()
+        limpar_cache_usuario_sessao(u.id)
 
         if request.is_json:
             return jsonify({
@@ -251,8 +253,11 @@ def excluir_usuario(id):
         if u.senha_obj:
             db.session.delete(u.senha_obj)
 
+        u_id = u.id
         db.session.delete(u)
         db.session.commit()
+        limpar_cache_usuario_sessao(u_id)
+        limpar_cache_pastas_usuario(u_id)
 
         if request.is_json:
             return jsonify({'status': 'sucesso', 'mensagem': 'Funcionário removido do banco de dados!'})

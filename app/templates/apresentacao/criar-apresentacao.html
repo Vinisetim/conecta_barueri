@@ -3,7 +3,7 @@
 {% block title %}Editor de Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.5">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 {% endblock %}
 
@@ -167,6 +167,7 @@
                         <div class="it-content-wrapper">
                             <div class="it-left">
                                 <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb" alt="Imagem" class="it-img">
+                                <div id="itVideoWrapper" class="it-video-wrapper" style="display: none;"></div>
                                 <div class="it-qr-slot"></div>
                             </div>
                             <div class="it-right">
@@ -430,9 +431,9 @@
                         </div>
                     </div>
 
-                    <!-- VÍDEO LAYOUT (TELA CHEIA SEM BORDAS) -->
+                    <!-- VÍDEO LAYOUT (COM TÍTULO, LOGOS, ODS E QR CODE) -->
                     <div class="layout-video" id="layoutVideo" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; background: #000000;">
-                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden;">
+                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden; z-index: 1;">
                             <div id="videoEmptyPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #94a3b8; padding: 2cqw; gap: 1cqw;">
                                 <div style="width: 6cqw; height: 6cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-size: 2.8cqw; color: #ef4444;">
                                     <i class="bi bi-play-circle-fill"></i>
@@ -443,6 +444,20 @@
                                 </p>
                             </div>
                             <div id="videoPlayerWrapper" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0;"></div>
+                        </div>
+
+                        <!-- Logos institucionais sobre o slide de vídeo -->
+                        <div class="slide-top-brand video-brand-bar">
+                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                            <div class="slide-brand-text">
+                                <span>Prefeitura de</span>
+                                <strong>Barueri</strong>
+                            </div>
+                        </div>
+
+                        <!-- Título sobreposto ao vídeo (pointer-events: none para não bloquear os controles do vídeo) -->
+                        <div class="video-title-overlay" id="videoTitleOverlay">
+                            <h1 class="slide-title-preview preview-titulo video-title-text">Título do Vídeo</h1>
                         </div>
                     </div>
 
@@ -692,17 +707,48 @@
                     </div>
                 </div>
 
-                <!-- Imagem+Texto específicos -->
+                <!-- Imagem+Texto específicos (permite escolher Imagem OU Vídeo no mesmo layout) -->
                 <div class="form-group-ap tpl-imgtexto" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <label style="margin: 0;">Upload de Imagem</label>
-                        <button type="button" class="btn btn-link p-0 text-decoration-none btn-abrir-acervo-midia" data-target="imgTexto" style="font-size: 0.78rem; color: #0052ff; font-weight: 500;"><i class="bi bi-folder-symlink me-1"></i>Acervo da Pasta</button>
-                    </div>
-                    <div class="media-upload-preview">
-                        <button type="button" class="btn-editor-visualizar" style="flex:1;" id="btnUploadImgTexto">Upload + Thumbnail</button>
-                        <button type="button" class="btn-media-action btn-abrir-acervo-midia" data-target="imgTexto" style="background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; font-size:0.82rem;" title="Escolher imagem do acervo da pasta"><i class="bi bi-folder-symlink"></i> Acervo</button>
-                        <input type="file" id="inputUploadImgTexto" accept="image/*" style="display: none;">
-                        <div class="media-thumb-box" style="width: 40px; flex: none;"><img id="imgTextoThumbPreview" src="https://images.unsplash.com/photo-1506744038136-46273834b3fb" alt="IMG"></div>
+                    <div class="config-subcard">
+                        <label class="config-subcard-title">Tipo de Mídia</label>
+                        <div class="fonte-dados-toggle mb-3" role="group" aria-label="Tipo de mídia do slide">
+                            <button type="button" class="fonte-toggle-btn it-midia-toggle-btn active" id="btnItMidiaImagem" data-it-midia="imagem">
+                                <i class="bi bi-image"></i>
+                                <span>Imagem</span>
+                            </button>
+                            <button type="button" class="fonte-toggle-btn it-midia-toggle-btn" id="btnItMidiaVideo" data-it-midia="video">
+                                <i class="bi bi-camera-reels"></i>
+                                <span>Vídeo</span>
+                            </button>
+                        </div>
+
+                        <!-- Opção 1: Imagem -->
+                        <div id="boxItMidiaImagem">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                <label class="config-mini-label" style="margin: 0;">Upload de Imagem</label>
+                                <button type="button" class="btn btn-link p-0 text-decoration-none btn-abrir-acervo-midia" data-target="imgTexto" style="font-size: 0.75rem; color: #0052ff; font-weight: 600;"><i class="bi bi-folder-symlink me-1"></i>Acervo da Pasta</button>
+                            </div>
+                            <div class="media-upload-preview">
+                                <button type="button" class="btn-editor-visualizar" style="flex:1;" id="btnUploadImgTexto">Upload + Thumbnail</button>
+                                <button type="button" class="btn-media-action btn-abrir-acervo-midia" data-target="imgTexto" style="width:auto; padding:0 8px; background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; font-size:0.78rem; gap:4px;" title="Escolher imagem do acervo da pasta"><i class="bi bi-folder-symlink"></i> Acervo</button>
+                                <input type="file" id="inputUploadImgTexto" accept="image/*" style="display: none;">
+                                <div class="media-thumb-box" style="width: 40px; flex: none;"><img id="imgTextoThumbPreview" src="https://images.unsplash.com/photo-1506744038136-46273834b3fb" alt="IMG"></div>
+                            </div>
+                        </div>
+
+                        <!-- Opção 2: Vídeo (mesmo espaço e layout da imagem) -->
+                        <div id="boxItMidiaVideo" style="display: none;">
+                            <label for="inputItVideoUrl" class="config-mini-label">URL do Vídeo (YouTube, Vimeo ou MP4)</label>
+                            <div class="input-group mb-2">
+                                <span class="input-group-text" style="background: #fff; border-color: #cbd5e1; color: #ef4444;"><i class="bi bi-youtube"></i></span>
+                                <input type="text" id="inputItVideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." style="font-size: 0.8rem; border-color: #cbd5e1;">
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparItVideoUrl" title="Limpar URL" style="border-color: #cbd5e1;"><i class="bi bi-x"></i></button>
+                            </div>
+                            <input type="file" id="inputUploadItVideo" accept="video/mp4,video/webm,video/ogg" style="display: none;">
+                            <button type="button" id="btnUploadItVideo" class="btn btn-sm btn-outline-secondary w-100" style="font-size: 0.75rem; padding: 6px 10px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                <i class="bi bi-upload"></i> Enviar Vídeo Local (MP4/WebM)
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1227,7 +1273,7 @@
                             <div class="config-accordion-body">
                                 <div class="slot-toggle-row">
                                     <div class="slot-row-label">
-                                        <img src="https://sdgs.un.org/sites/default/files/2023-08/SDG_logo_without_UN_emblem_Square_Transparent_WEB.png" alt="ODS" style="width:16px;">
+                                        <img src="{{ url_for('static', filename='img/ods/17.svg') }}" alt="ODS" style="width:18px; height:18px; border-radius:3px;">
                                         <span>ODS</span>
                                     </div>
                                     <label class="switch-ap">
@@ -1660,16 +1706,12 @@
         border-color: #bfdbfe !important;
     }
 
-    /* Vídeo em Tela Cheia Sem Bordas (Full-Bleed 16:9) */
+    /* Vídeo em Tela Cheia com suporte a Título, Logos, ODS e QR Code */
     .slide-surface.template-video {
         padding: 0 !important;
         position: relative !important;
         overflow: hidden !important;
         background: #000000 !important;
-    }
-    .slide-surface.template-video .global-slots-container,
-    .slide-surface.template-video .slide-top-brand {
-        display: none !important;
     }
     .layout-video {
         position: absolute !important;
@@ -1845,5 +1887,5 @@
     "salvarUrl": url_for('apresentacao.salvar_apresentacao')
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=7.5"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=7.8"></script>
 {% endblock %}
