@@ -1,54 +1,246 @@
 import json
+import os
+import time
 from datetime import datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
 from flask_login import login_required, current_user
 from sqlalchemy.orm import selectinload, joinedload
-from app import db
-from app.models import Pasta, Projeto, Apresentacao, Slide, CampoPreenchido, Templates
+from app import db, cache
+from app.models import Pasta, Projeto, Apresentacao, Slide, CampoPreenchido, Templates, LogIngestaoSit
+from app.services.auth_utils import admin_required
+from app.services.slides_service import persistir_lista_slides, serializar_slides_kit_projeto
 from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
     limpar_cache_pastas_usuario,
-    obter_projetos_cit_cacheados
+    obter_projetos_cit_cacheados,
+    limpar_cache_projetos_cit,
+    obter_ods_cacheados,
 )
 
 projetos_bp = Blueprint('projetos', __name__)
 
 # ==============================================================================
-# GESTÃO DE PASTAS DO USUÁRIO (ANTIGA TELA DE PROJETOS)
+# CATÁLOGO OFICIAL DE PROJETOS DO CIT (VITRINE DE INICIATIVAS MUNICIPAIS)
 # ==============================================================================
 
-@projetos_bp.route('/pastas')
 @projetos_bp.route('/projetos')
 @login_required
 def projetos():
     """
-    Rota principal de Pastas (antiga 'Projetos') e listagem de apresentações salvas.
-    Usuários gerenciam suas pastas de trabalho e suas apresentações.
-    Utiliza SimpleCache do Flask-Caching com chave segura isolada por usuário ('user_pastas_<id>')
-    para máxima velocidade de abertura e segurança estrita sem vazamento de dados.
+    Vitrine / Catálogo Oficial de Projetos do CIT carregados pela automação do Portal SIT.
+    Exibe cada iniciativa com sua foto de capa oficial do portal, secretaria, ODS vinculados,
+    prévia do kit modular e acesso direto à edição dos 3 slides mestres do projeto.
     """
-    is_admin = getattr(current_user, 'admin', False)
-    pastas_usuario = obter_pastas_usuario_cacheadas(current_user.id, is_admin=is_admin, as_objects=True)
+    catalogo = obter_projetos_cit_cacheados()
+    ods_catalogo = obter_ods_cacheados()
+    secretarias = sorted({
+        (p.get('secretaria') or '').strip()
+        for p in catalogo
+        if (p.get('secretaria') or '').strip()
+    })
 
-    # Coleta todas as apresentações salvas associadas às pastas do usuário
-    todas_apresentacoes = []
-    for p in pastas_usuario:
-        for ap in getattr(p, 'apresentacoes', []):
-            todas_apresentacoes.append(ap)
-
-    # Ordena por data de criação mais recente
-    todas_apresentacoes.sort(
-        key=lambda x: getattr(x, 'data_criacao', None) or datetime.min,
-        reverse=True
-    )
+    ultimo_log = LogIngestaoSit.query.order_by(LogIngestaoSit.executado_em.desc()).first()
 
     return render_template(
-        'admin/admin_projetos.html',
-        apresentacoes=todas_apresentacoes,
-        pastas=pastas_usuario,
-        projetos=pastas_usuario  # Compatibilidade com templates existentes
+        'projetos/catalogo_projetos.html',
+        projetos_cit=catalogo,
+        ods_catalogo=ods_catalogo,
+        secretarias=secretarias,
+        total_projetos=len(catalogo),
+        total_slides_kits=sum(int(p.get('total_slides') or 0) for p in catalogo),
+        ultimo_log_sit=ultimo_log,
+        is_admin=bool(getattr(current_user, 'admin', False)),
     )
+
+
+@projetos_bp.route('/projetos/<int:projeto_id>/editar')
+@login_required
+def editar_kit_projeto(projeto_id):
+    """
+    Abre os 3 slides mestres editáveis de um Projeto do CIT diretamente no Editor de Slides.
+    As alterações são salvas nos slides mestres (apresentacao.slide com projeto_id preenchido).
+    """
+    projeto = db.session.get(Projeto, projeto_id)
+    if not projeto:
+        abort(404)
+
+    slides_mestres = (
+        Slide.query.options(
+            selectinload(Slide.campos),
+            joinedload(Slide.template_usado)
+        )
+        .filter_by(projeto_id=projeto.id)
+        .order_by(Slide.ordem.asc())
+        .all()
+    )
+    slides_iniciais = serializar_slides_kit_projeto(projeto, slides_mestres)
+
+    return render_template(
+        'apresentacao/criar-apresentacao.html',
+        apresentacao=None,
+        projeto_kit=projeto,
+        modo_editor='projeto_kit',
+        salvar_url=url_for('projetos.salvar_kit_projeto', projeto_id=projeto.id),
+        slides_iniciais=slides_iniciais,
+        pastas=[],
+        projetos=[]
+    )
+
+
+@projetos_bp.route('/projetos/<int:projeto_id>/salvar-slides', methods=['POST'])
+@login_required
+def salvar_kit_projeto(projeto_id):
+    """
+    Persiste as alterações dos slides mestres de um Projeto do CIT no PostgreSQL.
+    Substitui os slides vinculados a projeto_id (mantendo apresentacao_id=None)
+    e invalida os caches do catálogo de projetos e da visualização do kit.
+    """
+    projeto = db.session.get(Projeto, projeto_id)
+    if not projeto:
+        return jsonify({'status': 'erro', 'mensagem': 'Projeto do CIT não encontrado.'}), 404
+
+    data = request.get_json(silent=True) or {}
+    slides_data = data.get('slides')
+    if not isinstance(slides_data, list) or len(slides_data) == 0:
+        return jsonify({'status': 'erro', 'mensagem': 'O kit do projeto deve conter ao menos 1 slide.'}), 400
+
+    novo_titulo = (data.get('titulo') or '').strip()
+
+    try:
+        if novo_titulo:
+            projeto.nome = novo_titulo[:255]
+
+        # Remove slides mestres antigos deste projeto antes de persistir a versão editada
+        slides_antigos = Slide.query.filter_by(projeto_id=projeto.id).all()
+        for s in slides_antigos:
+            CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
+            db.session.delete(s)
+        db.session.flush()
+
+        persistir_lista_slides(slides_data, apresentacao_id=None, projeto_id=projeto.id)
+        db.session.commit()
+
+        limpar_cache_projetos_cit()
+        cache.delete(f"projeto_kit_publico_{projeto.id}")
+
+        return jsonify({
+            'status': 'sucesso',
+            'projeto_id': projeto.id,
+            'total_slides': len(slides_data),
+            'mensagem': f'Kit de slides do projeto "{projeto.nome}" salvo com sucesso no PostgreSQL!'
+        })
+    except Exception as e:
+        db.session.rollback()
+        print(f"[ERRO AO SALVAR KIT PROJETO]: {e}")
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao salvar slides do projeto: {str(e)}'}), 500
+
+
+@projetos_bp.route('/projetos/<int:projeto_id>/visualizar')
+@login_required
+def visualizar_kit_projeto(projeto_id):
+    """
+    Exibe o Kit de Slides de um Projeto do CIT em Modo Apresentação tela cheia.
+    """
+    projeto = db.session.get(Projeto, projeto_id)
+    if not projeto:
+        abort(404)
+
+    cache_key = f"projeto_kit_publico_{projeto.id}"
+    slides_data = cache.get(cache_key)
+    if slides_data is None:
+        slides_mestres = (
+            Slide.query.options(
+                selectinload(Slide.campos),
+                joinedload(Slide.template_usado)
+            )
+            .filter_by(projeto_id=projeto.id)
+            .order_by(Slide.ordem.asc())
+            .all()
+        )
+        slides_data = serializar_slides_kit_projeto(projeto, slides_mestres)
+        cache.set(cache_key, slides_data, timeout=600)
+
+    return render_template(
+        'apresentacao/visualizar_publico.html',
+        apresentacao=DictObject({'id': projeto.id, 'nome': f'{projeto.nome} — Kit Oficial CIT'}),
+        slides_iniciais=slides_data
+    )
+
+
+@projetos_bp.route('/api/projetos/sincronizar-portal', methods=['POST'])
+@login_required
+@admin_required
+def api_sincronizar_portal():
+    """
+    Endpoint acionado pelo botão 'Sincronizar com o Portal SIT' na vitrine /projetos.
+    Renova o cache, audita as iniciativas no PostgreSQL, dispara GitHub Actions (se configurado)
+    e grava o histórico real em apresentacao.log_ingestao_sit.
+    """
+    t0 = time.perf_counter()
+    status_exec = 'sucesso'
+    try:
+        limpar_cache_projetos_cit()
+        total_proj = Projeto.query.count()
+        total_slides_kit = Slide.query.filter(Slide.projeto_id.isnot(None)).count()
+
+        gh_token = os.environ.get('GITHUB_TOKEN')
+        gh_repo = os.environ.get('GITHUB_REPO')
+        if gh_token and gh_repo:
+            import requests
+            resp = requests.post(
+                f'https://api.github.com/repos/{gh_repo}/actions/workflows/ingestao_cit_cron.yml/dispatches',
+                headers={
+                    'Authorization': f'Bearer {gh_token}',
+                    'Accept': 'application/vnd.github+json',
+                },
+                json={'ref': 'main'},
+                timeout=10,
+            )
+            if resp.status_code in (200, 201, 204):
+                mensagem = f'Workflow do Portal SIT disparado! Base validada: {total_proj} projetos e {total_slides_kit} slides.'
+            else:
+                status_exec = 'parcial'
+                mensagem = f'Cache atualizado ({total_proj} projetos). Retorno GitHub API: HTTP {resp.status_code}.'
+        else:
+            mensagem = f'Catálogo sincronizado com o PostgreSQL: {total_proj} projetos oficiais e {total_slides_kit} slides de kits prontos.'
+
+        duracao = round(time.perf_counter() - t0, 2)
+        novo_log = LogIngestaoSit(
+            origem='manual_admin',
+            status=status_exec,
+            projetos_processados=total_proj,
+            slides_gerados=total_slides_kit,
+            duracao_segundos=duracao,
+            mensagem=mensagem,
+            executado_por_id=current_user.id,
+        )
+        db.session.add(novo_log)
+        db.session.commit()
+
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': mensagem,
+            'total_projetos': total_proj,
+            'total_slides_kits': total_slides_kit,
+            'executado_em': novo_log.executado_em.strftime('%d/%m/%Y às %H:%M') if novo_log.executado_em else 'Agora'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro na sincronização: {str(e)}'}), 500
+
+
+# ==============================================================================
+# GESTÃO DE PASTAS PESSOAIS (MIGRADAS PARA ABA INTERNA DE /apresentacao)
+# ==============================================================================
+
+@projetos_bp.route('/pastas')
+@login_required
+def pastas_redirect():
+    """
+    Rota de compatibilidade: redireciona para a aba de Pastas dentro de /apresentacao.
+    """
+    return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
 
 @projetos_bp.route('/api/pastas', methods=['GET'])
@@ -100,13 +292,13 @@ def criar_projeto():
         if request.is_json:
             return jsonify({'status': 'erro', 'mensagem': 'O nome da pasta é obrigatório.'}), 400
         flash('O nome da pasta é obrigatório.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
     nova_pasta = Pasta(
         usuario_id=current_user.id,
         nome=nome,
         descricao=descricao or 'Pasta de apresentações',
-        capa_uri=cor
+        capa_uri=cor if cor.lower() not in ('#ffffff', '#fff', '') else '#0052ff'
     )
     db.session.add(nova_pasta)
     db.session.commit()
@@ -124,7 +316,7 @@ def criar_projeto():
         })
 
     flash(f'Pasta "{nome}" criada com sucesso!', 'success')
-    return redirect(url_for('projetos.projetos'))
+    return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
 
 @projetos_bp.route('/pastas/editar/<int:id>', methods=['POST'])
@@ -137,7 +329,7 @@ def editar_projeto(id):
         if request.is_json:
             return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
         flash('Permissão negada.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
     data = request.get_json(silent=True) or request.form
     nome = (data.get('nome') or '').strip()
@@ -148,11 +340,11 @@ def editar_projeto(id):
         if request.is_json:
             return jsonify({'status': 'erro', 'mensagem': 'O nome da pasta é obrigatório'}), 400
         flash('O nome da pasta é obrigatório.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
     pasta.nome = nome
     pasta.descricao = descricao
-    pasta.capa_uri = cor
+    pasta.capa_uri = cor if cor.lower() not in ('#ffffff', '#fff', '') else '#0052ff'
     db.session.commit()
 
     # Invalida o cache de pastas do usuário para atualizar os dados em cache
@@ -162,7 +354,7 @@ def editar_projeto(id):
     if request.is_json:
         return jsonify({'status': 'sucesso', 'mensagem': 'Pasta atualizada com sucesso!'})
     flash('Pasta atualizada com sucesso!', 'success')
-    return redirect(url_for('projetos.projetos'))
+    return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
 
 @projetos_bp.route('/pastas/deletar/<int:id>', methods=['POST', 'DELETE'])
@@ -175,7 +367,7 @@ def deletar_projeto(id):
         if request.is_json:
             return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
         flash('Permissão negada.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
     try:
         dono_id = pasta.usuario_id
@@ -196,14 +388,14 @@ def deletar_projeto(id):
         if request.is_json:
             return jsonify({'status': 'sucesso', 'mensagem': 'Pasta deletada com sucesso!'})
         flash('Pasta deletada com sucesso!', 'success')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
     except Exception as e:
         db.session.rollback()
         print(f"[ERRO AO DELETAR PASTA]: {e}")
         if request.is_json:
             return jsonify({'status': 'erro', 'mensagem': f'Erro ao deletar pasta: {str(e)}'}), 500
         flash('Erro ao deletar pasta.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
 
 
 # ==============================================================================
@@ -250,7 +442,8 @@ def api_projetos_cit():
 def api_projeto_cit_slides(projeto_id):
     """
     Retorna os slides mestres que compõem o Kit do Projeto do CIT informado.
-    Utiliza eager loading (selectinload/joinedload) para eliminar consultas N+1.
+    Utiliza serializar_slides_kit_projeto() para suportar tanto os 3 slides ingeridos
+    pelo portal quanto slides personalizados no editor.
     """
     projeto = Projeto.query.get_or_404(projeto_id)
     slides_mestres = (
@@ -263,112 +456,7 @@ def api_projeto_cit_slides(projeto_id):
         .all()
     )
 
-    slides_formatados = []
-
-    for s in slides_mestres:
-        tpl_cod = s.template_usado.codigo if s.template_usado else 'capa'
-        slide_obj = {
-            'template': tpl_cod,
-            'template_nome': s.template_usado.nome if s.template_usado else 'Slide Oficial',
-            'titulo': '',
-            'subtitulo': '',
-            'tamanhoTitulo': 4.0,
-            'tamanhoSubtitulo': 1.8,
-            'corTitulo': '#0f172a',
-            'corSubtitulo': '#64748b',
-            'corFundo': '#ffffff',
-            'logos': ['barueri'],
-            'customLogoImg': None,
-            'ods': True if (projeto.ods_vinculados and len(projeto.ods_vinculados) > 0) else False,
-            'odsNums': [str(x) for x in (projeto.ods_vinculados or [])],
-            'qr': False,
-            'qrLink': '',
-            'bgCapa': projeto.foto_url or None,
-            'bgGeral': projeto.foto_url or None,
-            'imgTexto': projeto.foto_url or None,
-            'chartType': 'line',
-            'chartIndicador': 1,
-            'periodo': 'Últimos 12 meses',
-            'indicadores': [],
-            'mapaTipo': 'barueri',
-            'mapaPins': [],
-            'pilar_1_titulo': '',
-            'pilar_1_texto': '',
-            'pilar_2_titulo': '',
-            'pilar_2_texto': '',
-            'pilar_3_titulo': '',
-            'pilar_3_texto': '',
-            'projeto_origem_id': projeto.id,
-            'projeto_origem_nome': projeto.nome
-        }
-
-        campos_map = {c.chave_campo: c.valor_manual for c in s.campos}
-
-        # Título e Subtítulo
-        if 'titulo' in campos_map and campos_map['titulo']:
-            slide_obj['titulo'] = campos_map['titulo']
-        else:
-            slide_obj['titulo'] = projeto.nome
-
-        if 'subtitulo' in campos_map and campos_map['subtitulo']:
-            slide_obj['subtitulo'] = campos_map['subtitulo']
-        elif tpl_cod == 'capa':
-            slide_obj['subtitulo'] = projeto.resumo or f"Iniciativa da {projeto.secretaria_principal}"
-
-        # Imagem de fundo
-        if 'imagem_fundo' in campos_map and campos_map['imagem_fundo']:
-            slide_obj['bgCapa'] = campos_map['imagem_fundo']
-            slide_obj['bgGeral'] = campos_map['imagem_fundo']
-            slide_obj['imgTexto'] = campos_map['imagem_fundo']
-
-        # Pilares (Template modulos_pilares)
-        for i in range(1, 4):
-            k_tit = f'pilar_{i}_titulo'
-            k_txt = f'pilar_{i}_texto'
-            if k_tit in campos_map:
-                slide_obj[k_tit] = campos_map[k_tit] or ''
-            if k_txt in campos_map:
-                slide_obj[k_txt] = campos_map[k_txt] or ''
-
-        # Indicadores (Template indicadores)
-        if tpl_cod == 'indicadores':
-            indicadores_lista = []
-            icones_padrao = ['bi-graph-up', 'bi-check2-circle', 'bi-people', 'bi-shield-check', 'bi-star', 'bi-lightning']
-            cores_padrao = ['#0052ff', '#10b981', '#6366f1', '#f59e0b', '#06b6d4', '#ec4899']
-
-            for i in range(1, 7):
-                rotulo = campos_map.get(f'card_rotulo_{i}')
-                metrica = campos_map.get(f'card_metrica_{i}')
-                if rotulo or metrica:
-                    indicadores_lista.append({
-                        'nome': rotulo or f'Métrica {i}',
-                        'valor': metrica or '',
-                        'icone': icones_padrao[(i - 1) % len(icones_padrao)],
-                        'cor': cores_padrao[(i - 1) % len(cores_padrao)]
-                    })
-
-            # Se campos_map tem chave 'indicadores' em formato JSON
-            if not indicadores_lista and 'indicadores' in campos_map:
-                try:
-                    parsed = json.loads(campos_map['indicadores'])
-                    if isinstance(parsed, list):
-                        indicadores_lista = parsed
-                except Exception:
-                    pass
-
-            # Fallback se não houver métricas específicas, usa destaques ou benefícios do projeto
-            if not indicadores_lista and projeto.destaques:
-                for idx, dest in enumerate(projeto.destaques[:4], start=1):
-                    indicadores_lista.append({
-                        'nome': dest,
-                        'valor': 'Oficial',
-                        'icone': icones_padrao[(idx - 1) % len(icones_padrao)],
-                        'cor': cores_padrao[(idx - 1) % len(cores_padrao)]
-                    })
-
-            slide_obj['indicadores'] = indicadores_lista
-
-        slides_formatados.append(slide_obj)
+    slides_formatados = serializar_slides_kit_projeto(projeto, slides_mestres)
 
     return jsonify({
         'status': 'sucesso',
@@ -377,7 +465,11 @@ def api_projeto_cit_slides(projeto_id):
             'nome': projeto.nome,
             'secretaria': projeto.secretaria_principal,
             'resumo': projeto.resumo,
-            'foto_url': projeto.foto_url
+            'foto_url': projeto.foto_url,
+            'destaques': projeto.destaques or [],
+            'beneficios': projeto.beneficios or [],
+            'ods_vinculados': projeto.ods_vinculados or [],
+            'status_operacional': projeto.status_operacional or 'Em Operação',
         },
         'total_slides': len(slides_formatados),
         'slides': slides_formatados

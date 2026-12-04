@@ -12,25 +12,48 @@
 
     <header class="editor-header">
         <div class="editor-header-info">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <input type="text" id="displayApresentacaoTitulo" class="editor-title-input" value="{{ apresentacao.nome if apresentacao else 'Apresentação Executiva' }}" style="font-size: 1.45rem; font-weight: 700; color: #0f172a; border: 1.5px solid #e2e8f0; background: #fff; padding: 6px 12px; border-radius: 8px; min-width: 320px; max-width: 550px; transition: all 0.2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.03);" onfocus="this.style.borderColor='#0052ff'; this.style.boxShadow='0 0 0 3px rgba(0,82,255,0.12)';" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.03)';" title="Clique para alterar o nome da apresentação">
-                <i class="bi bi-pencil-square" style="font-size: 1.15rem; color: #64748b; cursor: pointer;" onclick="document.getElementById('displayApresentacaoTitulo').focus()" title="Editar nome da apresentação"></i>
+            {% if projeto_kit %}
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                <a href="{{ url_for('projetos.projetos') }}" style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; font-weight:700; color:#475467; text-decoration:none; background:#f1f5f9; padding:4px 10px; border-radius:999px;">
+                    <i class="bi bi-arrow-left"></i> Voltar para Projetos
+                </a>
+                <span style="display:inline-flex; align-items:center; gap:5px; font-size:0.76rem; font-weight:800; color:#0052ff; background:#eaf2ff; padding:4px 10px; border-radius:999px; text-transform:uppercase;">
+                    <i class="bi bi-building-check"></i> Kit Oficial do Projeto CIT
+                </span>
             </div>
-            <p class="editor-subtitle" style="margin-top: 4px;">Edite e organize os slides da sua apresentação institucional.</p>
+            {% endif %}
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="text" id="displayApresentacaoTitulo" class="editor-title-input" value="{{ projeto_kit.nome if projeto_kit else (apresentacao.nome if apresentacao else 'Apresentação Executiva') }}" style="font-size: 1.45rem; font-weight: 700; color: #0f172a; border: 1.5px solid #e2e8f0; background: #fff; padding: 6px 12px; border-radius: 8px; min-width: 320px; max-width: 550px; transition: all 0.2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.03);" onfocus="this.style.borderColor='#0052ff'; this.style.boxShadow='0 0 0 3px rgba(0,82,255,0.12)';" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.03)';" title="Clique para alterar o nome">
+                <i class="bi bi-pencil-square" style="font-size: 1.15rem; color: #64748b; cursor: pointer;" onclick="document.getElementById('displayApresentacaoTitulo').focus()" title="Editar título"></i>
+            </div>
+            <p class="editor-subtitle" style="margin-top: 4px;">
+                {% if projeto_kit %}
+                    Edite os slides mestres deste projeto oficial do CIT. As alterações são salvas diretamente no catálogo.
+                {% else %}
+                    Edite e organize os slides da sua apresentação institucional.
+                {% endif %}
+            </p>
         </div>
 
         <div class="editor-header-actions">
+            {% if projeto_kit %}
+            <a href="{{ url_for('projetos.visualizar_kit_projeto', projeto_id=projeto_kit.id) }}" target="_blank" class="btn-editor-compartilhar" style="text-decoration:none;" title="Abrir kit do projeto em tela cheia">
+                <i class="bi bi-play-fill"></i>
+                <span>Apresentar Kit</span>
+            </a>
+            {% else %}
             <button type="button" class="btn-editor-compartilhar" id="btnCompartilhar" title="Copiar link de compartilhamento para visualização sem login">
                 <i class="bi bi-share"></i>
                 <span>Compartilhar</span>
             </button>
+            {% endif %}
             <button type="button" class="btn-editor-visualizar" id="btnVisualizar">
                 <i class="bi bi-eye"></i>
                 <span>Visualizar</span>
             </button>
             <button type="button" class="btn-editor-salvar" id="btnSalvar">
                 <i class="bi bi-floppy"></i>
-                <span>Salvar </span>
+                <span>{{ 'Salvar Kit' if projeto_kit else 'Salvar' }}</span>
             </button>
         </div>
     </header>
@@ -1282,7 +1305,7 @@
                             <div class="config-accordion-body">
                                 <div class="slot-toggle-row">
                                     <div class="slot-row-label">
-                                        <img src="{{ url_for('static', filename='img/ods/17.svg') }}" alt="ODS" style="width:18px; height:18px; border-radius:3px;">
+                                        <i class="bi bi-globe-americas text-primary" style="font-size:1rem;"></i>
                                         <span>ODS</span>
                                     </div>
                                     <label class="switch-ap">
@@ -1891,11 +1914,13 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script id="dadosIniciaisApresentacao" type="application/json">
 {{ {
+    "modoEditor": modo_editor if modo_editor else "apresentacao",
+    "projetoKitId": projeto_kit.id if projeto_kit else None,
     "apresentacaoId": apresentacao.id if apresentacao else None,
     "projetoId": apresentacao.projeto_id if apresentacao else None,
     "slides": slides_iniciais,
-    "salvarUrl": url_for('apresentacao.salvar_apresentacao')
+    "salvarUrl": salvar_url if salvar_url else url_for('apresentacao.salvar_apresentacao')
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=8.2"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=8.3"></script>
 {% endblock %}

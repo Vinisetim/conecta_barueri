@@ -480,7 +480,7 @@ def deletar_apresentacao(id):
     if not getattr(current_user, 'admin', False) and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
         if request.is_json: return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
         flash('Permissão negada.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao'))
 
     try:
         slides = Slide.query.filter_by(apresentacao_id=apresentacao.id).all()
@@ -498,14 +498,14 @@ def deletar_apresentacao(id):
         if request.is_json:
             return jsonify({'status': 'sucesso', 'mensagem': 'Apresentação deletada com sucesso do banco de dados!'})
         flash('Apresentação deletada com sucesso!', 'success')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao'))
     except Exception as e:
         db.session.rollback()
         print(f"[ERRO AO DELETAR APRESENTACAO]: {e}")
         if request.is_json:
             return jsonify({'status': 'erro', 'mensagem': f'Erro ao deletar apresentação: {str(e)}'}), 500
         flash('Erro ao deletar apresentação.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        return redirect(url_for('apresentacao.apresentacao'))
 
 def carregar_slides_apresentacao(apresentacao):
     """

@@ -103,6 +103,8 @@ document.addEventListener("DOMContentLoaded", function() {
     if (urlParams.get('template') && slides.length === 1) { slides[0].template = initialTemplate; }
     window.apresentacaoId = initData.apresentacaoId !== undefined ? initData.apresentacaoId : null;
     window.projetoId = initData.projetoId !== undefined ? initData.projetoId : null;
+    const modoEditor = initData.modoEditor || "apresentacao";
+    const projetoKitId = initData.projetoKitId !== undefined ? initData.projetoKitId : null;
     const salvarUrl = initData.salvarUrl || "/apresentacao/salvar";
 
     let activeSlideId = (slides && slides.length > 0) ? slides[0].id : 1;
@@ -4331,9 +4333,46 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    btnSalvar.addEventListener("click", () => {
+    btnSalvar.addEventListener("click", async () => {
         // Preenche o nome padrão baseado no input do cabeçalho ou no primeiro slide
         const currentTitle = displayTituloInput ? (displayTituloInput.value || displayTituloInput.innerText || "").trim() : "";
+
+        // Modo Kit de Projeto do CIT: salva diretamente os slides mestres no PostgreSQL sem pedir pasta pessoal
+        if (modoEditor === "projeto_kit") {
+            const origHtml = btnSalvar.innerHTML;
+            btnSalvar.disabled = true;
+            btnSalvar.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> <span>Salvando Kit...</span>`;
+            try {
+                const response = await fetch(salvarUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        projeto_kit_id: projetoKitId,
+                        titulo: currentTitle || (slides[0]?.titulo || "Projeto CIT"),
+                        slides: slides
+                    })
+                });
+                const data = await response.json();
+                if (response.ok && data.status === "sucesso") {
+                    if (saveToast) {
+                        const msgSpan = saveToast.querySelector("span");
+                        if (msgSpan) msgSpan.textContent = data.mensagem || "Kit de slides do projeto salvo com sucesso!";
+                        saveToast.style.display = "flex";
+                        setTimeout(() => { saveToast.style.display = "none"; }, 3500);
+                    }
+                } else {
+                    alert("Erro ao salvar kit do projeto: " + (data.mensagem || "Falha no servidor."));
+                }
+            } catch (err) {
+                console.error("Erro ao salvar kit do projeto:", err);
+                alert("Erro de comunicação ao salvar o kit do projeto.");
+            } finally {
+                btnSalvar.disabled = false;
+                btnSalvar.innerHTML = origHtml;
+            }
+            return;
+        }
+
         if (currentTitle) {
             inputSaveNome.value = currentTitle;
         } else if (slides.length > 0 && !inputSaveNome.value) {

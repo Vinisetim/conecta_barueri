@@ -2,39 +2,48 @@
 // ADMIN PROJETOS & APRESENTAÇÕES (GERENCIAMENTO DE PASTAS E ACERVO)
 // ============================================================
 
-// Alternância entre visualização de Pastas e Todas as Apresentações
-function switchView(mode) {
+// Alternância entre visualização de Todas as Apresentações (livre) e por Pastas
+function switchView(mode, updateUrl = true) {
     const secPastas = document.getElementById("sectionPastas");
     const secAps = document.getElementById("sectionApresentacoes");
     const tabPastas = document.getElementById("tabPastas");
     const tabAps = document.getElementById("tabApresentacoes");
+    const moduloFilter = document.getElementById("moduloFilter");
 
-    if (mode === 'apresentacoes') {
-        if (secPastas) secPastas.style.display = 'none';
-        if (secAps) secAps.style.display = 'block';
-        if (tabPastas) tabPastas.classList.remove('active');
-        if (tabAps) tabAps.classList.add('active');
-    } else {
+    if (mode === 'pastas') {
         if (secPastas) secPastas.style.display = 'block';
         if (secAps) secAps.style.display = 'none';
         if (tabPastas) tabPastas.classList.add('active');
         if (tabAps) tabAps.classList.remove('active');
+        if (moduloFilter) moduloFilter.style.display = 'none';
+    } else {
+        if (secPastas) secPastas.style.display = 'none';
+        if (secAps) secAps.style.display = 'block';
+        if (tabPastas) tabPastas.classList.remove('active');
+        if (tabAps) tabAps.classList.add('active');
+        if (moduloFilter) moduloFilter.style.display = '';
+    }
+
+    if (updateUrl && window.history && window.history.replaceState) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', mode === 'pastas' ? 'pastas' : 'apresentacoes');
+        window.history.replaceState(null, '', url.toString());
     }
 }
 window.switchView = switchView;
 
-// Filtro rápido de cards
+// Filtro rápido de cards (funciona tanto em Todas as Apresentações quanto em Pastas)
 window.filterCards = function() {
     const searchInput = document.getElementById("searchInput");
     const moduloFilter = document.getElementById("moduloFilter");
     const statusFilter = document.getElementById("statusFilter");
-    
+
     if (!searchInput) return;
 
     const searchVal = (searchInput.value || "").toLowerCase();
     const moduloVal = moduloFilter ? moduloFilter.value : "";
     const statusVal = statusFilter ? statusFilter.value : "";
-    
+
     const cards = document.querySelectorAll(".ap-card-item");
 
     cards.forEach(card => {
@@ -43,7 +52,7 @@ window.filterCards = function() {
         const status = card.getAttribute("data-status") || "";
 
         const matchesSearch = !searchVal || title.includes(searchVal);
-        const matchesModulo = !moduloVal || modulo === moduloVal;
+        const matchesModulo = !moduloVal || !modulo || modulo === moduloVal;
         const matchesStatus = !statusVal || status === statusVal;
 
         if (matchesSearch && matchesModulo && matchesStatus) {
@@ -55,18 +64,21 @@ window.filterCards = function() {
 };
 
 window.setView = function(viewType) {
-    const grid = document.getElementById("cardsGrid");
+    const grids = [
+        document.getElementById("cardsGrid"),
+        document.getElementById("cardsGridApresentacoes")
+    ].filter(Boolean);
     const gridBtn = document.getElementById("gridBtn");
     const listBtn = document.getElementById("listBtn");
 
-    if (!grid || !gridBtn || !listBtn) return;
+    if (!grids.length || !gridBtn || !listBtn) return;
 
     if (viewType === "list") {
-        grid.classList.add("list-view");
+        grids.forEach(g => g.classList.add("list-view"));
         gridBtn.classList.remove("active");
         listBtn.classList.add("active");
     } else {
-        grid.classList.remove("list-view");
+        grids.forEach(g => g.classList.remove("list-view"));
         gridBtn.classList.add("active");
         listBtn.classList.remove("active");
     }
@@ -166,6 +178,14 @@ window.excluirApresentacaoBtn = async function(event, btn) {
 };
 
 document.addEventListener("DOMContentLoaded", function() {
+    // Ativa a aba correta conforme query param (?view=pastas ou padrão apresentacoes)
+    const viewParam = new URLSearchParams(window.location.search).get("view");
+    if (viewParam === "pastas") {
+        switchView("pastas", false);
+    } else if (document.getElementById("tabApresentacoes")) {
+        switchView("apresentacoes", false);
+    }
+
     // Leitura dos dados relacionais serializados
     const rawData = document.getElementById("dadosProjetosEApresentacoes");
     let projetosMap = {};
