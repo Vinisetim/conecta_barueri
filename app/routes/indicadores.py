@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, jsonify
+from flask import Blueprint, redirect, url_for, jsonify
+from flask_login import login_required
 from app.services.cache_service import (
     obter_indicadores_municipais_cacheados,
     limpar_cache_indicadores
@@ -8,9 +9,10 @@ indicadores_bp = Blueprint('indicadores', __name__)
 
 
 @indicadores_bp.route('/indicadores')
+@login_required
 def indicadores():
-    """Rota principal de indicadores socioeconômicos"""
-    return render_template("apresentacao/indicadores.html")
+    """Redireciona a rota legada de indicadores para a tela principal de apresentações."""
+    return redirect(url_for('apresentacao.apresentacao'))
 
 
 @indicadores_bp.route('/api/indicadores', methods=['GET'])

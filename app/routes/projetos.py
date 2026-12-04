@@ -2,12 +2,14 @@ import json
 from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload, joinedload
 from app import db
 from app.models import Pasta, Projeto, Apresentacao, Slide, CampoPreenchido, Templates
 from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
-    limpar_cache_pastas_usuario
+    limpar_cache_pastas_usuario,
+    obter_projetos_cit_cacheados
 )
 
 projetos_bp = Blueprint('projetos', __name__)
@@ -212,45 +214,29 @@ def deletar_projeto(id):
 @login_required
 def api_projetos_cit():
     """
-    Retorna a listagem dos 114 Projetos Oficiais do CIT (Iniciativas Municipais).
+    Retorna a listagem dos Projetos Oficiais do CIT (Iniciativas Municipais).
     Permite busca por termo 'q' e filtro por 'secretaria'.
-    Cada projeto funciona como um Kit Modular de Slides para inserção com 1 clique no editor.
+    Utiliza SimpleCache + query agregada (zero N+1) para resposta instantânea.
     """
     termo = (request.args.get('q') or '').strip().lower()
     secretaria = (request.args.get('secretaria') or '').strip().lower()
 
-    query = Projeto.query
-
-    if termo:
-        query = query.filter(
-            db.or_(
-                Projeto.nome.ilike(f'%{termo}%'),
-                Projeto.resumo.ilike(f'%{termo}%'),
-                Projeto.secretaria_principal.ilike(f'%{termo}%')
-            )
-        )
-
-    if secretaria and secretaria != 'todas':
-        query = query.filter(Projeto.secretaria_principal.ilike(f'%{secretaria}%'))
-
-    projetos_list = query.order_by(Projeto.nome.asc()).all()
+    catalogo = obter_projetos_cit_cacheados()
 
     resultado = []
-    for p in projetos_list:
-        resultado.append({
-            'id': p.id,
-            'nome': p.nome,
-            'slug': p.slug,
-            'secretaria': p.secretaria_principal,
-            'resumo': p.resumo or '',
-            'descricao_completa': p.descricao_completa or '',
-            'foto_url': p.foto_url or '',
-            'destaques': p.destaques or [],
-            'beneficios': p.beneficios or [],
-            'status_operacional': p.status_operacional or 'Em Operação',
-            'ods_vinculados': p.ods_vinculados or [],
-            'total_slides': len(p.slides_kit)
-        })
+    for p in catalogo:
+        if termo:
+            ok = (
+                termo in (p.get('nome') or '').lower()
+                or termo in (p.get('resumo') or '').lower()
+                or termo in (p.get('secretaria') or '').lower()
+            )
+            if not ok:
+                continue
+        if secretaria and secretaria != 'todas':
+            if secretaria not in (p.get('secretaria') or '').lower():
+                continue
+        resultado.append(p)
 
     return jsonify({
         'status': 'sucesso',
@@ -264,14 +250,18 @@ def api_projetos_cit():
 def api_projeto_cit_slides(projeto_id):
     """
     Retorna os slides mestres que compõem o Kit do Projeto do CIT informado.
-    Normalmente são 2 a 3 slides:
-      1. Capa Oficial do Projeto
-      2. Módulos e Pilares do Projeto
-      3. Indicadores e Resultados Consolidados
-    Mapeia os campos da tabela CampoPreenchido para o formato pronto para inserção no editor.
+    Utiliza eager loading (selectinload/joinedload) para eliminar consultas N+1.
     """
     projeto = Projeto.query.get_or_404(projeto_id)
-    slides_mestres = Slide.query.filter_by(projeto_id=projeto.id).order_by(Slide.ordem.asc()).all()
+    slides_mestres = (
+        Slide.query.options(
+            selectinload(Slide.campos),
+            joinedload(Slide.template_usado)
+        )
+        .filter_by(projeto_id=projeto.id)
+        .order_by(Slide.ordem.asc())
+        .all()
+    )
 
     slides_formatados = []
 
@@ -499,8 +489,12 @@ def acervo_global():
 
     pasta_ids = [p.id for p in pastas_usuario]
 
-    # Query de apresentações
-    ap_query = Apresentacao.query
+    # Query de apresentações com Eager Loading completo (elimina dezenas de queries N+1)
+    ap_query = Apresentacao.query.options(
+        joinedload(Apresentacao.pasta_pai),
+        selectinload(Apresentacao.slides).selectinload(Slide.campos),
+        selectinload(Apresentacao.slides).joinedload(Slide.template_usado)
+    )
     if pasta_id_filtro:
         ap_query = ap_query.filter(Apresentacao.pasta_id == pasta_id_filtro)
     elif not getattr(current_user, 'admin', False):
@@ -518,7 +512,7 @@ def acervo_global():
     textos_vistos = set()
 
     for ap in apresentacoes:
-        slides = Slide.query.filter_by(apresentacao_id=ap.id).order_by(Slide.ordem.asc()).all()
+        slides = sorted(ap.slides, key=lambda x: x.ordem or 0)
         for s in slides:
             s_dict = _extrair_dados_slide(s, ap)
 
@@ -619,8 +613,17 @@ def acervo_projeto(id):
     if not getattr(current_user, 'admin', False) and pasta.usuario_id != current_user.id:
         return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
 
-    # Reutiliza acervo global passando a pasta
-    apresentacoes = Apresentacao.query.filter_by(pasta_id=id).order_by(Apresentacao.data_criacao.desc()).all()
+    # Reutiliza acervo global passando a pasta com eager loading (zero N+1)
+    apresentacoes = (
+        Apresentacao.query.options(
+            joinedload(Apresentacao.pasta_pai),
+            selectinload(Apresentacao.slides).selectinload(Slide.campos),
+            selectinload(Apresentacao.slides).joinedload(Slide.template_usado)
+        )
+        .filter_by(pasta_id=id)
+        .order_by(Apresentacao.data_criacao.desc())
+        .all()
+    )
     slides_compartilhados = []
     midias_coletadas = []
     textos_coletados = []
@@ -631,7 +634,7 @@ def acervo_projeto(id):
     textos_vistos = set()
 
     for ap in apresentacoes:
-        slides = Slide.query.filter_by(apresentacao_id=ap.id).order_by(Slide.ordem.asc()).all()
+        slides = sorted(ap.slides, key=lambda x: x.ordem or 0)
         for s in slides:
             s_dict = _extrair_dados_slide(s, ap)
             slides_compartilhados.append(s_dict)

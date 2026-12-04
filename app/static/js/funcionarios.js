@@ -1,17 +1,25 @@
 // ========================================
-// DADOS DOS FUNCIONÁRIOS E PAGINAÇÃO (MÁX. 5 POR ABA)
+// GESTÃO DE USUÁRIOS E PAGINAÇÃO (MÁX. 5 POR ABA)
 // ========================================
 
-let funcionarios = Array.isArray(window.FUNCIONARIOS_DB)
-    ? window.FUNCIONARIOS_DB
+let usuarios = Array.isArray(window.USUARIOS_DB)
+    ? window.USUARIOS_DB
+    : [];
+
+const equipesDisponiveis = Array.isArray(window.EQUIPES_DISPONIVEIS)
+    ? window.EQUIPES_DISPONIVEIS
     : [];
 
 const ITENS_POR_PAGINA = 5;
 let paginaAtual = 1;
 
-// ========================================
-// CLASSES DOS BADGES
-// ========================================
+function escapeHtmlUser(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
 
 function obterClassePerfil(perfil) {
     switch (perfil) {
@@ -43,9 +51,15 @@ function obterIniciais(nome) {
     return lista[0].slice(0, 2).toUpperCase();
 }
 
-// ========================================
-// NAVEGAÇÃO ENTRE ABAS (PAGINAÇÃO)
-// ========================================
+function renderizarBadgesEquipes(usuario) {
+    const lista = Array.isArray(usuario.equipes) ? usuario.equipes : [];
+    if (!lista.length) {
+        return `<span style="color:#94a3b8; font-size:0.85rem;">Sem equipe</span>`;
+    }
+    return lista
+        .map(eq => `<span class="user-equipe-badge">${escapeHtmlUser(eq.nome)}</span>`)
+        .join("");
+}
 
 function irParaPagina(novaPagina) {
     paginaAtual = novaPagina;
@@ -53,7 +67,7 @@ function irParaPagina(novaPagina) {
 }
 
 function renderizarPaginacao(totalItens) {
-    const paginacaoContainer = document.getElementById("paginacaoFuncionarios");
+    const paginacaoContainer = document.getElementById("paginacaoUsuarios");
     if (!paginacaoContainer) return;
 
     const totalPaginas = Math.max(1, Math.ceil(totalItens / ITENS_POR_PAGINA));
@@ -64,7 +78,7 @@ function renderizarPaginacao(totalItens) {
 
     if (totalPaginas > 1 && paginaAtual > 1) {
         htmlPaginas += `
-            <a href="#" onclick="irParaPagina(${paginaAtual - 1}); return false;" title="Aba anterior">
+            <a href="#" onclick="irParaPagina(${paginaAtual - 1}); return false;" title="Página anterior">
                 <i class="bi bi-chevron-left"></i>
             </a>
         `;
@@ -81,7 +95,7 @@ function renderizarPaginacao(totalItens) {
 
     if (totalPaginas > 1 && paginaAtual < totalPaginas) {
         htmlPaginas += `
-            <a href="#" onclick="irParaPagina(${paginaAtual + 1}); return false;" title="Próxima aba">
+            <a href="#" onclick="irParaPagina(${paginaAtual + 1}); return false;" title="Próxima página">
                 <i class="bi bi-chevron-right"></i>
             </a>
         `;
@@ -90,18 +104,14 @@ function renderizarPaginacao(totalItens) {
     paginacaoContainer.innerHTML = htmlPaginas;
 }
 
-// ========================================
-// RENDERIZAR TABELA COM FILTROS E ABAS
-// ========================================
-
 function renderizarTabela() {
-    const tbody = document.getElementById("funcionariosBody");
+    const tbody = document.getElementById("usuariosBody");
     if (!tbody) return;
 
-    const inputPesquisa = document.getElementById("pesquisaFuncionario");
+    const inputPesquisa = document.getElementById("pesquisaUsuario");
     const selectPerfil = document.getElementById("filtroPerfil");
     const selectStatus = document.getElementById("filtroStatus");
-    const contadorEl = document.getElementById("contadorFuncionarios");
+    const contadorEl = document.getElementById("contadorUsuarios");
 
     const pesquisa = (inputPesquisa ? inputPesquisa.value : "").toLowerCase().trim();
     const perfil = selectPerfil ? selectPerfil.value : "Todos os perfis";
@@ -109,66 +119,66 @@ function renderizarTabela() {
 
     tbody.innerHTML = "";
 
-    const funcionariosFiltrados = funcionarios.filter(funcionario => {
-        const nomeStr = (funcionario.nome || "").toLowerCase();
-        const emailStr = (funcionario.email || "").toLowerCase();
+    const usuariosFiltrados = usuarios.filter(usuario => {
+        const nomeStr = (usuario.nome || "").toLowerCase();
+        const emailStr = (usuario.email || "").toLowerCase();
+        const equipeStr = (usuario.equipe || "").toLowerCase();
 
-        const pesquisaOk = !pesquisa || nomeStr.includes(pesquisa) || emailStr.includes(pesquisa);
-        const perfilOk = perfil === "Todos os perfis" || funcionario.perfil === perfil;
-        const statusOk = status === "Todos os status" || funcionario.status === status;
+        const pesquisaOk = !pesquisa || nomeStr.includes(pesquisa) || emailStr.includes(pesquisa) || equipeStr.includes(pesquisa);
+        const perfilOk = perfil === "Todos os perfis" || usuario.perfil === perfil;
+        const statusOk = status === "Todos os status" || usuario.status === status;
 
         return pesquisaOk && perfilOk && statusOk;
     });
 
-    const totalPaginas = Math.max(1, Math.ceil(funcionariosFiltrados.length / ITENS_POR_PAGINA));
+    const totalPaginas = Math.max(1, Math.ceil(usuariosFiltrados.length / ITENS_POR_PAGINA));
     if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
     if (paginaAtual < 1) paginaAtual = 1;
 
     const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA;
     const fim = inicio + ITENS_POR_PAGINA;
-    const funcionariosPagina = funcionariosFiltrados.slice(inicio, fim);
+    const usuariosPagina = usuariosFiltrados.slice(inicio, fim);
 
     if (contadorEl) {
-        contadorEl.textContent = `${funcionariosFiltrados.length} funcionário(s) cadastrado(s)`;
+        contadorEl.textContent = `${usuariosFiltrados.length} usuário(s) cadastrado(s)`;
     }
 
-    renderizarPaginacao(funcionariosFiltrados.length);
+    renderizarPaginacao(usuariosFiltrados.length);
 
-    if (funcionariosPagina.length === 0) {
+    if (usuariosPagina.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6">Nenhum funcionário encontrado para os filtros selecionados.</td>
+                <td colspan="6">Nenhum usuário encontrado para os filtros selecionados.</td>
             </tr>
         `;
         return;
     }
 
-    funcionariosPagina.forEach(funcionario => {
-        const iniciais = funcionario.iniciais || obterIniciais(funcionario.nome);
-        const equipeTexto = funcionario.equipe || "Sem pastas";
+    usuariosPagina.forEach(usuario => {
+        const iniciais = usuario.iniciais || obterIniciais(usuario.nome);
 
         tbody.innerHTML += `
             <tr>
                 <td>
                     <div class="func-user-cell">
-                        <span class="func-user-avatar">${iniciais}</span>
-                        <strong>${funcionario.nome}</strong>
+                        <span class="func-user-avatar">${escapeHtmlUser(iniciais)}</span>
+                        <strong>${escapeHtmlUser(usuario.nome)}</strong>
                     </div>
                 </td>
 
-                <td>${funcionario.email}</td>
+                <td>${escapeHtmlUser(usuario.email)}</td>
 
                 <td>
-                    <span class="funcionarios-badge ${obterClassePerfil(funcionario.perfil)}">
-                        ${funcionario.perfil}
+                    <span class="funcionarios-badge ${obterClassePerfil(usuario.perfil)}">
+                        ${escapeHtmlUser(usuario.perfil)}
                     </span>
                 </td>
 
-                <td>${equipeTexto}</td>
+                <td>${renderizarBadgesEquipes(usuario)}</td>
 
                 <td>
-                    <span class="funcionarios-badge ${obterClasseStatus(funcionario.status)}">
-                        ${funcionario.status}
+                    <span class="funcionarios-badge ${obterClasseStatus(usuario.status)}">
+                        ${escapeHtmlUser(usuario.status)}
                     </span>
                 </td>
 
@@ -176,8 +186,8 @@ function renderizarTabela() {
                     <button
                         class="func-btn-edit"
                         type="button"
-                        onclick="editarFuncionario(${funcionario.id})"
-                        title="Editar funcionário"
+                        onclick="editarUsuario(${usuario.id})"
+                        title="Editar usuário"
                     >
                         <i class="bi bi-pencil"></i>
                     </button>
@@ -185,8 +195,8 @@ function renderizarTabela() {
                     <button
                         class="func-btn-delete"
                         type="button"
-                        onclick="excluirFuncionario(${funcionario.id})"
-                        title="Excluir funcionário"
+                        onclick="excluirUsuario(${usuario.id})"
+                        title="Excluir usuário"
                     >
                         <i class="bi bi-trash"></i>
                     </button>
@@ -197,24 +207,40 @@ function renderizarTabela() {
 }
 
 // ========================================
-// MODAL DE ADICIONAR / EDITAR
+// MODAL DE ADICIONAR / EDITAR USUÁRIO
 // ========================================
 
-const modalOverlay = document.getElementById("modalFuncionario");
-const formFuncionario = document.getElementById("formFuncionario");
-const modalTitulo = document.getElementById("modalFuncionarioTitulo");
-const inputId = document.getElementById("funcId");
-const inputNome = document.getElementById("funcNome");
-const inputEmail = document.getElementById("funcEmail");
-const inputSenha = document.getElementById("funcSenha");
-const labelSenha = document.getElementById("labelFuncSenha");
-const selectModalPerfil = document.getElementById("funcPerfil");
-const selectModalStatus = document.getElementById("funcStatus");
-const btnSalvarModal = document.getElementById("btnSalvarModalFunc");
+const modalOverlay = document.getElementById("modalUsuario");
+const formUsuario = document.getElementById("formUsuario");
+const modalTitulo = document.getElementById("modalUsuarioTitulo");
+const inputId = document.getElementById("userId");
+const inputNome = document.getElementById("userNome");
+const inputEmail = document.getElementById("userEmail");
+const inputSenha = document.getElementById("userSenha");
+const labelSenha = document.getElementById("labelUserSenha");
+const selectModalPerfil = document.getElementById("userPerfil");
+const selectModalStatus = document.getElementById("userStatus");
+const equipesChecklist = document.getElementById("userEquipesChecklist");
+const btnSalvarModal = document.getElementById("btnSalvarModalUser");
 
-function abrirModalNovoFuncionario() {
+function renderizarChecklistEquipes(equipeIdsSelecionados = []) {
+    if (!equipesChecklist) return;
+    if (!equipesDisponiveis.length) {
+        equipesChecklist.innerHTML = `<span style="color:#64748b; font-size:0.84rem;">Nenhuma equipe cadastrada ainda. Crie em Administração &gt; Equipes.</span>`;
+        return;
+    }
+    const setIds = new Set(equipeIdsSelecionados.map(Number));
+    equipesChecklist.innerHTML = equipesDisponiveis.map(eq => `
+        <label>
+            <input type="checkbox" class="chk-user-equipe" value="${eq.id}" ${setIds.has(Number(eq.id)) ? "checked" : ""}>
+            <span>${escapeHtmlUser(eq.nome)}</span>
+        </label>
+    `).join("");
+}
+
+function abrirModalNovoUsuario() {
     if (!modalOverlay) return;
-    modalTitulo.textContent = "Novo Funcionário";
+    modalTitulo.textContent = "Novo Usuário";
     inputId.value = "";
     inputNome.value = "";
     inputEmail.value = "";
@@ -224,48 +250,54 @@ function abrirModalNovoFuncionario() {
     if (labelSenha) labelSenha.textContent = "Senha de acesso *";
     selectModalPerfil.value = "Editor";
     selectModalStatus.value = "Ativo";
+    renderizarChecklistEquipes([]);
     modalOverlay.classList.add("open");
     inputNome.focus();
 }
 
-function fecharModalFuncionario() {
+function fecharModalUsuario() {
     if (!modalOverlay) return;
     modalOverlay.classList.remove("open");
 }
 
-function editarFuncionario(id) {
-    const funcionario = funcionarios.find(f => Number(f.id) === Number(id));
-    if (!funcionario || !modalOverlay) return;
+function editarUsuario(id) {
+    const usuario = usuarios.find(u => Number(u.id) === Number(id));
+    if (!usuario || !modalOverlay) return;
 
-    modalTitulo.textContent = "Editar Funcionário";
-    inputId.value = funcionario.id;
-    inputNome.value = funcionario.nome || "";
-    inputEmail.value = funcionario.email || "";
+    modalTitulo.textContent = "Editar Usuário";
+    inputId.value = usuario.id;
+    inputNome.value = usuario.nome || "";
+    inputEmail.value = usuario.email || "";
     inputSenha.value = "";
     inputSenha.required = false;
     inputSenha.placeholder = "Deixe em branco para manter a senha atual";
     if (labelSenha) labelSenha.textContent = "Nova senha (opcional)";
-    selectModalPerfil.value = funcionario.perfil === "Administrador" ? "Administrador" : "Editor";
-    selectModalStatus.value = funcionario.status === "Inativo" ? "Inativo" : "Ativo";
+    selectModalPerfil.value = usuario.perfil === "Administrador" ? "Administrador" : "Editor";
+    selectModalStatus.value = usuario.status === "Inativo" ? "Inativo" : "Ativo";
+    renderizarChecklistEquipes(usuario.equipe_ids || []);
 
     modalOverlay.classList.add("open");
     inputNome.focus();
 }
 
-async function salvarFuncionarioNoBanco(event) {
+async function salvarUsuarioNoBanco(event) {
     event.preventDefault();
 
     const id = inputId.value.trim();
+    const equipe_ids = Array.from(document.querySelectorAll(".chk-user-equipe:checked"))
+        .map(el => Number(el.value));
+
     const payload = {
         nome: inputNome.value.trim(),
         email: inputEmail.value.trim(),
         senha: inputSenha.value.trim(),
         perfil: selectModalPerfil.value,
-        status: selectModalStatus.value
+        status: selectModalStatus.value,
+        equipe_ids
     };
 
     if (!payload.nome || !payload.email) {
-        alert("Preencha o nome e o e-mail do funcionário.");
+        alert("Preencha o nome e o e-mail do usuário.");
         return;
     }
 
@@ -279,34 +311,31 @@ async function salvarFuncionarioNoBanco(event) {
     try {
         const resposta = await fetch(url, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
 
         const dados = await resposta.json();
 
         if (!resposta.ok || dados.status !== "sucesso") {
-            alert(dados.mensagem || "Não foi possível salvar o funcionário.");
+            alert(dados.mensagem || "Não foi possível salvar o usuário.");
             return;
         }
 
         if (id) {
-            const idx = funcionarios.findIndex(f => Number(f.id) === Number(id));
+            const idx = usuarios.findIndex(u => Number(u.id) === Number(id));
             if (idx !== -1 && dados.usuario) {
-                funcionarios[idx] = dados.usuario;
+                usuarios[idx] = dados.usuario;
             }
         } else if (dados.usuario) {
-            funcionarios.push(dados.usuario);
-            // Ao adicionar um novo usuário (ex.: 6º usuário), navega para a última aba criada
-            paginaAtual = Math.ceil(funcionarios.length / ITENS_POR_PAGINA);
+            usuarios.push(dados.usuario);
+            paginaAtual = Math.ceil(usuarios.length / ITENS_POR_PAGINA);
         }
 
-        fecharModalFuncionario();
+        fecharModalUsuario();
         renderizarTabela();
     } catch (erro) {
-        console.error("Erro ao salvar funcionário:", erro);
+        console.error("Erro ao salvar usuário:", erro);
         alert("Erro de comunicação ao tentar salvar.");
     } finally {
         if (btnSalvarModal) {
@@ -316,55 +345,49 @@ async function salvarFuncionarioNoBanco(event) {
     }
 }
 
-// ========================================
-// EXCLUIR FUNCIONÁRIO
-// ========================================
+async function excluirUsuario(id) {
+    const usuario = usuarios.find(u => Number(u.id) === Number(id));
+    const nomeExibicao = usuario ? usuario.nome : `#${id}`;
 
-async function excluirFuncionario(id) {
-    const funcionario = funcionarios.find(f => Number(f.id) === Number(id));
-    const nomeExibicao = funcionario ? funcionario.nome : `#${id}`;
-
-    const confirmar = confirm(`Deseja realmente excluir o funcionário "${nomeExibicao}"?`);
+    const confirmar = confirm(`Deseja realmente excluir o usuário "${nomeExibicao}"?`);
     if (!confirmar) return;
 
     try {
         const resposta = await fetch(`/admin/usuario/excluir/${id}`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            }
+            headers: { "Content-Type": "application/json" }
         });
 
         const dados = await resposta.json();
 
         if (!resposta.ok || dados.status !== "sucesso") {
-            alert(dados.mensagem || "Não foi possível excluir o funcionário.");
+            alert(dados.mensagem || "Não foi possível excluir o usuário.");
             return;
         }
 
-        funcionarios = funcionarios.filter(f => Number(f.id) !== Number(id));
+        usuarios = usuarios.filter(u => Number(u.id) !== Number(id));
         renderizarTabela();
     } catch (erro) {
-        console.error("Erro ao excluir funcionário:", erro);
+        console.error("Erro ao excluir usuário:", erro);
         alert("Erro de comunicação ao tentar excluir.");
     }
 }
 
-// ========================================
-// EVENTOS
-// ========================================
+window.editarUsuario = editarUsuario;
+window.excluirUsuario = excluirUsuario;
+window.irParaPagina = irParaPagina;
 
-document.getElementById("btnAdicionar")?.addEventListener("click", abrirModalNovoFuncionario);
-document.getElementById("btnFecharModalFunc")?.addEventListener("click", fecharModalFuncionario);
-document.getElementById("btnCancelarModalFunc")?.addEventListener("click", fecharModalFuncionario);
+document.getElementById("btnAdicionar")?.addEventListener("click", abrirModalNovoUsuario);
+document.getElementById("btnFecharModalUser")?.addEventListener("click", fecharModalUsuario);
+document.getElementById("btnCancelarModalUser")?.addEventListener("click", fecharModalUsuario);
 
 modalOverlay?.addEventListener("click", e => {
-    if (e.target === modalOverlay) fecharModalFuncionario();
+    if (e.target === modalOverlay) fecharModalUsuario();
 });
 
-formFuncionario?.addEventListener("submit", salvarFuncionarioNoBanco);
+formUsuario?.addEventListener("submit", salvarUsuarioNoBanco);
 
-document.getElementById("pesquisaFuncionario")?.addEventListener("keyup", () => {
+document.getElementById("pesquisaUsuario")?.addEventListener("keyup", () => {
     paginaAtual = 1;
     renderizarTabela();
 });
@@ -376,9 +399,5 @@ document.getElementById("filtroStatus")?.addEventListener("change", () => {
     paginaAtual = 1;
     renderizarTabela();
 });
-
-// ========================================
-// INICIALIZAÇÃO
-// ========================================
 
 renderizarTabela();

@@ -3,7 +3,7 @@ from datetime import datetime
 from flask_login import UserMixin
 from sqlalchemy.orm import selectinload
 from app import db, cache
-from app.models import Pasta, Apresentacao, Slide, Templates, Indicador, Usuario
+from app.models import Pasta, Projeto, Apresentacao, Slide, Templates, Indicador, Usuario, Ods
 
 
 # ==============================================================================
@@ -349,3 +349,96 @@ def limpar_cache_indicadores():
     """Limpa o cache de indicadores municipais ao atualizar dados no painel administrativo."""
     cache.delete(get_indicadores_municipais_cache_key())
     cache.delete("indicadores_municipais")
+
+
+# ==============================================================================
+# GESTÃO DE CACHE DOS PROJETOS OFICIAIS DO CIT (ELIMINA N+1 DE 114 QUERIES)
+# ==============================================================================
+
+def get_projetos_cit_cache_key():
+    return "projetos_cit_catalogo"
+
+
+def obter_projetos_cit_cacheados():
+    """
+    Recupera todos os Projetos Oficiais do CIT com contagem agregada de slides do kit
+    em UMA única query SQL (LEFT JOIN + GROUP BY), armazenada em SimpleCache (TTL 10 min).
+    Elimina o gargalo N+1 de 21+ segundos ao abrir o catálogo ou o modal de reúso.
+    """
+    cache_key = get_projetos_cit_cache_key()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    rows = (
+        db.session.query(Projeto, db.func.count(Slide.id).label('total_slides'))
+        .outerjoin(Slide, Slide.projeto_id == Projeto.id)
+        .group_by(Projeto.id)
+        .order_by(Projeto.nome.asc())
+        .all()
+    )
+
+    resultado = []
+    for p, total_slides in rows:
+        resultado.append({
+            'id': p.id,
+            'nome': p.nome,
+            'slug': p.slug,
+            'secretaria': p.secretaria_principal or 'Secretaria de Inovação e Tecnologia (CIT)',
+            'resumo': p.resumo or '',
+            'descricao_completa': p.descricao_completa or '',
+            'foto_url': p.foto_url or '',
+            'destaques': p.destaques or [],
+            'beneficios': p.beneficios or [],
+            'data_implantacao': p.data_implantacao or '',
+            'status_operacional': p.status_operacional or 'Em Operação',
+            'ods_vinculados': p.ods_vinculados or [],
+            'total_slides': int(total_slides or 0),
+            'criado_em': p.criado_em.strftime('%d/%m/%Y %H:%M') if p.criado_em else '—'
+        })
+
+    cache.set(cache_key, resultado, timeout=600)
+    return resultado
+
+
+def limpar_cache_projetos_cit():
+    """Invalida o cache do catálogo de projetos oficiais do CIT após nova sincronização."""
+    cache.delete(get_projetos_cit_cache_key())
+
+
+# ==============================================================================
+# GESTÃO DE CACHE DO CATÁLOGO DOS 17 ODS DA ONU
+# ==============================================================================
+
+def get_ods_cache_key():
+    return "ods_catalogo_oficial"
+
+
+def obter_ods_cacheados():
+    """
+    Recupera os 17 Objetivos de Desenvolvimento Sustentável (ODS) da tabela apresentacao.ods
+    via SimpleCache (TTL 1 hora), evitando leituras repetidas de lookup estático.
+    """
+    cache_key = get_ods_cache_key()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    ods_db = Ods.query.order_by(Ods.numero.asc()).all()
+    resultado = [{
+        'id': o.id,
+        'numero': o.numero,
+        'titulo': o.titulo,
+        'descricao': o.descricao or '',
+        'icone_url': o.icone_url or '',
+        'cor_hex': o.cor_hex or '#0052ff'
+    } for o in ods_db]
+
+    cache.set(cache_key, resultado, timeout=3600)
+    return resultado
+
+
+def limpar_cache_ods():
+    """Limpa o cache do catálogo de ODS."""
+    cache.delete(get_ods_cache_key())
+

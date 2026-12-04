@@ -1,6 +1,7 @@
 import json
 from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload, joinedload
 from app import db, cache
 from datetime import datetime
 from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador, Indicador
@@ -86,10 +87,12 @@ def criar_apresentacao():
             pastas_usuario = [pasta_padrao]
     except Exception:
         db.session.rollback()
-        projetos_usuario = []
+        pastas_usuario = []
 
-    # Popula dinamicamente as opções do select com os projetos do usuário
-    form.projeto_id.choices = [(p.id, p.nome) for p in pastas_usuario] if pastas_usuario else [(1, 'Pasta Geral')]
+    # Popula dinamicamente as opções do select com as pastas do usuário (com opção de Pasta Geral automática)
+    opcoes_pastas = [(0, 'Sem pasta específica (usar Pasta Geral)')]
+    opcoes_pastas.extend((p.id, p.nome) for p in pastas_usuario)
+    form.projeto_id.choices = opcoes_pastas
 
     # Pré-seleciona a pasta e o template inicial caso informados via query param (?projeto_id=X&template=Y)
     if request.method == 'GET':
@@ -98,6 +101,8 @@ def criar_apresentacao():
                 form.projeto_id.data = int(request.args.get('projeto_id'))
             except (ValueError, TypeError):
                 pass
+        elif pastas_usuario:
+            form.projeto_id.data = pastas_usuario[0].id
         tpl_arg = (request.args.get('template') or '').strip()
         if tpl_arg in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             form.template_inicial.data = tpl_arg
@@ -105,6 +110,17 @@ def criar_apresentacao():
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
+        if not proj_id or proj_id == 0:
+            pasta_default = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
+            if not pasta_default:
+                pasta_default = Pasta(
+                    usuario_id=current_user.id,
+                    nome="Pasta Geral",
+                    descricao="Pasta principal de apresentações institucionais"
+                )
+                db.session.add(pasta_default)
+                db.session.flush()
+            proj_id = pasta_default.id
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
         if tpl_escolhido not in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             tpl_escolhido = 'capa'
@@ -293,6 +309,9 @@ def salvar_apresentacao():
         apresentacao = None
         if apresentacao_id:
             apresentacao = db.session.get(Apresentacao, apresentacao_id)
+            if apresentacao and not getattr(current_user, 'admin', False):
+                if apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
+                    return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para alterar esta apresentação.'}), 403
 
         if apresentacao:
             apresentacao.nome = titulo
@@ -492,8 +511,17 @@ def carregar_slides_apresentacao(apresentacao):
     """
     Recupera e serializa todos os slides e campos preenchidos de uma apresentação
     no formato estruturado compatível com o editor e com o player de apresentação público.
+    Utiliza eager loading (selectinload/joinedload) para eliminar consultas N+1.
     """
-    slides_query = Slide.query.filter_by(apresentacao_id=apresentacao.id).order_by(Slide.ordem.asc()).all()
+    slides_query = (
+        Slide.query.options(
+            selectinload(Slide.campos),
+            joinedload(Slide.template_usado)
+        )
+        .filter_by(apresentacao_id=apresentacao.id)
+        .order_by(Slide.ordem.asc())
+        .all()
+    )
     slides_iniciais = []
 
     for slide in slides_query:
@@ -633,6 +661,7 @@ def carregar_slides_apresentacao(apresentacao):
     return slides_iniciais
 
 
+@apresentacao_bp.route('/p/<int:id>')
 @apresentacao_bp.route('/apresentacao/visualizar/<int:id>')
 @apresentacao_bp.route('/apresentar/<int:id>')
 def visualizar_publico(id):
@@ -668,6 +697,12 @@ def editar_apresentacao(id):
     apresentacao = db.session.get(Apresentacao, id)
     if not apresentacao:
         abort(404)
+
+    # Garante que apenas o dono da pasta ou um Administrador possa abrir a apresentação no editor
+    if not getattr(current_user, 'admin', False):
+        if apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
+            flash('Você não tem permissão para editar esta apresentação.', 'warning')
+            return redirect(url_for('apresentacao.apresentacao'))
 
     slides_iniciais = carregar_slides_apresentacao(apresentacao)
 

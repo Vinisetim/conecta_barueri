@@ -59,7 +59,7 @@
                 <!-- CAMPO: PROJETO / PASTA -->
                 <div class="mb-4">
                     <label for="{{ form.projeto_id.id }}" class="form-label">
-                        {{ form.projeto_id.label.text }} <span class="text-danger">*</span>
+                        {{ form.projeto_id.label.text }}
                     </label>
                     {{ form.projeto_id(class="form-select" + (" is-invalid" if form.projeto_id.errors else "")) }}
                     {% if form.projeto_id.errors %}
@@ -69,7 +69,7 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <small class="text-muted d-block mt-1">Pasta ou projeto institucional onde esta apresentação ficará salva.</small>
+                        <small class="text-muted d-block mt-1">Opcional: se não escolher uma pasta, a apresentação será salva automaticamente na Pasta Geral.</small>
                     {% endif %}
                 </div>
 

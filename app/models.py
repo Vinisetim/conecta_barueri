@@ -27,6 +27,12 @@ class Usuario(UserMixin, db.Model):
     # Relacionamento 1:1 com a tabela de credenciais (isolamento de segurança)
     senha_obj = db.relationship('Senha', backref='usuario', uselist=False)
     pastas = db.relationship('Pasta', backref='dono', lazy=True)
+    vinculos_equipe = db.relationship(
+        'EquipeMembro',
+        backref='usuario',
+        lazy=True,
+        cascade='all, delete-orphan'
+    )
 
     @property
     def projetos(self):
@@ -287,7 +293,7 @@ class Apresentador(db.Model):
 
     # Estruturas dinâmicas em JSON
     topicos = db.Column(db.JSON, default=list)
-    midias_extras = db.Column('midias_extra', db.JSON, default=list)
+    midias_extras = db.Column('midias_extras', db.JSON, default=list)
 
 
 class Indicador(db.Model):
@@ -306,5 +312,70 @@ class Indicador(db.Model):
     unidade_medida = db.Column(db.String(30), default='')
     data_atualizacao = db.Column(db.DateTime, default=db.func.current_timestamp())
     historico_json = db.Column(db.JSON, default=list)
+
+
+class Equipe(db.Model):
+    """
+    Mapeia login.equipe.
+    Agrupamento institucional de servidores por secretaria, diretoria ou frente de trabalho.
+    Criação e gestão restritas a Administradores; membros visualizam em 'Minhas Equipes'.
+    """
+    __tablename__ = 'equipe'
+    __table_args__ = {'schema': 'login'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(150), unique=True, nullable=False)
+    secretaria = db.Column(db.String(150), default='Secretaria de Inovação e Tecnologia (CIT)')
+    descricao = db.Column(db.Text, default='')
+    cor = db.Column(db.String(20), default='#0052ff')
+    capa_url = db.Column(db.Text, nullable=True)
+    criado_por_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id'), nullable=True)
+    criado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
+
+    membros = db.relationship(
+        'EquipeMembro',
+        backref='equipe',
+        lazy=True,
+        cascade='all, delete-orphan'
+    )
+
+
+class EquipeMembro(db.Model):
+    """
+    Mapeia login.equipe_membro.
+    Tabela associativa N:N entre Equipe e Usuario com função institucional na equipe.
+    """
+    __tablename__ = 'equipe_membro'
+    __table_args__ = (
+        db.UniqueConstraint('equipe_id', 'usuario_id', name='uq_equipe_usuario'),
+        {'schema': 'login'}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    equipe_id = db.Column(db.Integer, db.ForeignKey('login.equipe.id', ondelete='CASCADE'), nullable=False)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id', ondelete='CASCADE'), nullable=False)
+    funcao = db.Column(db.String(60), default='Editor', nullable=False)
+    adicionado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
+
+
+class LogIngestaoSit(db.Model):
+    """
+    Mapeia apresentacao.log_ingestao_sit.
+    Registra o histórico real de execuções da automação de ingestão de iniciativas do Portal SIT
+    (via GitHub Actions cron semanal ou acionamento manual pelo Administrador).
+    """
+    __tablename__ = 'log_ingestao_sit'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    origem = db.Column(db.String(50), nullable=False, default='github_actions')
+    status = db.Column(db.String(30), nullable=False, default='sucesso')
+    projetos_processados = db.Column(db.Integer, default=0)
+    slides_gerados = db.Column(db.Integer, default=0)
+    duracao_segundos = db.Column(db.Float, default=0.0)
+    mensagem = db.Column(db.Text, default='')
+    executado_por_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id'), nullable=True)
+    executado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
+
 
 

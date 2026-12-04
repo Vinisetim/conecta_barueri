@@ -41,16 +41,10 @@
         </div>
 
         <select class="filter-select" id="moduloFilter" onchange="filterCards()">
-            <option value="">Todos os Projetos (Pastas)</option>
+            <option value="">Todas as Pastas</option>
             {% for proj in projetos %}
                 <option value="proj-{{ proj.id }}">{{ proj.nome }}</option>
             {% endfor %}
-        </select>
-
-        <select class="filter-select" id="statusFilter" onchange="filterCards()">
-            <option value="">Todos os status</option>
-            <option value="published">Publicada</option>
-            <option value="draft">Rascunho</option>
         </select>
 
         <div class="view-toggle">
@@ -100,10 +94,9 @@
 
             <article
                 class="ap-card-item"
-                data-status="{{ status_ap }}"
+                data-status="active"
                 data-modulo="proj-{{ ap.projeto_id }}"
                 data-title="{{ ap.nome }} {{ nome_pasta }} {{ ns.subtitulo_capa }}"
-                {% if loop.index > 5 %}style="display: none;"{% endif %}
             >
                 <!-- TOPO COLORIDO COM A COR DO PROJETO / PASTA DO BANCO -->
                 <div class="card-thumb" style="background: linear-gradient(135deg, {{ cor_tema }} 0%, #07194f 135%);">
@@ -131,16 +124,9 @@
                         <span class="badge-modulo" style="background: {{ cor_tema }}18; color: {{ cor_tema }}; border: 1px solid {{ cor_tema }}30;">
                             {{ nome_pasta }}
                         </span>
-
-                        {% if status_ap == 'published' %}
-                            <span class="badge-status published">
-                                <i class="bi bi-check-circle-fill"></i> Publicada
-                            </span>
-                        {% else %}
-                            <span class="badge-status draft">
-                                <i class="bi bi-pencil"></i> Rascunho
-                            </span>
-                        {% endif %}
+                        <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">
+                            <i class="bi bi-layers me-1"></i>{{ qtd_slides }} {{ 'slide' if qtd_slides == 1 else 'slides' }}
+                        </span>
                     </div>
 
                     <h5 class="card-title">{{ ap.nome }}</h5>
@@ -181,86 +167,6 @@
         {% endfor %}
 
     </div>
-
-    <!-- BIBLIOTECA DE MODELOS RÁPIDOS DE TEMPLATES HOMOLOGADOS -->
-    <section class="templates-rapidos-section">
-        <div class="section-header-ap">
-            <div>
-                <span class="section-kicker">Biblioteca de Modelos</span>
-                <h2>Começar a partir de um Template Homologado</h2>
-                <p>Clique em qualquer template para abrir o criador já com a estrutura pré-configurada.</p>
-            </div>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}" class="link-ver-todos">
-                Ver todos os templates <i class="bi bi-arrow-right"></i>
-            </a>
-        </div>
-
-        <div class="templates-cards-row">
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=capa" class="template-quick-card">
-                <div class="quick-card-icon blue"><i class="bi bi-display"></i></div>
-                <div class="quick-card-text">
-                    <strong>Slide de Capa Oficial</strong>
-                    <span>Brasão institucional, data e subtítulo</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=modulos_pilares" class="template-quick-card">
-                <div class="quick-card-icon emerald" style="background: #ecfdf5; color: #059669;"><i class="bi bi-grid-3x3-gap-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Módulos e Pilares</strong>
-                    <span>3 pilares estratégicos ou etapas conceituais</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=indicadores" class="template-quick-card">
-                <div class="quick-card-icon green"><i class="bi bi-123"></i></div>
-                <div class="quick-card-text">
-                    <strong>Indicadores & Métricas</strong>
-                    <span>Cards destacados para metas e números</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=grafico" class="template-quick-card">
-                <div class="quick-card-icon purple"><i class="bi bi-bar-chart-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Gráficos com Chart.js</strong>
-                    <span>Visualização de evolução e dados setoriais</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=imagem_texto" class="template-quick-card">
-                <div class="quick-card-icon orange"><i class="bi bi-layout-split"></i></div>
-                <div class="quick-card-text">
-                    <strong>Imagem + Texto</strong>
-                    <span>Registro fotográfico de obras e entregas</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=apresentador" class="template-quick-card"><div class="quick-card-icon rose"><i class="bi bi-person-badge-fill"></i></div><div class="quick-card-text"><strong>Perfil de Autoridade</strong><span>Foto oficial, biografia e conquistas</span></div><i class="bi bi-chevron-right quick-card-arrow"></i></a>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=encerramento" class="template-quick-card"><div class="quick-card-icon indigo"><i class="bi bi-check2-circle"></i></div><div class="quick-card-text"><strong>Slide de Encerramento</strong><span>Agradecimento e canais oficiais de contato</span></div><i class="bi bi-chevron-right quick-card-arrow"></i></a>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=mapa" class="template-quick-card">
-                <div class="quick-card-icon teal"><i class="bi bi-geo-alt-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Mapa Interativo</strong>
-                    <span>Mapeamento territorial e pins por bairro</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=video" class="template-quick-card">
-                <div class="quick-card-icon red" style="background: #fee2e2; color: #ef4444;"><i class="bi bi-play-btn-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Vídeo em Tela Cheia</strong>
-                    <span>Player de vídeo institucional sem bordas</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-        </div>
-    </section>
 
 </div>
 

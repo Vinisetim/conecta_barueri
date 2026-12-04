@@ -70,54 +70,59 @@
 
                 <a href="{{ url_for('app.home') }}" class="menu-link">
                     <i class="bi bi-house-door"></i>
-                    <span>Home</span>
-                </a>
-                
-                <a href="{{ url_for('apresentacao.apresentacao') }}" class="menu-link">
-                    <i class="bi bi-display"></i>
-                    <span>Apresentação</span>
+                    <span>Início</span>
                 </a>
 
+                <a href="{{ url_for('apresentacao.apresentacao') }}" class="menu-link">
+                    <i class="bi bi-display"></i>
+                    <span>Apresentações</span>
+                </a>
 
                 <a href="{{ url_for('projetos.projetos') }}" class="menu-link">
                     <i class="bi bi-folder2-open"></i>
-                    <span>Pastas</span>
+                    <span>Projetos</span>
+                </a>
+
+                <a href="{{ url_for('app.minhas_equipes') }}" class="menu-link">
+                    <i class="bi bi-people"></i>
+                    <span>Minhas Equipes</span>
                 </a>
 
             </nav>
 
-            <!-- MENU ADMIN -->
-<!-- MENU ADMIN -->
-<div class="menu-section-label admin-label">Administração</div>
+            <!-- MENU ADMIN (EXCLUSIVO PARA ADMINISTRADORES) -->
+            {% if current_user.is_authenticated and current_user.admin %}
+            <div class="menu-section-label admin-label">Administração</div>
 
-<nav class="sidebar-menu admin-menu">
+            <nav class="sidebar-menu admin-menu">
 
-    <button class="menu-link admin-parent" id="adminToggle" type="button">
-        <i class="bi bi-shield-check"></i>
-        <span>Administrador</span>
-        <i class="bi bi-chevron-down admin-chevron" id="adminChevron"></i>
-    </button>
+                <button class="menu-link admin-parent" id="adminToggle" type="button">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Administrador</span>
+                    <i class="bi bi-chevron-down admin-chevron" id="adminChevron"></i>
+                </button>
 
-    <div class="admin-submenu" id="adminSubmenu">
-        <a href="{{ url_for('admin.visao_geral') }}" class="submenu-link">
-            <span class="submenu-dot"></span>
-            <span>Visão geral</span>
-        </a>
-        <a href="{{ url_for('admin.usuario') }}" class="submenu-link">
-            <i class="bi bi-people"></i>
-            <span>Usuários</span>
-        </a>
-        <a href="{{ url_for('admin.equipes') }}" class="submenu-link">
-            <i class="bi bi-diagram-3"></i>
-            <span>Equipes</span>
-        </a>
-        <a href="{{ url_for('admin.fonte_dados') }}" class="submenu-link">
-            <i class="bi bi-database"></i>
-            <span>Fontes de dados</span>
-        </a>
-    </div>
+                <div class="admin-submenu" id="adminSubmenu">
+                    <a href="{{ url_for('admin.visao_geral') }}" class="submenu-link">
+                        <span class="submenu-dot"></span>
+                        <span>Visão geral</span>
+                    </a>
+                    <a href="{{ url_for('admin.usuario') }}" class="submenu-link">
+                        <i class="bi bi-people"></i>
+                        <span>Usuários</span>
+                    </a>
+                    <a href="{{ url_for('admin.equipes') }}" class="submenu-link">
+                        <i class="bi bi-diagram-3"></i>
+                        <span>Equipes</span>
+                    </a>
+                    <a href="{{ url_for('admin.fonte_dados') }}" class="submenu-link">
+                        <i class="bi bi-database"></i>
+                        <span>Fontes de dados</span>
+                    </a>
+                </div>
 
-</nav>
+            </nav>
+            {% endif %}
 
             <div class="sidebar-bottom">
                 <a href="{{ url_for('auth.logout') }}" class="menu-link logout-link">

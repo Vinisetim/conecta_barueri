@@ -55,8 +55,15 @@ def login():
                 senha_valida = False
 
             if usuario and senha_valida:
+                if not usuario.is_active:
+                    flash('Sua conta está inativa no momento. Entre em contato com o administrador do sistema.', 'warning')
+                    return render_template('auth/login.html', form=form)
+
                 # Inicia sessão protegida no Flask-Login
-                login_user(usuario, remember=form.lembrar.data)
+                login_ok = login_user(usuario, remember=form.lembrar.data)
+                if not login_ok:
+                    flash('Não foi possível iniciar a sessão para esta conta.', 'danger')
+                    return render_template('auth/login.html', form=form)
 
                 # Redirecionamento seguro para a página solicitada previamente ou para o painel principal
                 next_page = request.args.get('next')

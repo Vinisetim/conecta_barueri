@@ -1,7 +1,17 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload, joinedload
 from app import db, bcrypt, cache
-from app.models import Pasta, Projeto, Apresentacao, Slide, Senha, Usuario
+from app.models import (
+    Pasta,
+    Projeto,
+    Apresentacao,
+    Slide,
+    Senha,
+    Usuario,
+    Equipe,
+    EquipeMembro,
+)
 from app.services.cache_service import (
     obter_pastas_usuario_cacheadas,
     limpar_cache_usuario_sessao
@@ -9,10 +19,77 @@ from app.services.cache_service import (
 
 app_bp = Blueprint('app', __name__)
 
+
 @app_bp.route('/home')
+@login_required
 def home():
-    """Rota principal pós-login"""
+    """Rota principal pós-login (área autenticada)."""
     return render_template('home/home.html')
+
+
+@app_bp.route('/minhas-equipes')
+@login_required
+def minhas_equipes():
+    """
+    Visualização de 'Minhas Equipes' para qualquer usuário autenticado (Editor ou Admin).
+    Exibe apenas as equipes institucionais do PostgreSQL às quais o servidor pertence,
+    seus colegas de trabalho, secretaria e função na equipe.
+    A criação/gestão global de equipes permanece restrita ao painel /admin/equipes.
+    """
+    vinculos_usuario = (
+        EquipeMembro.query
+        .filter_by(usuario_id=current_user.id)
+        .all()
+    )
+    equipe_ids = [v.equipe_id for v in vinculos_usuario]
+    funcoes_por_equipe = {v.equipe_id: v.funcao for v in vinculos_usuario}
+
+    equipes_lista = []
+    if equipe_ids:
+        equipes_db = (
+            Equipe.query.options(
+                selectinload(Equipe.membros).joinedload(EquipeMembro.usuario)
+            )
+            .filter(Equipe.id.in_(equipe_ids))
+            .order_by(Equipe.nome.asc())
+            .all()
+        )
+
+        for eq in equipes_db:
+            membros_formatados = []
+            for m in sorted(eq.membros, key=lambda x: (x.usuario.nome if x.usuario and x.usuario.nome else '')):
+                if not m.usuario:
+                    continue
+                membros_formatados.append({
+                    'id': m.usuario.id,
+                    'nome': m.usuario.nome or 'Sem nome',
+                    'email': m.usuario.email or '',
+                    'iniciais': m.usuario.iniciais,
+                    'funcao': m.funcao or 'Editor',
+                    'status': 'Ativo' if m.usuario.status else 'Inativo',
+                    'eh_voce': (m.usuario.id == current_user.id),
+                })
+
+            equipes_lista.append({
+                'id': eq.id,
+                'nome': eq.nome,
+                'secretaria': eq.secretaria or 'Prefeitura Municipal de Barueri',
+                'descricao': eq.descricao or 'Equipe institucional do Conecta Barueri.',
+                'cor': eq.cor or '#0052ff',
+                'capa_url': eq.capa_url or '',
+                'minha_funcao': funcoes_por_equipe.get(eq.id, 'Editor'),
+                'criado_em': eq.criado_em.strftime('%d/%m/%Y') if eq.criado_em else '—',
+                'total_membros': len(membros_formatados),
+                'membros': membros_formatados,
+            })
+
+    return render_template(
+        'equipes/minhas_equipes.html',
+        equipes=equipes_lista,
+        equipes_json=equipes_lista,
+        is_admin=bool(getattr(current_user, 'admin', False))
+    )
+
 
 @app_bp.route('/perfil')
 @login_required
@@ -20,7 +97,7 @@ def perfil():
     """
     Rota da página de Perfil do Usuário autenticado.
     Carrega os dados pessoais do usuário logado no banco de dados,
-    suas estatísticas de uso (pastas/projetos, apresentações e slides) e projetos recentes.
+    suas estatísticas de uso (pastas, apresentações e slides) e equipes vinculadas.
     """
     pastas_usuario = obter_pastas_usuario_cacheadas(current_user.id, as_objects=True)
     apresentacoes_usuario = [ap for p in pastas_usuario for ap in getattr(p, 'apresentacoes', [])]
@@ -37,6 +114,7 @@ def perfil():
         total_apresentacoes=len(apresentacoes_usuario),
         total_slides=total_slides
     )
+
 
 @app_bp.route('/perfil/atualizar', methods=['POST'])
 @login_required

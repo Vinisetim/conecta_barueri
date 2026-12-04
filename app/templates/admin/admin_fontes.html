@@ -1,16 +1,208 @@
 {% extends "base.html" %}
 
 {% block title %}
-Fontes de dados | Conecta Barueri
+Fontes de Dados e Governança | Conecta Barueri
 {% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/fontes.css') }}">
+<style>
+    .gov-tabs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid #e6ebf5;
+        padding-bottom: 14px;
+    }
+    .gov-tab-btn {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #475467;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .gov-tab-btn:hover {
+        background: #f8fafc;
+        color: #07194f;
+    }
+    .gov-tab-btn.active {
+        background: #0052ff;
+        color: #ffffff;
+        border-color: #0052ff;
+        box-shadow: 0 6px 16px rgba(0, 82, 255, 0.2);
+    }
+    .gov-tab-panel {
+        display: none;
+    }
+    .gov-tab-panel.active {
+        display: block;
+    }
 
-<link
-    rel="stylesheet"
-    href="{{ url_for('static', filename='css/admin/fontes.css') }}"
->
+    /* Aba 1: Grid ODS */
+    .ods-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 16px;
+    }
+    .ods-card {
+        background: #ffffff;
+        border: 1px solid #e8edf5;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ods-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    }
+    .ods-card-top {
+        padding: 14px 16px;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .ods-card-num {
+        font-size: 1.5rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+    .ods-card-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: rgba(255, 255, 255, 0.16);
+    }
+    .ods-card-body {
+        padding: 14px 16px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .ods-card-body h3 {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #07194f;
+    }
+    .ods-card-body p {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #64748b;
+        line-height: 1.4;
+    }
+    .ods-proj-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #0f172a;
+        font-size: 0.78rem;
+        font-weight: 700;
+        width: fit-content;
+    }
 
+    /* Aba 2: Logos */
+    .logos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 16px;
+    }
+    .logo-card {
+        background: #ffffff;
+        border: 1px solid #e8edf5;
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .logo-preview-box {
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-size: 1.7rem;
+        overflow: hidden;
+    }
+    .logo-preview-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 4px;
+    }
+
+    /* Aba 3: Automação SIT */
+    .sit-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .sit-kpi-box {
+        background: #f8fafd;
+        border: 1px solid #e6ebf5;
+        border-radius: 12px;
+        padding: 16px;
+    }
+    .sit-kpi-box span {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .sit-kpi-box strong {
+        font-size: 1.35rem;
+        color: #07194f;
+        font-weight: 800;
+    }
+    .sit-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .sit-status-badge.ok {
+        background: #dcfce7;
+        color: #15803d;
+    }
+    .sit-status-badge.warn {
+        background: #fef3c7;
+        color: #b45309;
+    }
+    .sit-status-badge.err {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -18,142 +210,208 @@ Fontes de dados | Conecta Barueri
 <section class="fontes-page">
 
     <div class="fontes-header">
-
         <div>
-
-            <h1>Fontes de dados</h1>
-
-            <p>
-                Gerencie as fontes de dados conectadas
-            </p>
-
+            <h1>Fontes de Dados e Governança</h1>
+            <p>Acervo institucional de ODS da ONU, identidade visual oficial e monitoramento da automação do Portal SIT</p>
         </div>
 
-        <button
-            id="btnNovaFonte"
-            class="fontes-new-btn"
-            type="button"
-        >
-
-            <i class="bi bi-plus-lg"></i>
-
-            Nova fonte
-
+        <button id="btnSincronizarSitAgora" class="fontes-new-btn" type="button">
+            <i class="bi bi-arrow-repeat"></i>
+            Sincronizar Portal SIT
         </button>
-
     </div>
 
-    <section class="fontes-card">
+    <!-- NAVEGAÇÃO EM 3 ABAS OPERACIONAIS (CONFORME AUDITORIA_PROJETOS_E_ADMIN.md) -->
+    <div class="gov-tabs-bar" role="tablist">
+        <button type="button" class="gov-tab-btn active" data-tab="tab-ods">
+            <i class="bi bi-globe-americas"></i>
+            <span>1. Catálogo dos 17 ODS ({{ ods_lista|length }})</span>
+        </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-logos">
+            <i class="bi bi-patch-check-fill"></i>
+            <span>2. Logos e Selos Institucionais ({{ logos_institucionais|length }})</span>
+        </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-automacao">
+            <i class="bi bi-cpu-fill"></i>
+            <span>3. Automação SIT / Projetos ({{ total_projetos_cit }})</span>
+        </button>
+    </div>
 
-        <div class="fontes-table-wrap">
-
-            <table class="fontes-table">
-
-                <thead>
-
-                    <tr>
-
-                        <th>Fonte de dados</th>
-
-                        <th>Descrição</th>
-
-                        <th>Status</th>
-
-                        <th>Última sincronização</th>
-
-                        <th>Ações</th>
-
-                    </tr>
-
-                </thead>
-
-                <tbody id="fontesBody">
-
-                    <!--
-                    Conteúdo carregado
-                    automaticamente pelo JS
-                    -->
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        <!-- PAGINAÇÃO (MÁXIMO 5 POR ABA) -->
-        <div class="fontes-pagination">
-
-            <span id="contadorFontes" class="fontes-pagination-info">
-                0 fonte(s) cadastrada(s)
-            </span>
-
-            <div class="fontes-pages" id="paginacaoFontes">
-                <a href="#" class="active" onclick="return false;">1</a>
+    <!-- ABA 1: CATÁLOGO DOS 17 ODS DA ONU -->
+    <div id="tab-ods" class="gov-tab-panel active">
+        <section class="fontes-card">
+            <div style="margin-bottom: 18px;">
+                <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                    Objetivos de Desenvolvimento Sustentável (ONU BR)
+                </h2>
+                <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                    Dados reais da tabela <code>apresentacao.ods</code> cruzados com os projetos municipais de Barueri.
+                </p>
             </div>
 
-        </div>
+            <div class="ods-grid">
+                {% for o in ods_lista %}
+                <article class="ods-card">
+                    <div class="ods-card-top" style="background: {{ o.cor_hex }};">
+                        <div>
+                            <div style="font-size: 0.72rem; font-weight: 700; opacity: 0.9; text-transform: uppercase;">ONU • Agenda 2030</div>
+                            <div class="ods-card-num">ODS {{ o.numero }}</div>
+                        </div>
+                        {% if o.icone_url %}
+                        <img src="{{ o.icone_url }}" alt="ODS {{ o.numero }}" class="ods-card-icon" loading="lazy">
+                        {% endif %}
+                    </div>
+                    <div class="ods-card-body">
+                        <div>
+                            <h3>{{ o.titulo }}</h3>
+                            <p style="margin-top: 6px;">{{ o.descricao or 'Objetivo institucional alinhado às iniciativas municipais.' }}</p>
+                        </div>
+                        <span class="ods-proj-count">
+                            <i class="bi bi-building-check text-primary"></i>
+                            {{ o.total_projetos }} projeto(s) de Barueri
+                        </span>
+                    </div>
+                </article>
+                {% else %}
+                <p style="color: #64748b;">Nenhum ODS encontrado na tabela apresentacao.ods.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
 
-    </section>
+    <!-- ABA 2: LOGOS, BRASÕES E SELOS INSTITUCIONAIS -->
+    <div id="tab-logos" class="gov-tab-panel">
+        <section class="fontes-card">
+            <div style="margin-bottom: 18px;">
+                <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                    Acervo de Identidade Visual Oficial
+                </h2>
+                <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                    Brasões, logotipos e selos protegidos pelo sistema que alimentam a régua de logos do editor de apresentações.
+                </p>
+            </div>
+
+            <div class="logos-grid">
+                {% for logo in logos_institucionais %}
+                <article class="logo-card">
+                    <div class="logo-preview-box" style="background: {{ logo.cor }};">
+                        {% if logo.arquivo %}
+                        <img src="{{ url_for('static', filename=logo.arquivo) }}" alt="{{ logo.nome }}">
+                        {% else %}
+                        <i class="bi {{ logo.icone }}"></i>
+                        {% endif %}
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                            <span style="font-size:0.74rem; font-weight:700; color:#0052ff; text-transform:uppercase;">{{ logo.categoria }}</span>
+                            <span class="sit-status-badge ok"><i class="bi bi-check-circle-fill"></i> Ativo</span>
+                        </div>
+                        <h3 style="margin:0 0 6px; font-size:0.98rem; color:#07194f; font-weight:700;">{{ logo.nome }}</h3>
+                        <p style="margin:0; font-size:0.84rem; color:#64748b; line-height:1.4;">{{ logo.uso }}</p>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- ABA 3: AUTOMAÇÃO E INGESTÃO DE PROJETOS (PORTAL SIT) -->
+    <div id="tab-automacao" class="gov-tab-panel">
+        <section class="fontes-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+                <div>
+                    <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                        Automação de Ingestão — Portal SIT Barueri
+                    </h2>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                        Pipeline automatizado <code>models_scripts/08_ingestao_portal_sit.py</code> agendado via GitHub Actions (todo domingo às 05h00).
+                    </p>
+                </div>
+                <span class="sit-status-badge ok" style="font-size:0.85rem; padding:6px 12px;">
+                    <i class="bi bi-check-circle-fill"></i> Em Operação / Saudável
+                </span>
+            </div>
+
+            <div class="sit-summary-grid">
+                <div class="sit-kpi-box">
+                    <span>Iniciativas Ingeridas</span>
+                    <strong>{{ total_projetos_cit }} projetos</strong>
+                </div>
+                <div class="sit-kpi-box">
+                    <span>Slides Mestres de Kits</span>
+                    <strong>{{ total_slides_kit }} slides</strong>
+                </div>
+                <div class="sit-kpi-box">
+                    <span>Frequência Agendada</span>
+                    <strong>Semanal (Cron)</strong>
+                </div>
+                <div class="sit-kpi-box">
+                    <span>Última Execução</span>
+                    <strong id="sitUltimaExecucao" style="font-size: 1.05rem;">
+                        {% if ultimo_log and ultimo_log.executado_em %}
+                            {{ ultimo_log.executado_em.strftime('%d/%m/%Y às %H:%M') }}
+                        {% else %}
+                            Sem registros
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+
+            <div id="sitSyncFeedback" style="display:none; padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:0.9rem; font-weight:600;"></div>
+
+            <h3 style="margin: 0 0 12px; font-size: 1rem; color: #07194f; font-weight: 700;">
+                Histórico das Últimas Execuções
+            </h3>
+
+            <div class="fontes-table-wrap">
+                <table class="fontes-table">
+                    <thead>
+                        <tr>
+                            <th>Data / Hora</th>
+                            <th>Origem</th>
+                            <th>Status</th>
+                            <th>Projetos / Slides</th>
+                            <th>Duração</th>
+                            <th>Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historicoSitBody">
+                        {% for item in historico_sit %}
+                        <tr>
+                            <td><strong>{{ item.executado_em.strftime('%d/%m/%Y às %H:%M') if item.executado_em else '—' }}</strong></td>
+                            <td>
+                                {% if item.origem == 'github_actions' %}
+                                    GitHub Actions (Cron)
+                                {% else %}
+                                    Acionamento Manual (Admin)
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.status == 'sucesso' %}
+                                    <span class="sit-status-badge ok">Sucesso</span>
+                                {% elif item.status == 'parcial' %}
+                                    <span class="sit-status-badge warn">Parcial</span>
+                                {% else %}
+                                    <span class="sit-status-badge err">Erro</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.projetos_processados }} proj. / {{ item.slides_gerados }} slides</td>
+                            <td>{{ '%.2f'|format(item.duracao_segundos or 0) }} s</td>
+                            <td style="max-width: 360px; font-size: 0.84rem; color: #475467;">{{ item.mensagem }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:#64748b;">Nenhuma execução registrada ainda.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
 
 </section>
 
-<!-- MODAL DE CRIAÇÃO / EDIÇÃO DE FONTE DE DADOS -->
-<div id="modalFonte" class="fonte-modal-overlay" aria-hidden="true">
-    <div class="fonte-modal-box">
-        <div class="fonte-modal-header">
-            <h2 id="modalFonteTitulo">Nova Fonte de Dados</h2>
-            <button type="button" class="fonte-modal-close" id="btnFecharModalFonte" aria-label="Fechar">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
-
-        <form id="formFonte">
-            <input type="hidden" id="fonteIndex" value="">
-
-            <div class="fonte-modal-body">
-                <div class="fonte-form-group">
-                    <label for="fonteNome">Nome da fonte *</label>
-                    <input
-                        type="text"
-                        id="fonteNome"
-                        placeholder="Ex.: Portal da Transparência"
-                        required
-                    >
-                </div>
-
-                <div class="fonte-form-group">
-                    <label for="fonteDescricao">Descrição *</label>
-                    <input
-                        type="text"
-                        id="fonteDescricao"
-                        placeholder="Ex.: Dados orçamentários e administrativos"
-                        required
-                    >
-                </div>
-
-                <div class="fonte-form-group">
-                    <label for="fonteStatus">Status da conexão</label>
-                    <select id="fonteStatus">
-                        <option value="Conectado">Conectado</option>
-                        <option value="Erro">Erro</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="fonte-modal-footer">
-                <button type="button" class="fonte-btn-cancel" id="btnCancelarModalFonte">
-                    Cancelar
-                </button>
-                <button type="submit" class="fonte-btn-save">
-                    Salvar
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script
-    src="{{ url_for('static', filename='js/fontes.js') }}"
-></script>
+<script src="{{ url_for('static', filename='js/fontes.js') }}?v=2.0"></script>
 
 {% endblock %}
