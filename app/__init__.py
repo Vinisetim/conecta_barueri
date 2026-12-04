@@ -85,4 +85,24 @@ def create_app():
     from app.routes.projetos import projetos_bp
     app.register_blueprint(projetos_bp)
 
+    # Filtro Jinja2 DRY para normalização de cor institucional de pastas/cards
+    from app.services.http_utils import normalizar_cor_hex, eh_requisicao_api
+    app.jinja_env.filters['cor_pasta'] = normalizar_cor_hex
+
+    # Error handlers Flask idiomáticos (JSON para APIs, HTML/redirect limpo para páginas)
+    from flask import jsonify, redirect, url_for, flash
+
+    @app.errorhandler(403)
+    def erro_403(_error):
+        if eh_requisicao_api():
+            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para este recurso.'}), 403
+        flash('Você não tem permissão para acessar este recurso.', 'warning')
+        return redirect(url_for('app.home'))
+
+    @app.errorhandler(404)
+    def erro_404(_error):
+        if eh_requisicao_api():
+            return jsonify({'status': 'erro', 'mensagem': 'Recurso não encontrado.'}), 404
+        return ('Página não encontrada.', 404)
+
     return app

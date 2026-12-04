@@ -25,7 +25,7 @@ class Usuario(UserMixin, db.Model):
     status = db.Column(db.Boolean, default=True)
 
     # Relacionamento 1:1 com a tabela de credenciais (isolamento de segurança)
-    senha_obj = db.relationship('Senha', backref='usuario', uselist=False)
+    senha_obj = db.relationship('Senha', backref='usuario', uselist=False, cascade='all, delete-orphan')
     pastas = db.relationship('Pasta', backref='dono', lazy=True)
     vinculos_equipe = db.relationship(
         'EquipeMembro',

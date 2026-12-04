@@ -1,15 +1,15 @@
-import os
-import time
 from datetime import datetime
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, current_app
 from flask_login import login_required, current_user
 from sqlalchemy.orm import selectinload, joinedload
 from app import db, bcrypt
 from app.services.auth_utils import admin_required
+from app.services.http_utils import responder_acao, eh_requisicao_api
+from app.services.sit_service import executar_sincronizacao_sit
+from app.services.slides_service import excluir_slides_fisicamente
 from app.services.cache_service import (
     limpar_cache_usuario_sessao,
     limpar_cache_pastas_usuario,
-    limpar_cache_projetos_cit,
     obter_ods_cacheados,
 )
 from app.models import (
@@ -18,6 +18,7 @@ from app.models import (
     Pasta,
     Projeto,
     Apresentacao,
+    Apresentador,
     Slide,
     Templates,
     Ods,
@@ -29,6 +30,23 @@ from app.models import (
 )
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+
+@admin_bp.before_request
+def proteger_blueprint_admin():
+    """
+    Gateway Flask idiomático a nível de Blueprint:
+    Garante que NENHUMA rota /admin/* seja acessível sem autenticação e perfil Administrador.
+    """
+    if not current_user.is_authenticated:
+        if eh_requisicao_api():
+            return jsonify({'status': 'erro', 'mensagem': 'Autenticação obrigatória.'}), 401
+        return redirect(url_for('auth.login', next=request.path))
+    if not getattr(current_user, 'admin', False):
+        if eh_requisicao_api():
+            return jsonify({'status': 'erro', 'mensagem': 'Acesso restrito a administradores.'}), 403
+        flash('Acesso restrito: esta área é exclusiva para administradores.', 'warning')
+        return redirect(url_for('app.home'))
 
 # Catálogo oficial de logos, brasões e selos institucionais utilizados no editor de slides
 LOGOS_INSTITUCIONAIS = [
@@ -481,28 +499,52 @@ def editar_usuario(id):
 @login_required
 @admin_required
 def excluir_usuario(id):
-    """Remove um usuário do banco de dados PostgreSQL."""
-    u = Usuario.query.get_or_404(id)
+    """
+    Remove fisicamente um usuário e todos os registros privados vinculados no PostgreSQL,
+    desvinculando FKs opcionais (auditoria/catálogos globais) para evitar ForeignKeyViolation.
+    """
+    u = db.get_or_404(Usuario, id)
 
     if current_user.is_authenticated and u.id == current_user.id:
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': 'Você não pode excluir a sua própria conta em uso.'}), 400
-        flash('Você não pode excluir a sua própria conta em uso.', 'warning')
-        return redirect(url_for('admin.usuario'))
+        return responder_acao(
+            False,
+            'Você não pode excluir a sua própria conta em uso.',
+            'admin.usuario',
+            status_code=400,
+            categoria_flash='warning',
+        )
 
     try:
+        # 1. Desvincula FKs opcionais de registros globais (não perde projetos, equipes nem logs históricos)
+        Apresentador.query.filter_by(criado_por_id=u.id).update({Apresentador.criado_por_id: None}, synchronize_session=False)
+        Equipe.query.filter_by(criado_por_id=u.id).update({Equipe.criado_por_id: None}, synchronize_session=False)
+        LogIngestaoSit.query.filter_by(executado_por_id=u.id).update({LogIngestaoSit.executado_por_id: None}, synchronize_session=False)
+
+        # 2. Remove vínculos de equipes
         EquipeMembro.query.filter_by(usuario_id=u.id).delete(synchronize_session=False)
 
-        for proj in list(u.pastas):
-            for ap in list(proj.apresentacoes):
-                for s in list(ap.slides):
-                    CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
-                    db.session.delete(s)
-                db.session.delete(ap)
-            db.session.delete(proj)
+        # 3. Remove pastas, apresentações e todos os slides/campos/slots fisicamente
+        pasta_ids = [p.id for p in u.pastas]
+        if pasta_ids:
+            ap_ids = [
+                aid for (aid,) in db.session.query(Apresentacao.id)
+                .filter(Apresentacao.pasta_id.in_(pasta_ids))
+                .all()
+            ]
+            if ap_ids:
+                slide_ids = [
+                    sid for (sid,) in db.session.query(Slide.id)
+                    .filter(Slide.apresentacao_id.in_(ap_ids))
+                    .all()
+                ]
+                excluir_slides_fisicamente(slide_ids)
+                Apresentacao.query.filter(Apresentacao.id.in_(ap_ids)).delete(synchronize_session=False)
+            Pasta.query.filter(Pasta.id.in_(pasta_ids)).delete(synchronize_session=False)
 
-        if u.senha_obj:
-            db.session.delete(u.senha_obj)
+        # 4. Remove credencial Bcrypt e registro principal do usuário fisicamente
+        Senha.query.filter_by(usuario_id=u.id).delete(synchronize_session=False)
+        db.session.flush()
+        db.session.expire(u, ['senha_obj', 'pastas', 'vinculos_equipe'])
 
         u_id = u.id
         db.session.delete(u)
@@ -510,18 +552,12 @@ def excluir_usuario(id):
         limpar_cache_usuario_sessao(u_id)
         limpar_cache_pastas_usuario(u_id)
 
-        if request.is_json:
-            return jsonify({'status': 'sucesso', 'mensagem': 'Usuário removido do banco de dados!'})
-
-        flash('Usuário removido com sucesso!', 'success')
-        return redirect(url_for('admin.usuario'))
+        return responder_acao(True, 'Usuário removido fisicamente do banco de dados!', 'admin.usuario')
 
     except Exception as e:
         db.session.rollback()
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': f'Erro ao excluir usuário: {str(e)}'}), 500
-        flash(f'Erro ao excluir usuário: {str(e)}', 'danger')
-        return redirect(url_for('admin.usuario'))
+        current_app.logger.exception("Erro ao excluir usuário %s", id)
+        return responder_acao(False, f'Erro ao excluir usuário: {str(e)}', 'admin.usuario', status_code=500)
 
 
 # ==============================================================================
@@ -831,75 +867,11 @@ def fonte_dados():
 @login_required
 @admin_required
 def api_sincronizar_sit():
-    """
-    Aciona verificação/sincronização do acervo do Portal SIT e registra log real em apresentacao.log_ingestao_sit.
-    Conforme diretriz de blindagem do PDD (não bloquear request HTTP com web scraping de 114 páginas):
-    - Se GITHUB_TOKEN e GITHUB_REPO estiverem configurados, dispara workflow_dispatch no GitHub Actions.
-    - Sempre executa auditoria rápida de integridade do acervo no PostgreSQL e renova o cache em memória.
-    """
-    t0 = time.perf_counter()
-    origem = 'manual_admin'
-    status_exec = 'sucesso'
-    mensagem = ''
-
+    """Aciona o serviço centralizado de sincronização do Portal SIT (DRY)."""
     try:
-        # Invalida o cache do catálogo de projetos para forçar leitura fresca do PostgreSQL
-        limpar_cache_projetos_cit()
-        total_proj = Projeto.query.count()
-        total_slides_kit = Slide.query.filter(Slide.projeto_id.isnot(None)).count()
-
-        gh_token = os.environ.get('GITHUB_TOKEN')
-        gh_repo = os.environ.get('GITHUB_REPO')
-        if gh_token and gh_repo:
-            import requests
-            resp = requests.post(
-                f'https://api.github.com/repos/{gh_repo}/actions/workflows/ingestao_cit_cron.yml/dispatches',
-                headers={
-                    'Authorization': f'Bearer {gh_token}',
-                    'Accept': 'application/vnd.github+json',
-                },
-                json={'ref': 'main'},
-                timeout=10,
-            )
-            if resp.status_code in (200, 201, 204):
-                mensagem = f'Workflow GitHub Actions disparado com sucesso! Base atual verificada: {total_proj} iniciativas e {total_slides_kit} slides de kit.'
-            else:
-                status_exec = 'parcial'
-                mensagem = f'Cache renovado ({total_proj} projetos). Retorno GitHub API: HTTP {resp.status_code}.'
-        else:
-            mensagem = (
-                f'Sincronização de cache e auditoria concluída com sucesso: '
-                f'{total_proj} iniciativas oficiais e {total_slides_kit} slides de kit validados. '
-                f'(Ingestão completa em lote executada via GitHub Actions / 08_ingestao_portal_sit.py).'
-            )
-
-        duracao = round(time.perf_counter() - t0, 2)
-        novo_log = LogIngestaoSit(
-            origem=origem,
-            status=status_exec,
-            projetos_processados=total_proj,
-            slides_gerados=total_slides_kit,
-            duracao_segundos=duracao,
-            mensagem=mensagem,
-            executado_por_id=current_user.id,
-        )
-        db.session.add(novo_log)
-        db.session.commit()
-
-        return jsonify({
-            'status': 'sucesso',
-            'mensagem': mensagem,
-            'log': {
-                'id': novo_log.id,
-                'origem': novo_log.origem,
-                'status': novo_log.status,
-                'projetos_processados': novo_log.projetos_processados,
-                'slides_gerados': novo_log.slides_gerados,
-                'duracao_segundos': novo_log.duracao_segundos,
-                'mensagem': novo_log.mensagem,
-                'executado_em': novo_log.executado_em.strftime('%d/%m/%Y às %H:%M') if novo_log.executado_em else 'Agora',
-            }
-        })
+        resultado = executar_sincronizacao_sit(usuario_id=current_user.id)
+        return jsonify({'status': 'sucesso', **resultado})
     except Exception as e:
         db.session.rollback()
+        current_app.logger.exception("Falha ao sincronizar automação SIT")
         return jsonify({'status': 'erro', 'mensagem': f'Falha ao sincronizar automação SIT: {str(e)}'}), 500

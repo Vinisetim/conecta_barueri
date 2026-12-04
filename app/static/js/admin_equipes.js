@@ -230,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const cor = inputCorEquipe.value || "#0052ff";
 
         if (!nome) {
-            alert("Informe o nome da equipe.");
+            await window.cbAlert("Informe o nome da equipe.", { tipo: "warning" });
             return;
         }
 
@@ -249,7 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             const data = await resp.json();
             if (!resp.ok || data.status !== "sucesso") {
-                alert(data.mensagem || "Não foi possível salvar a equipe.");
+                await window.cbAlert(data.mensagem || "Não foi possível salvar a equipe.", { tipo: "error" });
                 return;
             }
             if (id) {
@@ -261,9 +261,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             fecharModalEquipe();
             renderizarGridEquipes();
+            window.cbToast(data.mensagem || "Equipe salva com sucesso!", "success");
         } catch (err) {
             console.error(err);
-            alert("Erro de comunicação ao salvar equipe.");
+            await window.cbAlert("Erro de comunicação ao salvar equipe.", { tipo: "error" });
         } finally {
             btnSaveEquipe.disabled = false;
             btnSaveEquipe.textContent = "Salvar Equipe";
@@ -273,21 +274,26 @@ document.addEventListener("DOMContentLoaded", () => {
     async function excluirEquipe(id) {
         const eq = equipes.find(e => Number(e.id) === Number(id));
         if (!eq) return;
-        if (!confirm(`Deseja realmente excluir a equipe "${eq.nome}"? Os usuários não serão excluídos, apenas desvinculados.`)) {
+        const confirmado = await window.cbConfirm(
+            `Deseja realmente excluir a equipe "${eq.nome}"?\nOs usuários não serão excluídos, apenas desvinculados.`,
+            { titulo: "Excluir Equipe", textoConfirmar: "Excluir Equipe", perigoso: true }
+        );
+        if (!confirmado) {
             return;
         }
         try {
             const resp = await fetch(`/admin/api/equipes/${id}/excluir`, { method: "POST" });
             const data = await resp.json();
             if (!resp.ok || data.status !== "sucesso") {
-                alert(data.mensagem || "Erro ao excluir equipe.");
+                await window.cbAlert(data.mensagem || "Erro ao excluir equipe.", { tipo: "error" });
                 return;
             }
             equipes = equipes.filter(e => Number(e.id) !== Number(id));
             renderizarGridEquipes();
+            window.cbToast(data.mensagem || "Equipe excluída com sucesso!", "success");
         } catch (err) {
             console.error(err);
-            alert("Erro de comunicação ao excluir equipe.");
+            await window.cbAlert("Erro de comunicação ao excluir equipe.", { tipo: "error" });
         }
     }
 
@@ -315,7 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const usuario_id = Number(selectUsuarioBanco.value);
         const funcao = selectFuncaoMembro.value || "Editor";
         if (!usuario_id) {
-            alert("Selecione um usuário cadastrado.");
+            await window.cbAlert("Selecione um usuário cadastrado.", { tipo: "warning" });
             return;
         }
         btnSalvarNovoMembro.disabled = true;
@@ -328,7 +334,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             const data = await resp.json();
             if (!resp.ok || data.status !== "sucesso") {
-                alert(data.mensagem || "Erro ao adicionar membro.");
+                await window.cbAlert(data.mensagem || "Erro ao adicionar membro.", { tipo: "error" });
                 return;
             }
             const idx = equipes.findIndex(e => Number(e.id) === Number(equipeAtualId));
@@ -338,9 +344,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 renderizarGridEquipes();
             }
             fecharModalMembro();
+            window.cbToast(data.mensagem || "Membro vinculado à equipe!", "success");
         } catch (err) {
             console.error(err);
-            alert("Erro de comunicação ao vincular membro.");
+            await window.cbAlert("Erro de comunicação ao vincular membro.", { tipo: "error" });
         } finally {
             btnSalvarNovoMembro.disabled = false;
             btnSalvarNovoMembro.textContent = "Adicionar à Equipe";
@@ -348,12 +355,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     window.__removerMembroEquipe = async function (equipeId, usuarioId, nomeUsuario) {
-        if (!confirm(`Remover "${nomeUsuario}" desta equipe?`)) return;
+        const ok = await window.cbConfirm(
+            `Deseja remover "${nomeUsuario}" desta equipe?`,
+            { titulo: "Remover Membro", textoConfirmar: "Remover", perigoso: true }
+        );
+        if (!ok) return;
         try {
             const resp = await fetch(`/admin/api/equipes/${equipeId}/membros/${usuarioId}/remover`, { method: "POST" });
             const data = await resp.json();
             if (!resp.ok || data.status !== "sucesso") {
-                alert(data.mensagem || "Erro ao remover membro.");
+                await window.cbAlert(data.mensagem || "Erro ao remover membro.", { tipo: "error" });
                 return;
             }
             const idx = equipes.findIndex(e => Number(e.id) === Number(equipeId));
@@ -362,9 +373,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 abrirDetalhesEquipe(equipeId);
                 renderizarGridEquipes();
             }
+            window.cbToast(data.mensagem || "Membro removido da equipe.", "success");
         } catch (err) {
             console.error(err);
-            alert("Erro de comunicação ao remover membro.");
+            await window.cbAlert("Erro de comunicação ao remover membro.", { tipo: "error" });
         }
     };
 

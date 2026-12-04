@@ -200,8 +200,8 @@ if (btnSaveIcon) {
         if (iconsGrid && newCardPlaceholder) {
             newCardPlaceholder.insertAdjacentHTML('beforebegin', novoCardHTML);
 
-            // Feedback visual opcional
-            alert(`Ícone de ${nomeRegiao} salvo com sucesso!`);
+            // Feedback visual institucional
+            if (window.cbToast) window.cbToast(`Ícone de ${nomeRegiao} salvo com sucesso!`, "success");
         }
     });
 }

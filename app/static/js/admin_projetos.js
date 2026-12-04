@@ -93,19 +93,24 @@ window.excluirProjetoBtn = async function(event, btn) {
     const projId = btn.getAttribute("data-proj-id");
     const projNome = btn.getAttribute("data-proj-nome") || "esta pasta";
 
-    if (!confirm(`Atenção! Deseja realmente excluir a pasta "${projNome}" e TODAS as apresentações dentro dela?\n\nEsta ação é irreversível e excluirá definitivamente do banco de dados.`)) {
+    const confirmado = await window.cbConfirm(
+        `Deseja realmente excluir a pasta "${projNome}" e TODAS as apresentações dentro dela?\n\nEsta ação é irreversível e excluirá definitivamente do banco de dados.`,
+        { titulo: "Excluir Pasta", textoConfirmar: "Excluir Pasta", perigoso: true }
+    );
+    if (!confirmado) {
         return;
     }
 
     try {
         btn.disabled = true;
         btn.style.opacity = "0.5";
-        const response = await fetch(`/projetos/deletar/${projId}`, {
+        const response = await fetch(`/pastas/deletar/${projId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
         const res = await response.json();
         if (response.ok && res.status === 'sucesso') {
+            window.cbToast(res.mensagem || "Pasta excluída com sucesso!", "success");
             const card = btn.closest('.ap-card-item');
             if (card) {
                 card.style.transition = "opacity 0.35s ease, transform 0.35s ease";
@@ -119,13 +124,13 @@ window.excluirProjetoBtn = async function(event, btn) {
                 window.location.reload();
             }
         } else {
-            alert(res.mensagem || "Erro ao deletar pasta.");
+            await window.cbAlert(res.mensagem || "Erro ao deletar pasta.", { tipo: "error" });
             btn.disabled = false;
             btn.style.opacity = "1";
         }
     } catch (err) {
         console.error(err);
-        alert("Erro ao conectar ao servidor para deletar pasta.");
+        await window.cbAlert("Erro ao conectar ao servidor para deletar pasta.", { tipo: "error" });
         btn.disabled = false;
         btn.style.opacity = "1";
     }
@@ -139,7 +144,11 @@ window.excluirApresentacaoBtn = async function(event, btn) {
     const apId = btn.getAttribute("data-id");
     const apNome = btn.getAttribute("data-nome") || "esta apresentação";
 
-    if (!confirm(`Atenção! Deseja realmente excluir a apresentação "${apNome}"?\n\nEsta ação é irreversível e apagará todos os seus slides do banco de dados.`)) {
+    const confirmado = await window.cbConfirm(
+        `Deseja realmente excluir a apresentação "${apNome}"?\n\nEsta ação é irreversível e apagará fisicamente todos os seus slides do banco de dados.`,
+        { titulo: "Excluir Apresentação", textoConfirmar: "Excluir Apresentação", perigoso: true }
+    );
+    if (!confirmado) {
         return;
     }
 
@@ -152,6 +161,7 @@ window.excluirApresentacaoBtn = async function(event, btn) {
         });
         const res = await response.json();
         if (response.ok && res.status === 'sucesso') {
+            window.cbToast(res.mensagem || "Apresentação excluída com sucesso!", "success");
             const item = btn.closest('.ap-card-item, .pasta-apresentacao-item, .apresentacao-row-item');
             if (item) {
                 item.style.transition = "opacity 0.35s ease, transform 0.35s ease";
@@ -165,13 +175,13 @@ window.excluirApresentacaoBtn = async function(event, btn) {
                 window.location.reload();
             }
         } else {
-            alert(res.mensagem || "Erro ao deletar apresentação.");
+            await window.cbAlert(res.mensagem || "Erro ao deletar apresentação.", { tipo: "error" });
             btn.disabled = false;
             btn.style.opacity = "1";
         }
     } catch (err) {
         console.error(err);
-        alert("Erro ao conectar ao servidor para deletar apresentação.");
+        await window.cbAlert("Erro ao conectar ao servidor para deletar apresentação.", { tipo: "error" });
         btn.disabled = false;
         btn.style.opacity = "1";
     }

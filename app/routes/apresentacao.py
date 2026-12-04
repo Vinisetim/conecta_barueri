@@ -1,11 +1,13 @@
 import json
-from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash
+from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash, current_app
 from flask_login import login_required, current_user
 from sqlalchemy.orm import selectinload, joinedload
 from app import db, cache
 from datetime import datetime
 from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador, Indicador
 from app.forms import CriarApresentacaoForm
+from app.services.http_utils import responder_acao
+from app.services.slides_service import persistir_lista_slides, excluir_slides_fisicamente
 from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
@@ -110,17 +112,24 @@ def criar_apresentacao():
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
-        if not proj_id or proj_id == 0:
-            pasta_default = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
-            if not pasta_default:
-                pasta_default = Pasta(
+        pasta_escolhida = db.session.get(Pasta, proj_id) if proj_id and proj_id != 0 else None
+
+        # Segurança: usuário comum não pode criar apresentação em pasta de outro usuário
+        if pasta_escolhida and not getattr(current_user, 'admin', False) and pasta_escolhida.usuario_id != current_user.id:
+            pasta_escolhida = None
+
+        if not pasta_escolhida:
+            pasta_escolhida = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
+            if not pasta_escolhida:
+                pasta_escolhida = Pasta(
                     usuario_id=current_user.id,
                     nome="Pasta Geral",
-                    descricao="Pasta principal de apresentações institucionais"
+                    descricao="Pasta principal de apresentações institucionais",
+                    capa_uri="#0052ff"
                 )
-                db.session.add(pasta_default)
+                db.session.add(pasta_escolhida)
                 db.session.flush()
-            proj_id = pasta_default.id
+        proj_id = pasta_escolhida.id
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
         if tpl_escolhido not in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             tpl_escolhido = 'capa'
@@ -277,9 +286,10 @@ def criar_apresentacao():
 def salvar_apresentacao():
     """
     Persistência relacional de apresentações, slides e campos preenchidos.
-    Recebe payload JSON enviado via fetch() pelo editor de slides.
+    Valida posse da pasta e da apresentação (isolamento não-admin) e delega
+    exclusão física + persistência de slides para slides_service (DRY).
     """
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not data:
         return jsonify({'status': 'erro', 'mensagem': 'Nenhum dado recebido no payload.'}), 400
 
@@ -287,175 +297,47 @@ def salvar_apresentacao():
     titulo = (data.get('titulo') or '').strip() or 'Apresentação Sem Título'
     projeto_id = data.get('projeto_id')
     slides_data = data.get('slides') or []
+    eh_admin = bool(getattr(current_user, 'admin', False))
 
     try:
-        # Se projeto_id (pasta_id) não foi informado, associamos a uma pasta do usuário ou criamos uma padrão
-        pasta = None
-        if projeto_id:
-            pasta = db.session.get(Pasta, projeto_id)
-        
+        pasta = db.session.get(Pasta, projeto_id) if projeto_id else None
+        # Segurança: usuário comum não pode salvar/mover apresentação para pasta de terceiros
+        if pasta and not eh_admin and pasta.usuario_id != current_user.id:
+            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para salvar nesta pasta.'}), 403
+
         if not pasta:
-            pasta = Pasta.query.filter_by(usuario_id=current_user.id).first()
+            pasta = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
             if not pasta:
                 pasta = Pasta(
-                    nome='Minha Primeira Pasta',
-                    descricao='Pasta padrão gerada automaticamente',
+                    nome='Pasta Geral',
+                    descricao='Pasta principal de apresentações institucionais',
+                    capa_uri='#0052ff',
                     usuario_id=current_user.id
                 )
                 db.session.add(pasta)
                 db.session.flush()
 
-        # Verifica se é atualização ou criação de nova apresentação
-        apresentacao = None
-        if apresentacao_id:
-            apresentacao = db.session.get(Apresentacao, apresentacao_id)
-            if apresentacao and not getattr(current_user, 'admin', False):
-                if apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
-                    return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para alterar esta apresentação.'}), 403
-
+        apresentacao = db.session.get(Apresentacao, apresentacao_id) if apresentacao_id else None
         if apresentacao:
+            if not eh_admin and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
+                return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para alterar esta apresentação.'}), 403
             apresentacao.nome = titulo
-            # Remove campos e slides antigos para atualizar com a nova ordem e conteúdo
-            slides_antigos = Slide.query.filter_by(apresentacao_id=apresentacao.id).all()
-            for s in slides_antigos:
-                for c in s.campos:
-                    db.session.delete(c)
-                db.session.delete(s)
-            db.session.flush()
+            if projeto_id and pasta:
+                apresentacao.pasta_id = pasta.id
+            slide_ids_antigos = [
+                sid for (sid,) in db.session.query(Slide.id)
+                .filter_by(apresentacao_id=apresentacao.id)
+                .all()
+            ]
+            excluir_slides_fisicamente(slide_ids_antigos)
         else:
-            apresentacao = Apresentacao(
-                nome=titulo,
-                pasta_id=pasta.id
-            )
+            apresentacao = Apresentacao(nome=titulo, pasta_id=pasta.id)
             db.session.add(apresentacao)
             db.session.flush()
 
-        # Salva cada slide da lista
-        for idx, item in enumerate(slides_data, start=1):
-            codigo_template = item.get('template') or 'capa'
-            template = Templates.query.filter_by(codigo=codigo_template).first()
-            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador', 'premios_marcos', 'video', 'modulos_pilares'):
-                nomes_tpl = {
-                    'encerramento': 'Encerramento',
-                    'mapa': 'Mapa Interativo',
-                    'apresentador': 'Apresentador / Perfil de Autoridade',
-                    'premios_marcos': 'Prêmios e Reconhecimentos',
-                    'video': 'Vídeo em Tela Cheia',
-                    'modulos_pilares': 'Módulos e Pilares'
-                }
-                template = Templates(nome=nomes_tpl.get(codigo_template, 'Template'), codigo=codigo_template, descricao='Template institucional')
-                db.session.add(template)
-                db.session.flush()
-            if not template:
-                template = Templates.query.filter_by(codigo='capa').first()
-
-            slide = Slide(
-                apresentacao_id=apresentacao.id,
-                template_id=template.id,
-                ordem=idx
-            )
-            db.session.add(slide)
-            db.session.flush()
-
-            # Validação das posições de grid (9 posições para conteúdo, apenas 4 cantos para logos e ODS)
-            valid_grid_9 = {
-                'top-left', 'top-center', 'top-right',
-                'middle-left', 'middle-center', 'middle-right',
-                'bottom-left', 'bottom-center', 'bottom-right'
-            }
-            valid_corners_4 = {'top-left', 'top-right', 'bottom-left', 'bottom-right'}
-
-            pos_titulo = item.get('posTitulo') or ''
-            pos_texto = item.get('posTexto') or ''
-            pos_imagem = item.get('posImagem') or ''
-            default_logos_pos = 'bottom-right' if codigo_template == 'video' else 'top-left'
-            pos_logos = item.get('posLogos') or default_logos_pos
-            pos_ods = item.get('posOds') or 'top-right'
-
-            pos_titulo = pos_titulo if pos_titulo in valid_grid_9 else ''
-            pos_texto = pos_texto if pos_texto in valid_grid_9 else ''
-            pos_imagem = pos_imagem if pos_imagem in valid_grid_9 else ''
-            pos_logos = pos_logos if pos_logos in valid_corners_4 else default_logos_pos
-            pos_ods = pos_ods if pos_ods in valid_corners_4 else 'top-right'
-
-            # Mapeamento dos campos estruturados para a tabela CampoPreenchido
-            campos_para_salvar = {
-                'titulo': item.get('titulo', ''),
-                'subtitulo': item.get('subtitulo', ''),
-                'tamanhoTitulo': item.get('tamanhoTitulo'),
-                'tamanhoSubtitulo': item.get('tamanhoSubtitulo'),
-                'corTitulo': item.get('corTitulo'),
-                'corSubtitulo': item.get('corSubtitulo'),
-                'corFundo': item.get('corFundo', '#ffffff'),
-                'posTitulo': pos_titulo,
-                'posTexto': pos_texto,
-                'posImagem': pos_imagem,
-                'posLogos': pos_logos,
-                'posOds': pos_ods,
-                'ods': 'true' if item.get('ods') else 'false',
-                'odsNums': json.dumps(item.get('odsNums') or []) if item.get('odsNums') is not None else None,
-                'qr': 'true' if item.get('qr') else 'false',
-                'qrLink': item.get('qrLink', ''),
-                'logos': json.dumps(item.get('logos') or ['barueri']) if item.get('logos') is not None else None,
-                'customLogoImg': item.get('customLogoImg'),
-                'bgCapa': item.get('bgCapa') or item.get('bgGeral'),
-                'imgTexto': item.get('imgTexto'),
-                'itMidiaTipo': item.get('itMidiaTipo', 'imagem'),
-                'itVideoUrl': item.get('itVideoUrl', ''),
-                'videoUrl': item.get('videoUrl', ''),
-                'chartType': item.get('chartType', 'line'),
-                'chartIndicador': item.get('chartIndicador'),
-                'chartFonte': item.get('chartFonte', 'manual'),
-                'chartCor': item.get('chartCor'),
-                'chartDadosManuais': json.dumps(item.get('chartDadosManuais')) if item.get('chartDadosManuais') is not None else None,
-                'periodo': item.get('periodo', 'Últimos 12 meses'),
-                'indicadores': json.dumps(item.get('indicadores') or []) if item.get('indicadores') is not None else None,
-                'mapaTipo': item.get('mapaTipo', 'barueri'),
-                'mapaPins': json.dumps(item.get('mapaPins') or []) if item.get('mapaPins') is not None else None,
-                'mp_estilo': item.get('mp_estilo', 'linha_tempo'),
-                'mp_qtd_itens': item.get('mp_qtd_itens', 5),
-                'mp_fonte': item.get('mp_fonte'),
-                'mp_imagem': item.get('mp_imagem'),
-                'mp_icones': json.dumps(item.get('mp_icones') or []) if item.get('mp_icones') is not None else None,
-                'pilar_1_titulo': item.get('pilar_1_titulo'),
-                'pilar_1_texto': item.get('pilar_1_texto'),
-                'pilar_2_titulo': item.get('pilar_2_titulo'),
-                'pilar_2_texto': item.get('pilar_2_texto'),
-                'pilar_3_titulo': item.get('pilar_3_titulo'),
-                'pilar_3_texto': item.get('pilar_3_texto'),
-                'pilar_4_titulo': item.get('pilar_4_titulo'),
-                'pilar_4_texto': item.get('pilar_4_texto'),
-                'pilar_5_titulo': item.get('pilar_5_titulo'),
-                'pilar_5_texto': item.get('pilar_5_texto'),
-                'encEmail': item.get('encEmail'),
-                'encTelefone': item.get('encTelefone'),
-                'encSite': item.get('encSite'),
-                'apresCargo': item.get('apresCargo'),
-                'apresSecretaria': item.get('apresSecretaria'),
-                'apresFoto': item.get('apresFoto'),
-                'apresConquistas': json.dumps(item.get('apresConquistas') or []) if item.get('apresConquistas') is not None else None,
-                'premiosMarcos': json.dumps(item.get('premiosMarcos') or []) if item.get('premiosMarcos') is not None else None,
-                'premiosHeaderCor': item.get('premiosHeaderCor'),
-                'premiosHeaderImg': item.get('premiosHeaderImg'),
-            }
-
-            origens_campos = item.get('origens_campos') or {}
-
-            for chave, valor in campos_para_salvar.items():
-                if valor is not None:
-                    origem_id = origens_campos.get(chave)
-                    campo = CampoPreenchido(
-                        slide_id=slide.id,
-                        chave_campo=chave,
-                        valor_manual=str(valor),
-                        campo_origem_id=origem_id if isinstance(origem_id, int) else None
-                    )
-                    db.session.add(campo)
-
-        # Confirmação da transação
+        persistir_lista_slides(slides_data, apresentacao_id=apresentacao.id, projeto_id=None)
         db.session.commit()
 
-        # Invalida o cache de pastas para atualizar a contagem de apresentações e slides
         limpar_cache_pastas_usuario(current_user.id)
         if apresentacao.pasta:
             limpar_cache_pastas_usuario(apresentacao.pasta.usuario_id)
@@ -469,24 +351,25 @@ def salvar_apresentacao():
 
     except Exception as e:
         db.session.rollback()
-        print(f"[ERRO AO SALVAR APRESENTACAO]: {e}")
+        current_app.logger.exception("Erro ao salvar apresentação")
         return jsonify({'status': 'erro', 'mensagem': f'Erro interno ao salvar: {str(e)}'}), 500
+
 
 @apresentacao_bp.route('/apresentacao/deletar/<int:id>', methods=['POST', 'DELETE'])
 @login_required
 def deletar_apresentacao(id):
-    apresentacao = Apresentacao.query.get_or_404(id)
-    # Check permissions (assuming current user must own the project unless admin)
+    """Exclui fisicamente uma apresentação e todos os seus slides, campos e slots no PostgreSQL."""
+    apresentacao = db.get_or_404(Apresentacao, id)
     if not getattr(current_user, 'admin', False) and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
-        if request.is_json: return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
-        flash('Permissão negada.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao'))
+        return responder_acao(False, 'Permissão negada.', 'apresentacao.apresentacao', status_code=403)
 
     try:
-        slides = Slide.query.filter_by(apresentacao_id=apresentacao.id).all()
-        for s in slides:
-            CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
-            db.session.delete(s)
+        slide_ids = [
+            sid for (sid,) in db.session.query(Slide.id)
+            .filter_by(apresentacao_id=apresentacao.id)
+            .all()
+        ]
+        excluir_slides_fisicamente(slide_ids)
         dono_id = apresentacao.pasta.usuario_id if apresentacao.pasta else current_user.id
         db.session.delete(apresentacao)
         db.session.commit()
@@ -495,17 +378,20 @@ def deletar_apresentacao(id):
         limpar_cache_pastas_usuario(current_user.id)
         cache.delete(f"apresentacao_publica_{id}")
 
-        if request.is_json:
-            return jsonify({'status': 'sucesso', 'mensagem': 'Apresentação deletada com sucesso do banco de dados!'})
-        flash('Apresentação deletada com sucesso!', 'success')
-        return redirect(url_for('apresentacao.apresentacao'))
+        return responder_acao(
+            True,
+            'Apresentação excluída fisicamente do banco de dados com sucesso!',
+            'apresentacao.apresentacao',
+        )
     except Exception as e:
         db.session.rollback()
-        print(f"[ERRO AO DELETAR APRESENTACAO]: {e}")
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': f'Erro ao deletar apresentação: {str(e)}'}), 500
-        flash('Erro ao deletar apresentação.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao'))
+        current_app.logger.exception("Erro ao deletar apresentação %s", id)
+        return responder_acao(
+            False,
+            f'Erro ao deletar apresentação: {str(e)}',
+            'apresentacao.apresentacao',
+            status_code=500,
+        )
 
 def carregar_slides_apresentacao(apresentacao):
     """

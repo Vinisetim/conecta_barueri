@@ -3254,7 +3254,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if (!s) return;
             if (!Array.isArray(s.premiosMarcos)) s.premiosMarcos = getDefaultPremiosList();
             if (s.premiosMarcos.length >= 6) {
-                alert("O grid comporta no máximo 6 troféus/selos por slide. Remova um item caso queira substituí-lo.");
+                window.cbAlert("O grid comporta no máximo 6 troféus/selos por slide. Remova um item caso queira substituí-lo.", { tipo: "warning" });
                 return;
             }
             const key = selectPremioCatalogo ? selectPremioCatalogo.value : "custom";
@@ -3379,9 +3379,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 const dados = await resp.json();
                 if (resp.ok && dados.status === "sucesso") {
                     await carregarCatalogoAutoridadesBanco();
-                    alert(dados.mensagem || "Autoridade salva no catálogo com sucesso!");
+                    window.cbToast(dados.mensagem || "Autoridade salva no catálogo com sucesso!", "success");
                 } else {
-                    alert(dados.mensagem || "Não foi possível salvar no catálogo.");
+                    await window.cbAlert(dados.mensagem || "Não foi possível salvar no catálogo.", { tipo: "error" });
                 }
             } catch (err) {
                 console.error("Erro ao salvar autoridade no catálogo:", err);
@@ -4241,13 +4241,13 @@ document.addEventListener("DOMContentLoaded", function() {
                     if (!slide.indicadores) slide.indicadores = [];
 
                     if (slide.indicadores.length >= 4) {
-                        alert("Você só pode adicionar no máximo 4 indicadores por slide.");
+                        window.cbAlert("Você só pode adicionar no máximo 4 indicadores por slide.", { tipo: "warning" });
                         return;
                     }
 
                     // Verify if it's already added
                     if (slide.indicadores.some(i => i.id_padrao === val || i.id === val)) {
-                        alert("Este indicador já está no slide.");
+                        window.cbAlert("Este indicador já está no slide.", { tipo: "warning" });
                         return;
                     }
 
@@ -4361,11 +4361,11 @@ document.addEventListener("DOMContentLoaded", function() {
                         setTimeout(() => { saveToast.style.display = "none"; }, 3500);
                     }
                 } else {
-                    alert("Erro ao salvar kit do projeto: " + (data.mensagem || "Falha no servidor."));
+                    await window.cbAlert("Erro ao salvar kit do projeto: " + (data.mensagem || "Falha no servidor."), { tipo: "error" });
                 }
             } catch (err) {
                 console.error("Erro ao salvar kit do projeto:", err);
-                alert("Erro de comunicação ao salvar o kit do projeto.");
+                await window.cbAlert("Erro de comunicação ao salvar o kit do projeto.", { tipo: "error" });
             } finally {
                 btnSalvar.disabled = false;
                 btnSalvar.innerHTML = origHtml;
@@ -4446,11 +4446,11 @@ document.addEventListener("DOMContentLoaded", function() {
                         }, 3500);
                     }
                 } else {
-                    alert("Erro ao salvar apresentação: " + (data.mensagem || "Falha no servidor."));
+                    await window.cbAlert("Erro ao salvar apresentação: " + (data.mensagem || "Falha no servidor."), { tipo: "error" });
                 }
             } catch (error) {
                 console.error("Erro na requisição ao salvar:", error);
-                alert("Erro de conexão ao salvar apresentação no banco de dados.");
+                await window.cbAlert("Erro de conexão ao salvar apresentação no banco de dados.", { tipo: "error" });
             } finally {
                 btnConfirmSave.disabled = false;
                 btnConfirmSave.innerHTML = originalBtnHtml;
@@ -4608,10 +4608,10 @@ document.addEventListener("DOMContentLoaded", function() {
             navigator.clipboard.writeText(shareUrl).then(() => {
                 mostrarToastNotificacao("Link de compartilhamento copiado! Qualquer pessoa pode visualizar a apresentação sem login.");
             }).catch(() => {
-                prompt("Copie o link de compartilhamento público abaixo:", shareUrl);
+                window.cbPrompt("Copie o link de compartilhamento público abaixo:", shareUrl, { titulo: "Compartilhar Apresentação", readonly: true, copiar: true });
             });
         } else {
-            prompt("Copie o link de compartilhamento público abaixo:", shareUrl);
+            window.cbPrompt("Copie o link de compartilhamento público abaixo:", shareUrl, { titulo: "Compartilhar Apresentação", readonly: true, copiar: true });
         }
     }
 
@@ -4995,13 +4995,13 @@ document.addEventListener("DOMContentLoaded", function() {
             const data = await resp.json();
 
             if (!resp.ok || data.status !== 'sucesso') {
-                alert("Erro ao obter kit de slides: " + (data.mensagem || "Erro inesperado"));
+                await window.cbAlert("Erro ao obter kit de slides: " + (data.mensagem || "Erro inesperado"), { tipo: "error" });
                 return;
             }
 
             const slidesKit = data.slides || [];
             if (slidesKit.length === 0) {
-                alert("Este projeto não possui slides pré-configurados no kit.");
+                await window.cbAlert("Este projeto não possui slides pré-configurados no kit.", { tipo: "warning" });
                 return;
             }
 
@@ -5062,7 +5062,7 @@ document.addEventListener("DOMContentLoaded", function() {
             mostrarToastNotificacao(`Kit "${data.projeto?.nome || 'Projeto'}" inserido com sucesso (${slidesKit.length} slides)!`);
         } catch (err) {
             console.error("Erro ao inserir kit do projeto:", err);
-            alert("Erro de comunicação ao inserir kit do projeto.");
+            await window.cbAlert("Erro de comunicação ao inserir kit do projeto.", { tipo: "error" });
         }
     };
 
@@ -5937,7 +5937,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if (!slide.mapaPins) slide.mapaPins = [];
 
             if (slide.mapaPins.length >= 5) {
-                alert("Você só pode adicionar no máximo 5 pins no mapa.");
+                window.cbAlert("Você só pode adicionar no máximo 5 pins no mapa.", { tipo: "warning" });
                 return;
             }
 
@@ -5947,7 +5947,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const localObj = catalog.find(item => item.id === localId) || catalog[0];
 
             if (!localObj) {
-                alert("Selecione um local válido.");
+                window.cbAlert("Selecione um local válido.", { tipo: "warning" });
                 return;
             }
 

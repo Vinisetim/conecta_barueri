@@ -1,14 +1,18 @@
 import json
-import os
-import time
 from datetime import datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort, current_app
 from flask_login import login_required, current_user
 from sqlalchemy.orm import selectinload, joinedload
 from app import db, cache
 from app.models import Pasta, Projeto, Apresentacao, Slide, CampoPreenchido, Templates, LogIngestaoSit
 from app.services.auth_utils import admin_required
-from app.services.slides_service import persistir_lista_slides, serializar_slides_kit_projeto
+from app.services.http_utils import responder_acao, normalizar_cor_hex
+from app.services.sit_service import executar_sincronizacao_sit
+from app.services.slides_service import (
+    persistir_lista_slides,
+    serializar_slides_kit_projeto,
+    excluir_slides_fisicamente,
+)
 from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
@@ -56,14 +60,13 @@ def projetos():
 
 @projetos_bp.route('/projetos/<int:projeto_id>/editar')
 @login_required
+@admin_required
 def editar_kit_projeto(projeto_id):
     """
     Abre os 3 slides mestres editáveis de um Projeto do CIT diretamente no Editor de Slides.
-    As alterações são salvas nos slides mestres (apresentacao.slide com projeto_id preenchido).
+    Restrito a Administradores para proteger a governança do catálogo oficial da Prefeitura.
     """
-    projeto = db.session.get(Projeto, projeto_id)
-    if not projeto:
-        abort(404)
+    projeto = db.get_or_404(Projeto, projeto_id)
 
     slides_mestres = (
         Slide.query.options(
@@ -90,11 +93,12 @@ def editar_kit_projeto(projeto_id):
 
 @projetos_bp.route('/projetos/<int:projeto_id>/salvar-slides', methods=['POST'])
 @login_required
+@admin_required
 def salvar_kit_projeto(projeto_id):
     """
     Persiste as alterações dos slides mestres de um Projeto do CIT no PostgreSQL.
-    Substitui os slides vinculados a projeto_id (mantendo apresentacao_id=None)
-    e invalida os caches do catálogo de projetos e da visualização do kit.
+    Exclui fisicamente os slides mestres antigos (incluindo SlotFlexivel e referências)
+    e grava a nova versão dentro da mesma transação.
     """
     projeto = db.session.get(Projeto, projeto_id)
     if not projeto:
@@ -111,12 +115,12 @@ def salvar_kit_projeto(projeto_id):
         if novo_titulo:
             projeto.nome = novo_titulo[:255]
 
-        # Remove slides mestres antigos deste projeto antes de persistir a versão editada
-        slides_antigos = Slide.query.filter_by(projeto_id=projeto.id).all()
-        for s in slides_antigos:
-            CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
-            db.session.delete(s)
-        db.session.flush()
+        slide_ids_antigos = [
+            sid for (sid,) in db.session.query(Slide.id)
+            .filter_by(projeto_id=projeto.id)
+            .all()
+        ]
+        excluir_slides_fisicamente(slide_ids_antigos)
 
         persistir_lista_slides(slides_data, apresentacao_id=None, projeto_id=projeto.id)
         db.session.commit()
@@ -132,19 +136,76 @@ def salvar_kit_projeto(projeto_id):
         })
     except Exception as e:
         db.session.rollback()
-        print(f"[ERRO AO SALVAR KIT PROJETO]: {e}")
+        current_app.logger.exception("Erro ao salvar kit do projeto %s", projeto_id)
         return jsonify({'status': 'erro', 'mensagem': f'Erro ao salvar slides do projeto: {str(e)}'}), 500
+
+
+@projetos_bp.route('/projetos/<int:projeto_id>/usar-kit', methods=['POST'])
+@login_required
+def usar_kit_em_nova_apresentacao(projeto_id):
+    """
+    Permite a qualquer usuário autenticado (Editor ou Admin) criar instantaneamente
+    uma nova Apresentação pessoal clonando os slides oficiais do Kit deste Projeto do CIT.
+    """
+    projeto = db.get_or_404(Projeto, projeto_id)
+    try:
+        pasta_usuario = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
+        if not pasta_usuario:
+            pasta_usuario = Pasta(
+                usuario_id=current_user.id,
+                nome='Pasta Geral',
+                descricao='Pasta principal de apresentações institucionais',
+                capa_uri='#0052ff'
+            )
+            db.session.add(pasta_usuario)
+            db.session.flush()
+
+        nova_ap = Apresentacao(
+            nome=f'{projeto.nome}',
+            pasta_id=pasta_usuario.id
+        )
+        db.session.add(nova_ap)
+        db.session.flush()
+
+        slides_mestres = (
+            Slide.query.options(
+                selectinload(Slide.campos),
+                joinedload(Slide.template_usado)
+            )
+            .filter_by(projeto_id=projeto.id)
+            .order_by(Slide.ordem.asc())
+            .all()
+        )
+        slides_serializados = serializar_slides_kit_projeto(projeto, slides_mestres)
+        persistir_lista_slides(slides_serializados, apresentacao_id=nova_ap.id, projeto_id=None)
+        db.session.commit()
+
+        limpar_cache_pastas_usuario(current_user.id)
+
+        editor_url = url_for('apresentacao.editar_apresentacao', id=nova_ap.id)
+        return responder_acao(
+            True,
+            f'Apresentação criada a partir do kit "{projeto.nome}"!',
+            'apresentacao.editar_apresentacao',
+            dados={'apresentacao_id': nova_ap.id, 'editor_url': editor_url},
+            id=nova_ap.id
+        )
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.exception("Erro ao clonar kit do projeto %s", projeto_id)
+        return responder_acao(
+            False,
+            f'Erro ao criar apresentação a partir do kit: {str(e)}',
+            'projetos.projetos',
+            status_code=500
+        )
 
 
 @projetos_bp.route('/projetos/<int:projeto_id>/visualizar')
 @login_required
 def visualizar_kit_projeto(projeto_id):
-    """
-    Exibe o Kit de Slides de um Projeto do CIT em Modo Apresentação tela cheia.
-    """
-    projeto = db.session.get(Projeto, projeto_id)
-    if not projeto:
-        abort(404)
+    """Exibe o Kit de Slides de um Projeto do CIT em Modo Apresentação tela cheia."""
+    projeto = db.get_or_404(Projeto, projeto_id)
 
     cache_key = f"projeto_kit_publico_{projeto.id}"
     slides_data = cache.get(cache_key)
@@ -172,61 +233,13 @@ def visualizar_kit_projeto(projeto_id):
 @login_required
 @admin_required
 def api_sincronizar_portal():
-    """
-    Endpoint acionado pelo botão 'Sincronizar com o Portal SIT' na vitrine /projetos.
-    Renova o cache, audita as iniciativas no PostgreSQL, dispara GitHub Actions (se configurado)
-    e grava o histórico real em apresentacao.log_ingestao_sit.
-    """
-    t0 = time.perf_counter()
-    status_exec = 'sucesso'
+    """Aciona o serviço centralizado de sincronização do Portal SIT (DRY)."""
     try:
-        limpar_cache_projetos_cit()
-        total_proj = Projeto.query.count()
-        total_slides_kit = Slide.query.filter(Slide.projeto_id.isnot(None)).count()
-
-        gh_token = os.environ.get('GITHUB_TOKEN')
-        gh_repo = os.environ.get('GITHUB_REPO')
-        if gh_token and gh_repo:
-            import requests
-            resp = requests.post(
-                f'https://api.github.com/repos/{gh_repo}/actions/workflows/ingestao_cit_cron.yml/dispatches',
-                headers={
-                    'Authorization': f'Bearer {gh_token}',
-                    'Accept': 'application/vnd.github+json',
-                },
-                json={'ref': 'main'},
-                timeout=10,
-            )
-            if resp.status_code in (200, 201, 204):
-                mensagem = f'Workflow do Portal SIT disparado! Base validada: {total_proj} projetos e {total_slides_kit} slides.'
-            else:
-                status_exec = 'parcial'
-                mensagem = f'Cache atualizado ({total_proj} projetos). Retorno GitHub API: HTTP {resp.status_code}.'
-        else:
-            mensagem = f'Catálogo sincronizado com o PostgreSQL: {total_proj} projetos oficiais e {total_slides_kit} slides de kits prontos.'
-
-        duracao = round(time.perf_counter() - t0, 2)
-        novo_log = LogIngestaoSit(
-            origem='manual_admin',
-            status=status_exec,
-            projetos_processados=total_proj,
-            slides_gerados=total_slides_kit,
-            duracao_segundos=duracao,
-            mensagem=mensagem,
-            executado_por_id=current_user.id,
-        )
-        db.session.add(novo_log)
-        db.session.commit()
-
-        return jsonify({
-            'status': 'sucesso',
-            'mensagem': mensagem,
-            'total_projetos': total_proj,
-            'total_slides_kits': total_slides_kit,
-            'executado_em': novo_log.executado_em.strftime('%d/%m/%Y às %H:%M') if novo_log.executado_em else 'Agora'
-        })
+        resultado = executar_sincronizacao_sit(usuario_id=current_user.id)
+        return jsonify({'status': 'sucesso', **resultado})
     except Exception as e:
         db.session.rollback()
+        current_app.logger.exception("Erro na sincronização do Portal SIT")
         return jsonify({'status': 'erro', 'mensagem': f'Erro na sincronização: {str(e)}'}), 500
 
 
@@ -280,122 +293,96 @@ def api_pastas_usuario():
 @login_required
 def criar_projeto():
     """Cria uma nova Pasta para o usuário autenticado."""
-    data = request.get_json(silent=True)
-    if not data:
-        data = request.form
-
+    data = request.get_json(silent=True) or request.form
     nome = (data.get('nome') or '').strip()
     descricao = (data.get('descricao') or '').strip()
-    cor = (data.get('cor') or '#0052ff').strip()
+    cor = normalizar_cor_hex(data.get('cor'))
 
     if not nome:
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': 'O nome da pasta é obrigatório.'}), 400
-        flash('O nome da pasta é obrigatório.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+        return responder_acao(False, 'O nome da pasta é obrigatório.', 'apresentacao.apresentacao', view='pastas')
 
     nova_pasta = Pasta(
         usuario_id=current_user.id,
         nome=nome,
         descricao=descricao or 'Pasta de apresentações',
-        capa_uri=cor if cor.lower() not in ('#ffffff', '#fff', '') else '#0052ff'
+        capa_uri=cor
     )
     db.session.add(nova_pasta)
     db.session.commit()
-
-    # Invalida o cache de pastas do usuário para exibir a nova pasta imediatamente
     limpar_cache_pastas_usuario(current_user.id)
 
-    if request.is_json:
-        return jsonify({
-            'status': 'sucesso',
-            'pasta_id': nova_pasta.id,
-            'projeto_id': nova_pasta.id,  # Retrocompatibilidade
-            'nome': nova_pasta.nome,
-            'mensagem': f'Pasta "{nome}" criada com sucesso!'
-        })
-
-    flash(f'Pasta "{nome}" criada com sucesso!', 'success')
-    return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+    return responder_acao(
+        True,
+        f'Pasta "{nome}" criada com sucesso!',
+        'apresentacao.apresentacao',
+        dados={'pasta_id': nova_pasta.id, 'projeto_id': nova_pasta.id, 'nome': nova_pasta.nome},
+        view='pastas'
+    )
 
 
 @projetos_bp.route('/pastas/editar/<int:id>', methods=['POST'])
 @projetos_bp.route('/projetos/editar/<int:id>', methods=['POST'])
 @login_required
 def editar_projeto(id):
-    """Atualiza dados de uma Pasta."""
-    pasta = Pasta.query.get_or_404(id)
+    """Atualiza dados de uma Pasta validando propriedade."""
+    pasta = db.get_or_404(Pasta, id)
     if not getattr(current_user, 'admin', False) and pasta.usuario_id != current_user.id:
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
-        flash('Permissão negada.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+        return responder_acao(False, 'Permissão negada.', 'apresentacao.apresentacao', status_code=403, view='pastas')
 
     data = request.get_json(silent=True) or request.form
     nome = (data.get('nome') or '').strip()
     descricao = (data.get('descricao') or '').strip()
-    cor = (data.get('cor') or '#0052ff').strip()
+    cor = normalizar_cor_hex(data.get('cor'))
 
     if not nome:
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': 'O nome da pasta é obrigatório'}), 400
-        flash('O nome da pasta é obrigatório.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+        return responder_acao(False, 'O nome da pasta é obrigatório.', 'apresentacao.apresentacao', view='pastas')
 
     pasta.nome = nome
     pasta.descricao = descricao
-    pasta.capa_uri = cor if cor.lower() not in ('#ffffff', '#fff', '') else '#0052ff'
+    pasta.capa_uri = cor
     db.session.commit()
 
-    # Invalida o cache de pastas do usuário para atualizar os dados em cache
     limpar_cache_pastas_usuario(pasta.usuario_id)
     limpar_cache_pastas_usuario(current_user.id)
 
-    if request.is_json:
-        return jsonify({'status': 'sucesso', 'mensagem': 'Pasta atualizada com sucesso!'})
-    flash('Pasta atualizada com sucesso!', 'success')
-    return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+    return responder_acao(True, 'Pasta atualizada com sucesso!', 'apresentacao.apresentacao', view='pastas')
 
 
 @projetos_bp.route('/pastas/deletar/<int:id>', methods=['POST', 'DELETE'])
 @projetos_bp.route('/projetos/deletar/<int:id>', methods=['POST', 'DELETE'])
 @login_required
 def deletar_projeto(id):
-    """Exclui uma Pasta e suas apresentações vinculadas."""
-    pasta = Pasta.query.get_or_404(id)
+    """Exclui fisicamente uma Pasta e todas as suas apresentações, slides, campos e slots no PostgreSQL."""
+    pasta = db.get_or_404(Pasta, id)
     if not getattr(current_user, 'admin', False) and pasta.usuario_id != current_user.id:
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
-        flash('Permissão negada.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+        return responder_acao(False, 'Permissão negada.', 'apresentacao.apresentacao', status_code=403, view='pastas')
 
     try:
         dono_id = pasta.usuario_id
         apresentacoes = Apresentacao.query.filter_by(pasta_id=id).all()
-        for ap in apresentacoes:
-            slides = Slide.query.filter_by(apresentacao_id=ap.id).all()
-            for s in slides:
-                CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
-                db.session.delete(s)
-            db.session.delete(ap)
+        ap_ids = [ap.id for ap in apresentacoes]
+        if ap_ids:
+            slide_ids = [
+                sid for (sid,) in db.session.query(Slide.id)
+                .filter(Slide.apresentacao_id.in_(ap_ids))
+                .all()
+            ]
+            excluir_slides_fisicamente(slide_ids)
+            for ap in apresentacoes:
+                cache.delete(f"apresentacao_publica_{ap.id}")
+                db.session.delete(ap)
+
         db.session.delete(pasta)
         db.session.commit()
 
-        # Invalida o cache do dono da pasta e do usuário atual
         limpar_cache_pastas_usuario(dono_id)
         limpar_cache_pastas_usuario(current_user.id)
 
-        if request.is_json:
-            return jsonify({'status': 'sucesso', 'mensagem': 'Pasta deletada com sucesso!'})
-        flash('Pasta deletada com sucesso!', 'success')
-        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+        return responder_acao(True, 'Pasta excluída fisicamente do banco de dados!', 'apresentacao.apresentacao', view='pastas')
     except Exception as e:
         db.session.rollback()
-        print(f"[ERRO AO DELETAR PASTA]: {e}")
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': f'Erro ao deletar pasta: {str(e)}'}), 500
-        flash('Erro ao deletar pasta.', 'danger')
-        return redirect(url_for('apresentacao.apresentacao', view='pastas'))
+        current_app.logger.exception("Erro ao deletar pasta %s", id)
+        return responder_acao(False, f'Erro ao deletar pasta: {str(e)}', 'apresentacao.apresentacao', status_code=500, view='pastas')
 
 
 # ==============================================================================
@@ -581,16 +568,25 @@ def acervo_global():
 
     pasta_ids = [p.id for p in pastas_usuario]
 
-    # Query de apresentações com Eager Loading completo (elimina dezenas de queries N+1)
+    # Query de apresentações com isolamento estrito para não-admin (corrige IDOR em ?pasta_id=)
+    eh_admin = bool(getattr(current_user, 'admin', False))
     ap_query = Apresentacao.query.options(
         joinedload(Apresentacao.pasta_pai),
         selectinload(Apresentacao.slides).selectinload(Slide.campos),
         selectinload(Apresentacao.slides).joinedload(Slide.template_usado)
     )
-    if pasta_id_filtro:
+    if not eh_admin:
+        if not pasta_ids:
+            ap_query = ap_query.filter(db.literal(False))
+        elif pasta_id_filtro:
+            if pasta_id_filtro in pasta_ids:
+                ap_query = ap_query.filter(Apresentacao.pasta_id == pasta_id_filtro)
+            else:
+                ap_query = ap_query.filter(db.literal(False))
+        else:
+            ap_query = ap_query.filter(Apresentacao.pasta_id.in_(pasta_ids))
+    elif pasta_id_filtro:
         ap_query = ap_query.filter(Apresentacao.pasta_id == pasta_id_filtro)
-    elif not getattr(current_user, 'admin', False):
-        ap_query = ap_query.filter(Apresentacao.pasta_id.in_(pasta_ids)) if pasta_ids else ap_query.filter(db.literal(False))
 
     apresentacoes = ap_query.order_by(Apresentacao.data_criacao.desc()).all()
 
@@ -817,13 +813,19 @@ def duplicar_slide_universal(id=None):
     if not slide_origem_id or not apresentacao_destino_id:
         return jsonify({'status': 'erro', 'mensagem': 'Parâmetros slide_origem_id e apresentacao_destino_id obrigatórios'}), 400
 
-    slide_origem = Slide.query.get_or_404(slide_origem_id)
-    apresentacao_destino = Apresentacao.query.get_or_404(apresentacao_destino_id)
+    slide_origem = db.get_or_404(Slide, slide_origem_id)
+    apresentacao_destino = db.get_or_404(Apresentacao, apresentacao_destino_id)
 
-    # Verifica permissão apenas na apresentação destino (o usuário deve ter posse da pasta destino ou ser admin)
-    if not getattr(current_user, 'admin', False):
+    eh_admin = bool(getattr(current_user, 'admin', False))
+    if not eh_admin:
+        # Usuário comum só pode copiar slides de kits públicos do CIT ou de suas próprias apresentações
+        if slide_origem.projeto_id is None:
+            ap_origem = slide_origem.apresentacao_pai
+            if not ap_origem or not ap_origem.pasta or ap_origem.pasta.usuario_id != current_user.id:
+                return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para copiar slide de outro usuário.'}), 403
+        # E só pode inserir em apresentações de sua propriedade
         if apresentacao_destino.pasta and apresentacao_destino.pasta.usuario_id != current_user.id:
-            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada na apresentação de destino'}), 403
+            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada na apresentação de destino.'}), 403
 
     try:
         max_ordem = db.session.query(db.func.max(Slide.ordem)).filter_by(apresentacao_id=apresentacao_destino.id).scalar() or 0

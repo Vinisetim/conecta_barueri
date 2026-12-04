@@ -203,8 +203,7 @@
 
             <!-- CARDS DINÂMICOS DE APRESENTAÇÕES -->
             {% for ap in apresentacoes %}
-                {% set cor_raw = (ap.projeto.capa_uri if (ap.projeto and ap.projeto.capa_uri) else '') | lower %}
-                {% set cor_tema = ap.projeto.capa_uri if (cor_raw.startswith('#') and cor_raw not in ('#fff', '#ffffff')) else '#0052ff' %}
+                {% set cor_tema = (ap.projeto.capa_uri if ap.projeto else '') | cor_pasta %}
                 {% set qtd_slides = (ap.slides or [])|length %}
                 {% set dono_ap = ap.projeto.dono if (ap.projeto and ap.projeto.dono) else current_user %}
                 {% set nome_pasta = ap.projeto.nome if ap.projeto else 'Pasta Geral' %}
@@ -270,7 +269,7 @@
                             <a href="{{ url_for('apresentacao.visualizar_publico', id=ap.id) }}" target="_blank" class="btn-card-action secondary" style="background:#10b981; color:#fff; border:none; flex:1;" title="Apresentar em Tela Cheia">
                                 <i class="bi bi-play-fill"></i> Apresentar
                             </a>
-                            <button type="button" class="btn-card-action" onclick="copiarLinkPublico(event, '{{ request.url_root.rstrip('/') }}/p/{{ ap.id }}')" title="Copiar link público sem login" style="flex:0 0 auto; background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; padding:6px 10px;">
+                            <button type="button" class="btn-card-action" onclick="cbCopiarLink(event, '{{ url_for('apresentacao.visualizar_publico', id=ap.id, _external=True) }}')" title="Copiar link público sem login" style="flex:0 0 auto; background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; padding:6px 10px;">
                                 <i class="bi bi-share"></i>
                             </button>
                             <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn-card-action" style="flex:1;" title="Editar no Criador">
@@ -293,8 +292,7 @@
     <div id="sectionPastas" style="display: none;">
         <div class="apresentacoes-grid" id="cardsGrid">
             {% for proj in projetos %}
-            {% set cor_pasta_raw = (proj.capa_uri or '') | lower %}
-            {% set cor_pasta = proj.capa_uri if (cor_pasta_raw.startswith('#') and cor_pasta_raw not in ('#fff', '#ffffff')) else '#0052ff' %}
+            {% set cor_pasta = proj.capa_uri | cor_pasta %}
             <article class="ap-card-item" data-status="active" data-title="{{ proj.nome }} {{ proj.descricao or '' }}">
                 <div class="card-thumb" style="align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, {{ cor_pasta }} 0%, #07194f 140%);">
                     <i class="bi bi-folder-fill" style="font-size: 3.6rem; color: rgba(255,255,255,0.95); filter: drop-shadow(0 6px 12px rgba(0,0,0,0.18));"></i>
@@ -334,7 +332,7 @@
                                         <a href="{{ url_for('apresentacao.visualizar_publico', id=ap.id) }}" target="_blank" class="btn btn-sm btn-light p-1 px-2 border text-success" title="Apresentar em Tela Cheia">
                                             <i class="bi bi-play-fill" style="font-size: 11px;"></i>
                                         </a>
-                                        <button type="button" class="btn btn-sm btn-light p-1 px-2 border text-primary" onclick="copiarLinkPublico(event, '{{ request.url_root.rstrip('/') }}/p/{{ ap.id }}')" title="Copiar link público">
+                                        <button type="button" class="btn btn-sm btn-light p-1 px-2 border text-primary" onclick="cbCopiarLink(event, '{{ url_for('apresentacao.visualizar_publico', id=ap.id, _external=True) }}')" title="Copiar link público">
                                             <i class="bi bi-share" style="font-size: 10px;"></i>
                                         </button>
                                         <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn btn-sm btn-light p-1 px-2 border" title="Editar Apresentação">
@@ -528,22 +526,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/admin_projetos.js') }}?v=4.0"></script>
-<script>
-function copiarLinkPublico(event, url) {
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(() => {
-            alert("Link público de apresentação copiado com sucesso!\n\n" + url + "\n\nQualquer pessoa pode visualizar em tela cheia sem login.");
-        }).catch(() => {
-            prompt("Copie o link público de apresentação abaixo:", url);
-        });
-    } else {
-        prompt("Copie o link público de apresentação abaixo:", url);
-    }
-}
-</script>
+<script src="{{ url_for('static', filename='js/admin_projetos.js') }}?v=4.1"></script>
 {% endblock %}

@@ -472,19 +472,7 @@
 
 <script>
 function copiarLinkPublico(event, url) {
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(() => {
-            alert("Link de apresentação copiado com sucesso!\n\n" + url + "\n\nQualquer pessoa pode visualizar esta apresentação diretamente, sem necessidade de login.");
-        }).catch(() => {
-            prompt("Copie o link público de apresentação abaixo:", url);
-        });
-    } else {
-        prompt("Copie o link público de apresentação abaixo:", url);
-    }
+    if (window.cbCopiarLink) return window.cbCopiarLink(event, url);
 }
 </script>
 {% endblock %}

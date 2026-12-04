@@ -297,7 +297,7 @@ async function salvarUsuarioNoBanco(event) {
     };
 
     if (!payload.nome || !payload.email) {
-        alert("Preencha o nome e o e-mail do usuário.");
+        await window.cbAlert("Preencha o nome e o e-mail do usuário.", { tipo: "warning" });
         return;
     }
 
@@ -318,7 +318,7 @@ async function salvarUsuarioNoBanco(event) {
         const dados = await resposta.json();
 
         if (!resposta.ok || dados.status !== "sucesso") {
-            alert(dados.mensagem || "Não foi possível salvar o usuário.");
+            await window.cbAlert(dados.mensagem || "Não foi possível salvar o usuário.", { tipo: "error" });
             return;
         }
 
@@ -334,9 +334,10 @@ async function salvarUsuarioNoBanco(event) {
 
         fecharModalUsuario();
         renderizarTabela();
+        window.cbToast(dados.mensagem || "Usuário salvo com sucesso!", "success");
     } catch (erro) {
         console.error("Erro ao salvar usuário:", erro);
-        alert("Erro de comunicação ao tentar salvar.");
+        await window.cbAlert("Erro de comunicação ao tentar salvar.", { tipo: "error" });
     } finally {
         if (btnSalvarModal) {
             btnSalvarModal.disabled = false;
@@ -349,7 +350,10 @@ async function excluirUsuario(id) {
     const usuario = usuarios.find(u => Number(u.id) === Number(id));
     const nomeExibicao = usuario ? usuario.nome : `#${id}`;
 
-    const confirmar = confirm(`Deseja realmente excluir o usuário "${nomeExibicao}"?`);
+    const confirmar = await window.cbConfirm(
+        `Deseja realmente excluir o usuário "${nomeExibicao}"?\nEsta ação remove fisicamente o usuário e suas pastas privadas do banco de dados.`,
+        { titulo: "Excluir Usuário", textoConfirmar: "Excluir Usuário", perigoso: true }
+    );
     if (!confirmar) return;
 
     try {
@@ -361,15 +365,16 @@ async function excluirUsuario(id) {
         const dados = await resposta.json();
 
         if (!resposta.ok || dados.status !== "sucesso") {
-            alert(dados.mensagem || "Não foi possível excluir o usuário.");
+            await window.cbAlert(dados.mensagem || "Não foi possível excluir o usuário.", { tipo: "error" });
             return;
         }
 
         usuarios = usuarios.filter(u => Number(u.id) !== Number(id));
         renderizarTabela();
+        window.cbToast(dados.mensagem || "Usuário excluído com sucesso!", "success");
     } catch (erro) {
         console.error("Erro ao excluir usuário:", erro);
-        alert("Erro de comunicação ao tentar excluir.");
+        await window.cbAlert("Erro de comunicação ao tentar excluir.", { tipo: "error" });
     }
 }
 
