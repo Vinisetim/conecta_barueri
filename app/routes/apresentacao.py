@@ -7,7 +7,11 @@ from datetime import datetime
 from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador, Indicador
 from app.forms import CriarApresentacaoForm
 from app.services.http_utils import responder_acao
-from app.services.slides_service import persistir_lista_slides, excluir_slides_fisicamente
+from app.services.slides_service import (
+    persistir_lista_slides,
+    excluir_slides_fisicamente,
+    serializar_slides_kit_projeto,
+)
 from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
@@ -421,6 +425,10 @@ def carregar_slides_apresentacao(apresentacao):
             'corTitulo': '#0f172a',
             'corSubtitulo': '#64748b',
             'corFundo': '#ffffff',
+            'alinhamentoTexto': slide.alinhamento_texto or 'left',
+            'filtroFundo': slide.filtro_fundo or 'nenhum',
+            'capaTipo': 'geral',
+            'capaBandeiras': False,
             'posTitulo': '',
             'posTexto': '',
             'posImagem': '',
@@ -435,17 +443,23 @@ def carregar_slides_apresentacao(apresentacao):
             'bgCapa': None,
             'bgGeral': None,
             'imgTexto': None,
+            'itImgRadius': '12px',
             'itMidiaTipo': 'imagem',
             'itVideoUrl': '',
             'videoUrl': '',
+            'videoLayout': 'fullscreen',
             'chartType': 'line',
             'chartIndicador': 1,
             'chartFonte': 'manual',
             'chartCor': None,
+            'chartNota': '',
             'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
+            'indFonte': '',
             'mapaTipo': 'barueri',
+            'mapaModo': 'interativo',
+            'mapaImagem': '',
             'mapaPins': [],
             'mp_estilo': 'linha_tempo',
             'mp_qtd_itens': 3,
@@ -462,6 +476,8 @@ def carregar_slides_apresentacao(apresentacao):
             'pilar_4_texto': 'Descrição do ponto 4',
             'pilar_5_titulo': 'Ponto 5',
             'pilar_5_texto': 'Descrição do ponto 5',
+            'encNome': '',
+            'encCargo': '',
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
@@ -472,6 +488,9 @@ def carregar_slides_apresentacao(apresentacao):
             'premiosMarcos': [],
             'premiosHeaderCor': None,
             'premiosHeaderImg': None,
+            'projeto_origem_id': None,
+            'projeto_origem_nome': '',
+            'projeto_origem_ordem': None,
             'origens_campos': {}
         }
 
@@ -479,8 +498,13 @@ def carregar_slides_apresentacao(apresentacao):
             val = campo.valor_manual
             if campo.campo_origem_id:
                 slide_dict['origens_campos'][campo.chave_campo] = campo.campo_origem_id
-            if campo.chave_campo in ('ods', 'qr'):
+            if campo.chave_campo in ('ods', 'qr', 'capaBandeiras'):
                 slide_dict[campo.chave_campo] = (val == 'true')
+            elif campo.chave_campo in ('projeto_origem_id', 'projeto_origem_ordem'):
+                try:
+                    slide_dict[campo.chave_campo] = int(val) if val else None
+                except (ValueError, TypeError):
+                    slide_dict[campo.chave_campo] = None
             elif campo.chave_campo in ('bgCapa', 'bgGeral'):
                 slide_dict['bgCapa'] = val
                 slide_dict['bgGeral'] = val
@@ -638,6 +662,62 @@ def editar_apresentacao(id):
         pastas=pastas,
         projetos=pastas
     )
+
+
+@apresentacao_bp.route('/apresentacao/api/sincronizar-projetos', methods=['POST'])
+@login_required
+def api_sincronizar_projetos_editor():
+    """
+    Endpoint do botão 'Sincronizar Projetos' no editor de apresentações (PROJ-URG-03).
+    Recebe os IDs de projetos CIT vinculados aos slides ativos e retorna os slides mestres
+    mais recentes do banco PostgreSQL para atualização em 1 clique.
+    """
+    data = request.get_json(silent=True) or {}
+    ids_brutos = data.get('projeto_ids') or []
+    projeto_ids = []
+    for pid in ids_brutos:
+        try:
+            n = int(pid)
+            if n > 0 and n not in projeto_ids:
+                projeto_ids.append(n)
+        except (ValueError, TypeError):
+            continue
+
+    if not projeto_ids:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': 'Nenhum slide desta apresentação está vinculado a um Projeto oficial do CIT.'
+        }), 400
+
+    projetos_db = Projeto.query.filter(Projeto.id.in_(projeto_ids)).all()
+    if not projetos_db:
+        return jsonify({'status': 'erro', 'mensagem': 'Projetos de origem não encontrados no catálogo.'}), 404
+
+    slides_todos = (
+        Slide.query.options(
+            selectinload(Slide.campos),
+            joinedload(Slide.template_usado)
+        )
+        .filter(Slide.projeto_id.in_([p.id for p in projetos_db]))
+        .order_by(Slide.projeto_id.asc(), Slide.ordem.asc())
+        .all()
+    )
+    por_projeto = {}
+    for s in slides_todos:
+        por_projeto.setdefault(s.projeto_id, []).append(s)
+
+    kits_atualizados = {}
+    for proj in projetos_db:
+        kits_atualizados[str(proj.id)] = {
+            'nome': proj.nome,
+            'slides': serializar_slides_kit_projeto(proj, por_projeto.get(proj.id, []))
+        }
+
+    return jsonify({
+        'status': 'sucesso',
+        'total_projetos': len(kits_atualizados),
+        'kits': kits_atualizados
+    })
 
 
 @apresentacao_bp.route('/apresentacao/api/apresentadores', methods=['GET', 'POST'])

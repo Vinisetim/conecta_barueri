@@ -142,23 +142,36 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // 3. Cor/Imagem de fundo da superfície
-        const bgImgUrl = slide.bgGeral || slide.bgCapa;
+        // 3. Cor/Imagem de fundo da superfície em camada dedicada (#slideBgLayer) + Filtro de Contraste/Blur
+        const slideBgLayer = document.getElementById("slideBgLayer");
+        const bgImgUrl = slide.bgGeral || slide.bgCapa || "";
+        const filtroFundo = slide.filtroFundo || "nenhum";
+        activeSlideSurface.dataset.filtroFundo = filtroFundo;
+        activeSlideSurface.style.backgroundImage = "";
+
         if (tpl === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo") {
-            activeSlideSurface.style.backgroundImage = "";
             activeSlideSurface.style.background = slide.corFundo || "#ffffff";
+            if (slideBgLayer) { slideBgLayer.style.backgroundImage = ""; slideBgLayer.style.opacity = "0"; }
         } else if (tpl === "video") {
-            activeSlideSurface.style.backgroundImage = "";
             activeSlideSurface.style.background = "#000000";
+            if (slideBgLayer) { slideBgLayer.style.backgroundImage = ""; slideBgLayer.style.opacity = "0"; }
         } else if (bgImgUrl) {
-            activeSlideSurface.style.background = "";
-            activeSlideSurface.style.backgroundImage = `url('${bgImgUrl}')`;
-            activeSlideSurface.style.backgroundSize = "cover";
-            activeSlideSurface.style.backgroundPosition = "center";
-        } else {
-            activeSlideSurface.style.backgroundImage = "";
             activeSlideSurface.style.background = slide.corFundo || "#ffffff";
+            if (slideBgLayer) {
+                slideBgLayer.style.backgroundImage = `url('${bgImgUrl}')`;
+                slideBgLayer.style.opacity = "1";
+            } else {
+                activeSlideSurface.style.backgroundImage = `url('${bgImgUrl}')`;
+                activeSlideSurface.style.backgroundSize = "cover";
+                activeSlideSurface.style.backgroundPosition = "center";
+            }
+        } else {
+            activeSlideSurface.style.background = slide.corFundo || "#ffffff";
+            if (slideBgLayer) { slideBgLayer.style.backgroundImage = ""; slideBgLayer.style.opacity = "0"; }
         }
+
+        const isDarkSurface = isDarkHexPublic(slide.corFundo) || (!!bgImgUrl && filtroFundo !== "nenhum" && filtroFundo !== "borrar") || filtroFundo === "escurecer_75" || filtroFundo === "escurecer_50" || filtroFundo === "escurecer_borrar";
+        activeSlideSurface.classList.toggle("is-dark-bg", isDarkSurface);
 
         // 5. Exibir o layout ativo e renderizar o conteúdo específico
         let currentLayout = null;
@@ -231,6 +244,8 @@ document.addEventListener("DOMContentLoaded", () => {
             videoTitleOverlay.style.display = (tpl === "video" && rawTitulo) ? "flex" : "none";
         }
         if (currentLayout) {
+            const alinhamento = slide.alinhamentoTexto || "";
+            const isDivisorCapa = (tpl === "capa" && slide.capaTipo === "divisor");
             const titulos = currentLayout.querySelectorAll(".preview-titulo, .slide-title-preview");
             titulos.forEach(el => {
                 if (el.classList.contains("video-title-text")) {
@@ -244,16 +259,24 @@ document.addEventListener("DOMContentLoaded", () => {
                     } else {
                         el.textContent = slide.titulo || "";
                     }
-                    if (slide.corTitulo) el.style.color = slide.corTitulo;
-                    if (slide.tamanhoTitulo) el.style.fontSize = `${slide.tamanhoTitulo}cqw`;
+                    const isPrem = (tpl === "premios_marcos");
+                    const corTit = (isPrem && (!slide.corTitulo || slide.corTitulo === "#0f172a")) ? "#ffffff" : slide.corTitulo;
+                    const tamTit = (isPrem && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 3.4 : slide.tamanhoTitulo;
+                    if (corTit) el.style.setProperty("color", corTit, "important");
+                    if (tamTit) el.style.setProperty("font-size", `${tamTit}cqw`, "important");
+                    el.style.textAlign = (alinhamento && !isDivisorCapa) ? alinhamento : "";
                 }
             });
 
             const subtitulos = currentLayout.querySelectorAll(".preview-subtitulo, .slide-subtitle-preview");
             subtitulos.forEach(el => {
                 el.textContent = slide.subtitulo || "";
-                if (slide.corSubtitulo) el.style.color = slide.corSubtitulo;
-                if (slide.tamanhoSubtitulo) el.style.fontSize = `${slide.tamanhoSubtitulo}cqw`;
+                const isPrem = (tpl === "premios_marcos");
+                const corSub = (isPrem && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#cbd5e1" : slide.corSubtitulo;
+                const tamSub = (isPrem && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.25 : slide.tamanhoSubtitulo;
+                if (corSub) el.style.setProperty("color", corSub, "important");
+                if (tamSub) el.style.setProperty("font-size", `${tamSub}cqw`, "important");
+                el.style.textAlign = (alinhamento && !isDivisorCapa) ? alinhamento : "";
             });
         }
 
@@ -268,6 +291,11 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderSlideCapa(slide) {
         if (!layoutCapa) return;
         layoutCapa.style.backgroundImage = "none";
+        layoutCapa.classList.toggle("capa-modo-divisor", (slide.capaTipo || "geral") === "divisor");
+        const bandeirasEl = document.getElementById("capaBandeirasTop");
+        if (bandeirasEl) {
+            bandeirasEl.style.display = slide.capaBandeiras ? "flex" : "none";
+        }
     }
 
     function isDarkHexPublic(hex) {
@@ -438,6 +466,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
             </div>
         `).join("");
+
+        const previewIndFonte = document.getElementById("previewIndFonte");
+        const previewIndFonteTexto = document.getElementById("previewIndFonteTexto");
+        const fonteTxt = (slide.indFonte || "").trim();
+        if (previewIndFonte && previewIndFonteTexto) {
+            if (fonteTxt) {
+                previewIndFonteTexto.textContent = fonteTxt;
+                previewIndFonte.style.display = "flex";
+            } else {
+                previewIndFonte.style.display = "none";
+            }
+        }
     }
 
     // --- TEMPLATE 4: GRÁFICO (CHART.JS) ---
@@ -455,9 +495,20 @@ document.addEventListener("DOMContentLoaded", () => {
             previewPeriodo.textContent = slide.periodo || "Últimos 12 meses";
         }
 
+        const previewNota = document.getElementById("previewChartNota");
+        const notaTxt = (slide.chartNota || "").trim();
+        if (previewNota) {
+            if (notaTxt) {
+                previewNota.textContent = notaTxt;
+                previewNota.style.display = "block";
+            } else {
+                previewNota.style.display = "none";
+            }
+        }
+
         let labels = [];
         let valores = [];
-        let corPrincipal = "#0052ff";
+        let corPrincipal = slide.chartCor || "#0052ff";
         let nomeMetrica = "Métrica Municipal";
 
         if (slide.chartFonte === "manual" && slide.chartDadosManuais && Array.isArray(slide.chartDadosManuais.itens) && slide.chartDadosManuais.itens.length > 0) {
@@ -467,7 +518,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const n = parseFloat(String(item.valor).replace(",", "."));
                 return isNaN(n) ? 0 : n;
             });
-            corPrincipal = "#0d6efd";
+            corPrincipal = slide.chartCor || "#0d6efd";
         } else {
             const idInd = parseInt(slide.chartIndicador) || 1;
             const ind = catalogoIndicadores.find(i => i.id === idInd || i.id_padrao === idInd) || catalogoIndicadores[0] || {
@@ -491,9 +542,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 ];
             }
 
-            corPrincipal = ind.cor || "#0052ff";
+            corPrincipal = slide.chartCor || ind.cor || "#0052ff";
             nomeMetrica = ind.nome || ind.nome_metrica || "Métrica Municipal";
         }
+        const serieTitleEl = document.getElementById("previewChartSerieTitle");
+        if (serieTitleEl) serieTitleEl.textContent = nomeMetrica;
         const chartType = slide.chartType || "line";
 
         slideChartInstance = new Chart(canvas.getContext("2d"), {
@@ -548,6 +601,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- TEMPLATE 5: IMAGEM + TEXTO (SUPORTA IMAGEM OU VÍDEO NO MESMO LAYOUT) ---
     function renderSlideImagemTexto(slide) {
         const previewImg = document.getElementById("previewImgTexto") || (layoutImgTexto ? layoutImgTexto.querySelector(".it-img") : null);
+        const itLeft = layoutImgTexto ? layoutImgTexto.querySelector(".it-left") : null;
+        if (itLeft) itLeft.style.borderRadius = slide.itImgRadius || "8px";
         const itVideoWrapper = document.getElementById("itVideoWrapper");
         const isVideo = (slide.itMidiaTipo === "video");
 
@@ -607,10 +662,45 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // --- TEMPLATE 6: MAPA INTERATIVO (OPENSTREETMAP - SEM API KEY) ---
+    // --- TEMPLATE 6: MAPA INTERATIVO OU INFOGRÁFICO OFICIAL (PDF) ---
     function renderSlideMap(slide) {
         const container = document.getElementById("slideMapContainer");
         if (!container) return;
+
+        const infoWrap = document.getElementById("mapaInfograficoWrap");
+        const infoImg = document.getElementById("mapaInfograficoImg");
+        const infoPlaceholder = document.getElementById("mapaInfograficoPlaceholder");
+        const cardPontosMap = document.getElementById("mapaPontosInteresseCard");
+        const scaleBadge = document.querySelector(".mapa-scale-badge");
+
+        if (slide.mapaModo === "imagem") {
+            if (slideMapInstance) {
+                try { slideMapInstance.remove(); } catch (e) {}
+                slideMapInstance = null;
+                slideMapMarkers = [];
+            }
+            container.style.display = "none";
+            if (cardPontosMap) cardPontosMap.style.display = "none";
+            if (scaleBadge) scaleBadge.style.display = "none";
+            if (infoWrap) infoWrap.style.display = "flex";
+            const imgUrl = (slide.mapaImagem || "").trim();
+            if (imgUrl && infoImg && infoPlaceholder) {
+                infoImg.src = imgUrl;
+                infoImg.style.display = "block";
+                infoPlaceholder.style.display = "none";
+            } else if (infoImg && infoPlaceholder) {
+                infoImg.src = "";
+                infoImg.style.display = "none";
+                infoPlaceholder.style.display = "flex";
+            }
+            const tagHeader = document.getElementById("mapaRegiaoTag");
+            if (tagHeader) tagHeader.textContent = "Infográfico Cartográfico Oficial";
+            return;
+        }
+
+        if (infoWrap) infoWrap.style.display = "none";
+        container.style.display = "block";
+        if (scaleBadge) scaleBadge.style.display = "flex";
 
         if (typeof L === "undefined") {
             console.warn("Leaflet não carregado ainda.");
@@ -873,28 +963,64 @@ document.addEventListener("DOMContentLoaded", () => {
         const grid = document.getElementById("premiosGridPreview");
         if (!grid) return;
 
+        const banner = document.getElementById("premiosHeaderBanner");
+        const shade = document.getElementById("premiosHeaderShade");
+        if (banner) {
+            if (slide.premiosHeaderImg) {
+                banner.style.backgroundImage = `url("${slide.premiosHeaderImg}")`;
+                if (shade) shade.style.display = "block";
+            } else if (slide.premiosHeaderCor) {
+                banner.style.backgroundImage = `linear-gradient(120deg, ${slide.premiosHeaderCor} 0%, ${slide.premiosHeaderCor}d9 100%)`;
+                if (shade) shade.style.display = "none";
+            } else {
+                banner.style.backgroundImage = "linear-gradient(120deg, #0b1f4d 0%, #2e2a72 62%, #0b4a7a 100%)";
+                if (shade) shade.style.display = "none";
+            }
+        }
+
         const defaultPremios = [
-            { titulo: "1º Lugar Connected Smart Cities", orgao: "Nacional • Urban Systems", ano: "2023", icone: "bi-trophy-fill", cor: "#f59e0b" },
-            { titulo: "Cidade Mais Segura do Brasil", orgao: "Prêmio Band Cidades Excelentes", ano: "2024", icone: "bi-shield-fill-check", cor: "#10b981" },
-            { titulo: "Governo Mais Digital do Estado", orgao: "SIT & Governo SP", ano: "2024", icone: "bi-laptop-fill", cor: "#0052ff" },
-            { titulo: "Liderança em Sustentabilidade", orgao: "ONU Habitat • ODS", ano: "2023", icone: "bi-globe-americas", cor: "#0284c7" }
+            { nome: "1º Lugar Connected Smart Cities", categoria: "Cidades Inteligentes", entidade: "Urban Systems", ano: "2025", icone: "bi-trophy-fill", cor: "#d97706" },
+            { nome: "Prêmio GFHS — ONU", categoria: "Sustentabilidade Global", entidade: "Global Forum on Human Settlements", ano: "2024", icone: "bi-globe-americas", cor: "#0052ff" },
+            { nome: "Prêmio InovaCidade", categoria: "Governo Digital", entidade: "Smart City Business", ano: "2024", icone: "bi-award-fill", cor: "#10b981" },
+            { nome: "Barueri Sem Papel", categoria: "Transformação Digital", entidade: "SIT Barueri", ano: "2025", icone: "bi-patch-check-fill", cor: "#7c3aed" }
         ];
 
         const premios = Array.isArray(slide.premiosMarcos) && slide.premiosMarcos.length > 0
             ? slide.premiosMarcos
             : defaultPremios;
 
-        grid.innerHTML = premios.map(p => `
-            <div style="background: rgba(255, 255, 255, 0.95); border: 1.5px solid #e2e8f0; border-radius: 1.2cqw; padding: 1.4cqw; display: flex; align-items: center; gap: 1.4cqw; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);">
-                <div style="width: 3.8cqw; height: 3.8cqw; border-radius: 1cqw; background: #eff6ff; color: ${p.cor || '#0052ff'}; display: flex; align-items: center; justify-content: center; font-size: 1.9cqw; flex-shrink: 0; border: 1px solid #bfdbfe;">
-                    <i class="bi ${p.icone || 'bi-trophy-fill'}"></i>
+        const qtd = premios.length;
+        const compacto = qtd === 3 || qtd >= 5;
+        grid.style.gridTemplateColumns = qtd === 1 ? "minmax(0, 60%)" : (compacto ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))");
+
+        const iconSize = qtd <= 2 ? 5.6 : (compacto ? 4.3 : 5.2);
+        const iconFont = qtd <= 2 ? 2.6 : (compacto ? 1.95 : 2.4);
+        const padCard = qtd <= 2 ? "1.4cqw 1.6cqw" : (compacto ? "1.0cqw 1.15cqw" : "1.15cqw 1.35cqw");
+        const titSize = qtd <= 2 ? 1.55 : (compacto ? 1.18 : 1.38);
+        const catSize = qtd <= 2 ? 1.0 : (compacto ? 0.82 : 0.92);
+        const entSize = qtd <= 2 ? 0.95 : (compacto ? 0.78 : 0.86);
+        const anoSize = qtd <= 2 ? 0.9 : (compacto ? 0.76 : 0.84);
+
+        grid.innerHTML = premios.map((p, idx) => {
+            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed", "#06b6d4", "#ef4444"][idx % 6];
+            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill", "bi-star-fill", "bi-lightbulb-fill"][idx % 6];
+            const nome = p.nome || p.titulo || "Nome do Prêmio";
+            const categoria = p.categoria || "Reconhecimento";
+            const entidade = p.entidade || p.orgao || "Barueri";
+            return `
+                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.48cqw solid ${cor}; border-radius: 1cqw; padding: ${padCard}; box-shadow: 0 0.35cqw 1cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${compacto ? 'column' : 'row'}; align-items: ${compacto ? 'flex-start' : 'center'}; gap: ${compacto ? '0.85cqw' : '1.2cqw'}; min-width: 0; height: 100%;">
+                    <div style="width: ${iconSize}cqw; height: ${iconSize}cqw; border-radius: ${p.imagem ? '0.85cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.18cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${iconFont}cqw; flex-shrink: 0; overflow: hidden;">
+                        ${p.imagem ? `<img src="${p.imagem}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : `<i class="bi ${icone}"></i>`}
+                    </div>
+                    <div style="min-width: 0; flex: 1; padding-right: ${compacto ? '0' : '3.8cqw'}; width: 100%;">
+                        <div style="font-size: ${titSize}cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.25cqw; overflow-wrap: break-word;">${escapeHtml(nome)}</div>
+                        <div style="font-size: ${catSize}cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw; overflow-wrap: break-word;">${escapeHtml(categoria)}</div>
+                        <div style="font-size: ${entSize}cqw; font-weight: 500; color: #64748b; line-height: 1.25; overflow-wrap: break-word;">${escapeHtml(entidade)}</div>
+                    </div>
+                    <span style="position: absolute; top: 0.65cqw; right: 0.8cqw; background: #0b1f4d; color: #ffffff; font-size: ${anoSize}cqw; font-weight: 800; padding: 0.2cqw 0.65cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
                 </div>
-                <div style="display: flex; flex-direction: column; min-width: 0;">
-                    <span style="font-size: 0.85cqw; font-weight: 800; color: #0052ff; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2cqw;">${escapeHtml(p.ano || 'Oficial')} • ${escapeHtml(p.orgao || 'Barueri')}</span>
-                    <strong style="font-size: 1.3cqw; font-weight: 800; color: #0f172a; line-height: 1.25;">${escapeHtml(p.titulo || '')}</strong>
-                </div>
-            </div>
-        `).join("");
+            `;
+        }).join("");
     }
 
     // --- TEMPLATE 8: APRESENTADOR / AUTORIDADE ---
@@ -916,15 +1042,16 @@ document.addEventListener("DOMContentLoaded", () => {
             previewApresTagKicker.textContent = slide.apresTag || "Perfil de Autoridade • Conheça";
         }
 
-        // Conquistas
+        // Conquistas (suporta apresConquistas[] usado pelo editor/backend E legado apresConq1..4)
+        const conqs = Array.isArray(slide.apresConquistas) ? slide.apresConquistas : [];
         const c1 = document.getElementById("previewApresConq1");
-        if (c1) c1.textContent = slide.apresConq1 || "+27 anos na política";
+        if (c1) c1.textContent = conqs[0] || slide.apresConq1 || "+27 anos na política";
         const c2 = document.getElementById("previewApresConq2");
-        if (c2) c2.textContent = slide.apresConq2 || "Criador do Barueri sem Papel";
+        if (c2) c2.textContent = conqs[1] || slide.apresConq2 || "Criador do Barueri sem Papel";
         const c3 = document.getElementById("previewApresConq3");
-        if (c3) c3.textContent = slide.apresConq3 || "Prêmio Líder de Governo 2024";
+        if (c3) c3.textContent = conqs[2] || slide.apresConq3 || "+20 prêmios";
         const c4 = document.getElementById("previewApresConq4");
-        if (c4) c4.textContent = slide.apresConq4 || "100% dos Serviços Conectados";
+        if (c4) c4.textContent = conqs[3] || slide.apresConq4 || "1º Secretário do Metaverso";
     }
 
     // --- TEMPLATE 9: ENCERRAMENTO ---
@@ -937,13 +1064,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const site = document.getElementById("previewEncSite");
         if (site) site.textContent = slide.encSite || "www.barueri.sp.gov.br";
+
+        const speakerBlock = document.getElementById("previewEncSpeaker");
+        const nomeEl = document.getElementById("previewEncNome");
+        const cargoEl = document.getElementById("previewEncCargo");
+        const nome = (slide.encNome || "").trim();
+        const cargo = (slide.encCargo || "").trim();
+        if (nomeEl) nomeEl.textContent = nome;
+        if (cargoEl) cargoEl.textContent = cargo;
+        if (speakerBlock) speakerBlock.style.display = (nome || cargo) ? "flex" : "none";
     }
 
-    // --- TEMPLATE 10: VÍDEO FULL BLEED ---
+    // --- TEMPLATE 10: VÍDEO FULL BLEED OU SMARTPHONE VERTICAL 9:16 ---
     function renderSlideVideo(slide) {
         const container = document.getElementById("videoPlayerWrapper");
         const placeholder = document.getElementById("videoEmptyPlaceholder");
         if (!container || !placeholder) return;
+
+        if (layoutVideo) {
+            layoutVideo.classList.toggle("video-mode-smartphone", slide.videoLayout === "smartphone");
+        }
 
         const url = (slide.videoUrl || "").trim();
         if (!url) {

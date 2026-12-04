@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 
     <!-- Estilos do Canvas e Variáveis do Conecta Barueri -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=7.6">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=9.0">
 
     <style>
         /* Ajustes específicos para a visualização pública 100% tela inteira sem barras nem botões */
@@ -79,11 +79,32 @@
     <!-- Palco do Slide Fullscreen 100% da Tela -->
     <main class="presentation-stage">
         <div id="previewContainer" class="presentation-slide-box">
-            <!-- activeSlideSurface idêntico ao original -->
-                            <div class="slide-surface template-capa" id="activeSlideSurface">
+            <!-- activeSlideSurface idêntico ao editor -->
+                            <div class="slide-surface template-capa" id="activeSlideSurface" data-filtro-fundo="nenhum">
+                    <!-- Camadas dedicadas de imagem de fundo e filtro (evita borrar o texto) -->
+                    <div id="slideBgLayer" class="slide-bg-layer"></div>
+                    <div id="slideBgOverlay" class="slide-bg-overlay"></div>
 
                     <!-- CAPA LAYOUT -->
-                    <div class="layout-capa">
+                    <div class="layout-capa" id="layoutCapa">
+                        <div class="capa-bandeiras-top" id="capaBandeirasTop" style="display: none;" aria-hidden="true">
+                            <svg class="capa-flag-badge" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" fill="#009c3b"/>
+                                <polygon points="18,3 33,12 18,21 3,12" fill="#ffdf00"/>
+                                <circle cx="18" cy="12" r="5" fill="#002776"/>
+                                <path d="M13.3 11.2 Q18 9.6 22.7 12.6" stroke="#ffffff" stroke-width="1.1" fill="none"/>
+                            </svg>
+                            <svg class="capa-flag-badge" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="36" height="24" fill="#ffffff"/>
+                                <rect y="0" width="36" height="2.4" fill="#111111"/>
+                                <rect y="4.8" width="36" height="2.4" fill="#111111"/>
+                                <rect y="9.6" width="36" height="2.4" fill="#111111"/>
+                                <rect y="14.4" width="36" height="2.4" fill="#111111"/>
+                                <rect y="19.2" width="36" height="2.4" fill="#111111"/>
+                                <rect width="14" height="12" fill="#dc2626"/>
+                                <circle cx="7" cy="6" r="3.4" fill="#ffffff"/>
+                            </svg>
+                        </div>
                         <div class="slide-top-brand">
                             <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
                             <div class="slide-brand-text">
@@ -94,6 +115,9 @@
                         <div class="slide-main-content">
                             <h1 class="slide-title-preview preview-titulo">Capa</h1>
                             <h2 class="slide-subtitle-preview preview-subtitulo">Apresentação Executiva - Indicadores Municipais</h2>
+                        </div>
+                        <div class="capa-divisor-bar" id="capaDivisorBar" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span><span></span>
                         </div>
                     </div>
 
@@ -197,9 +221,7 @@
                             <div class="it-right">
                                 <div class="it-ods-slot"></div>
                                 <div class="it-text-content">
-                                    <span class="it-label">Título do Slide</span>
                                     <h1 class="slide-title-preview preview-titulo">Visão Geral dos Indicadores</h1>
-                                    <span class="it-label">Texto de Apoio</span>
                                     <p class="slide-subtitle-preview preview-subtitulo">Resumo comparativo dos principais dados socioeconômicos.</p>
                                 </div>
                             </div>
@@ -224,6 +246,10 @@
                                 <!-- Renderizado via JS -->
                             </div>
                         </div>
+                        <div class="ind-audit-footer" id="previewIndFonte" style="display: none;">
+                            <i class="bi bi-shield-check"></i>
+                            <span id="previewIndFonteTexto">Fonte: Dados oficiais da Prefeitura de Barueri</span>
+                        </div>
                     </div>
 
                     <!-- GRÁFICO LAYOUT -->
@@ -235,48 +261,28 @@
                                 <strong>Barueri</strong>
                             </div>
                         </div>
-                        <div class="gra-header" style="margin-top: 2cqw;">
-                            <h1 class="slide-title-preview preview-titulo">Atendimentos médicos</h1>
-                            <p class="slide-subtitle-preview preview-subtitulo">Evolução no número de atendimentos médicos.</p>
+                        <div class="gra-header" style="margin-top: 1.8cqw; width: 100%;">
+                            <div class="gra-header-row">
+                                <div style="flex: 1; min-width: 0;">
+                                    <h1 class="slide-title-preview preview-titulo">Atendimentos médicos</h1>
+                                    <p class="slide-subtitle-preview preview-subtitulo">Evolução no número de atendimentos médicos.</p>
+                                </div>
+                                <div class="gra-nota-metodo" id="previewChartNota" style="display: none;"></div>
+                            </div>
                         </div>
                         <div class="gra-content" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
-                            <div class="gra-main-chart" style="flex:1; width:100%; position:relative; min-height:0; display:flex; flex-direction:column; background: #fff; padding: 2cqw; border-radius: 2cqw; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2cqw;">
-                                    <h4 style="margin: 0; font-size: 2.2cqw; font-weight: 700; color: #1e293b;">Total de atendimentos</h4>
-                                    <span class="gra-tag" id="previewPeriodo">Últimos 12 meses</span>
+                            <div class="gra-main-chart" style="flex:1; width:100%; position:relative; min-height:0; display:flex; flex-direction:column; background: transparent; padding: 0; border-radius: 0; border: none; box-shadow: none;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.4cqw;">
+                                    <h4 id="previewChartSerieTitle" style="margin: 0; font-size: 2cqw; font-weight: 700; color: #1e293b;">Total de atendimentos</h4>
                                 </div>
                                 <div class="fake-chart-area" style="display:block; flex:1; position:relative; width:100%; min-height:0; padding: 0; background: transparent;">
                                     <canvas id="slideChart"></canvas>
                                 </div>
                             </div>
-                            <div class="gra-side">
-                                <div class="gra-dropdown">Últimos 12 meses <i class="bi bi-chevron-down"></i></div>
-                                <div class="gra-stat">
-                                    <i class="bi bi-heart-pulse"></i>
-                                    <div>
-                                        <small>Consultas</small>
-                                        <strong>6.421</strong>
-                                    </div>
-                                </div>
-                                <div class="gra-stat">
-                                    <i class="bi bi-file-medical"></i>
-                                    <div>
-                                        <small>Exames</small>
-                                        <strong>1.842</strong>
-                                    </div>
-                                </div>
-                                <div class="gra-stat">
-                                    <i class="bi bi-file-earmark-text"></i>
-                                    <div>
-                                        <small>Procedimentos</small>
-                                        <strong>472</strong>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
 
-                    <!-- MAPA LAYOUT (Cabeçalho dedicado no topo sem tampar o mapa + Flechas nos Pins) -->
+                    <!-- MAPA LAYOUT (Cabeçalho dedicado no topo sem tampar o mapa + Flechas nos Pins + Modo Infográfico PDF) -->
                     <div class="layout-mapa" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; flex-direction: column; background: #ffffff;">
                         <!-- FAIXA SUPERIOR DEDICADA: TÍTULO E SUBTÍTULO ACIMA DO MAPA (NUNCA TAMPA O MAPA) -->
                         <div class="mapa-header-band">
@@ -298,6 +304,15 @@
                         <div class="mapa-stage-body" id="mapaStageBody">
                             <div id="slideMapContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; z-index: 1; pointer-events: auto;"></div>
 
+                            <div class="mapa-infografico-wrap" id="mapaInfograficoWrap">
+                                <img id="mapaInfograficoImg" src="" alt="Infográfico Cartográfico de Barueri" style="display: none;">
+                                <div class="mapa-infografico-placeholder" id="mapaInfograficoPlaceholder">
+                                    <i class="bi bi-map-fill"></i>
+                                    <strong>Infográfico Cartográfico</strong>
+                                    <span>Nenhuma imagem oficial configurada para este slide.</span>
+                                </div>
+                            </div>
+
                             <!-- CARD LATERAL DIREITO: PONTOS DE INTERESSE (LEGENDA DOS PINS) -->
                             <div id="mapaPontosInteresseCard" style="display: none; position: absolute; top: 1.4cqw; right: 1.8cqw; z-index: 450; pointer-events: auto; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 1.1cqw; padding: 0.9cqw 1.2cqw; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14); border: 1px solid rgba(255, 255, 255, 0.9); min-width: 135px; max-width: 210px;">
                                 <div style="font-size: 1.1cqw; font-weight: 700; color: #0f172a; margin-bottom: 0.5cqw; display: flex; align-items: center; gap: 0.4cqw; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.35cqw;">
@@ -317,26 +332,23 @@
                     </div>
 
                     <!-- PRÊMIOS E RECONHECIMENTOS LAYOUT (Template 10 - premios_marcos) -->
-                    <div class="layout-premios-marcos" style="display: none; flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; position: relative; z-index: 2;">
-                        <div class="slide-top-brand">
-                            <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
-                            <div class="slide-brand-text">
-                                <span>Prefeitura de</span>
-                                <strong>Barueri</strong>
+                    <div class="layout-premios-marcos" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; flex-direction: column; z-index: 2; overflow: hidden; border-radius: inherit; background: #f8fafc;">
+                        <div class="premios-header" id="premiosHeaderBanner" style="position: relative; flex: 0 0 29%; background: linear-gradient(120deg, #0b1f4d 0%, #2e2a72 62%, #0b4a7a 100%); background-size: cover; background-position: center; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4.6cqw 8cqw 0.8cqw;">
+                            <div id="premiosHeaderShade" style="position: absolute; inset: 0; background: rgba(11,31,77,0.55); display: none; pointer-events: none;"></div>
+                            <div style="position: absolute; inset: 0; background-image: radial-gradient(circle at 12% 30%, rgba(56,182,216,0.35) 0, transparent 22%), radial-gradient(circle at 88% 70%, rgba(56,182,216,0.28) 0, transparent 26%), radial-gradient(rgba(255,255,255,0.14) 1.2px, transparent 1.4px); background-size: auto, auto, 1.8cqw 1.8cqw; pointer-events: none;"></div>
+                            <div class="slide-top-brand" style="position: absolute; top: 1.4cqw; left: 2cqw; background: #ffffff; border-radius: 0.8cqw; padding: 0.35cqw 0.9cqw; z-index: 2;">
+                                <img src="{{ url_for('static', filename='img/logo-barueri.jpeg') }}" alt="Logo Barueri" class="slide-logo">
+                                <div class="slide-brand-text">
+                                    <span>Prefeitura de</span>
+                                    <strong>Barueri</strong>
+                                </div>
                             </div>
+                            <h1 class="slide-title-preview preview-titulo" style="position: relative; z-index: 1; margin: 0 0 0.4cqw 0; font-size: 3.4cqw; font-weight: 800; color: #ffffff; line-height: 1.12; letter-spacing: 0.02em; text-transform: uppercase;">Prêmios e Reconhecimentos</h1>
+                            <p class="slide-subtitle-preview preview-subtitulo" style="position: relative; z-index: 1; margin: 0; font-size: 1.25cqw; color: #cbd5e1; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
                         </div>
 
-                        <div class="premios-header" style="margin-top: 1cqw; margin-bottom: 1.2cqw;">
-                            <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 0.3cqw 1cqw; font-size: 0.9cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5cqw;">
-                                <i class="bi bi-trophy-fill text-warning"></i>
-                                <span>Excelência & Reconhecimento Público</span>
-                            </div>
-                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.35cqw 0; font-size: 3.3cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Prêmios e Reconhecimentos Oficiais</h1>
-                            <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; font-size: 1.38cqw; color: #64748b; line-height: 1.35;">Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.</p>
-                        </div>
-
-                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2cqw; align-content: center;">
-                            <!-- Renderizado dinamicamente via JS (3 a 4 troféus/selos) -->
+                        <div id="premiosGridPreview" style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.4cqw 1.6cqw; grid-auto-rows: auto; align-content: center; justify-content: center; padding: 1.8cqw 3.8cqw 2.2cqw;">
+                            <!-- Renderizado dinamicamente via JS -->
                         </div>
                     </div>
 
@@ -368,7 +380,7 @@
                             <div class="apres-right-col" style="display: flex; flex-direction: column; justify-content: center; gap: 1.2cqw; min-width: 0;">
                                 <div>
                                     <div style="display: inline-flex; align-items: center; gap: 0.5cqw; background: #eff6ff; color: #0052ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 0.35cqw 1.1cqw; font-size: 0.95cqw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.8cqw;">
-                                        <i class="bi bi-person-Vcard-fill"></i>
+                                        <i class="bi bi-person-vcard-fill"></i>
                                         <span id="previewApresTagKicker">Perfil de Autoridade • Conheça</span>
                                     </div>
                                     <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 0.7cqw 0; font-size: 3.6cqw; font-weight: 800; color: #0f172a; line-height: 1.12;">Jonatas Randal</h1>
@@ -418,11 +430,15 @@
                                 <i class="bi bi-check2-circle" style="font-size: 1.25cqw;"></i>
                                 <span>Encerramento Institucional</span>
                             </div>
-                            <h1 class="slide-title-preview preview-titulo" style="margin: 0 0 1cqw 0; font-size: 4.5cqw; font-weight: 800; color: #0f172a; line-height: 1.15;">Obrigado!</h1>
+                            <h1 class="slide-title-preview preview-titulo enc-title" style="margin: 0 0 1cqw 0; font-size: 4.5cqw; font-weight: 800; color: #0f172a; line-height: 1.15;">Obrigado!</h1>
                             <p class="slide-subtitle-preview preview-subtitulo" style="margin: 0; max-width: 78%; font-size: 1.8cqw; color: #64748b; line-height: 1.45;">Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.</p>
+                            <div class="enc-speaker-block" id="previewEncSpeaker" style="display: none;">
+                                <span class="enc-speaker-name" id="previewEncNome"></span>
+                                <span class="enc-speaker-role" id="previewEncCargo"></span>
+                            </div>
                         </div>
 
-                        <div class="enc-footer-contacts" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; padding-top: 1.4cqw; border-top: 1px solid rgba(226, 232, 240, 0.9);">
+                        <div class="enc-footer-contacts" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; padding-top: 1.2cqw; border-top: 1px solid rgba(226, 232, 240, 0.9);">
                             <div style="display: flex; align-items: center; gap: 0.9cqw; background: rgba(248, 250, 252, 0.92); border: 1px solid #e2e8f0; border-radius: 1cqw; padding: 0.9cqw 1.2cqw;">
                                 <div style="width: 3cqw; height: 3cqw; border-radius: 0.7cqw; background: #eff6ff; color: #0052ff; display: flex; align-items: center; justify-content: center; font-size: 1.4cqw; flex-shrink: 0;">
                                     <i class="bi bi-envelope-fill"></i>
@@ -453,21 +469,29 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="enc-copyright-line" id="previewEncCopyright">
+                            &copy; 2026 &bull; Prefeitura Municipal de Barueri &bull; Secretaria de Inovação e Tecnologia (SIT) &bull; Todos os direitos reservados
+                        </div>
                     </div>
 
-                    <!-- VÍDEO LAYOUT (COM TÍTULO, LOGOS, ODS E QR CODE) -->
+                    <!-- VÍDEO LAYOUT (TELA CHEIA 16:9 OU MOLDURA SMARTPHONE VERTICAL 9:16) -->
                     <div class="layout-video" id="layoutVideo" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; border-radius: inherit; background: #000000;">
-                        <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden; z-index: 1;">
-                            <div id="videoEmptyPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #94a3b8; padding: 2cqw; gap: 1cqw;">
-                                <div style="width: 6cqw; height: 6cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-size: 2.8cqw; color: #ef4444;">
-                                    <i class="bi bi-play-circle-fill"></i>
+                        <div class="video-smartphone-stage" id="videoSmartphoneStage">
+                            <div class="video-smartphone-notch" aria-hidden="true"></div>
+                            <div class="video-smartphone-screen">
+                                <div id="slideVideoContainer" style="width: 100%; height: 100%; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000000; overflow: hidden; z-index: 1;">
+                                    <div id="videoEmptyPlaceholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #94a3b8; padding: 2cqw; gap: 1cqw;">
+                                        <div style="width: 6cqw; height: 6cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-size: 2.8cqw; color: #ef4444;">
+                                            <i class="bi bi-play-circle-fill"></i>
+                                        </div>
+                                        <div style="font-size: 1.8cqw; font-weight: 700; color: #f8fafc;">Nenhum vídeo configurado</div>
+                                        <p style="font-size: 1.1cqw; margin: 0; max-width: 80%; color: #94a3b8; line-height: 1.4;">
+                                            Nenhum vídeo informado para este slide.
+                                        </p>
+                                    </div>
+                                    <div id="videoPlayerWrapper" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0;"></div>
                                 </div>
-                                <div style="font-size: 1.8cqw; font-weight: 700; color: #f8fafc;">Nenhum vídeo configurado</div>
-                                <p style="font-size: 1.1cqw; margin: 0; max-width: 80%; color: #94a3b8; line-height: 1.4;">
-                                    Cole a URL de um vídeo do YouTube, Vimeo ou link direto MP4 na barra lateral para preencher o slide completamente.
-                                </p>
                             </div>
-                            <div id="videoPlayerWrapper" style="display: none; width: 100%; height: 100%; position: absolute; inset: 0;"></div>
                         </div>
 
                         <!-- Logos institucionais sobre o slide de vídeo -->
@@ -514,6 +538,6 @@
     window.APRESENTACAO_ID = {{ apresentacao.id }};
     window.APRESENTACAO_NOME = {{ apresentacao.nome | tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/visualizar_publico.js') }}?v=7.6"></script>
+<script src="{{ url_for('static', filename='js/visualizar_publico.js') }}?v=9.0"></script>
 </body>
 </html>

@@ -106,6 +106,8 @@ document.addEventListener("DOMContentLoaded", function() {
     const modoEditor = initData.modoEditor || "apresentacao";
     const projetoKitId = initData.projetoKitId !== undefined ? initData.projetoKitId : null;
     const salvarUrl = initData.salvarUrl || "/apresentacao/salvar";
+    const syncUrl = initData.syncUrl || "/apresentacao/api/sincronizar-projetos";
+    const usuarioAtual = initData.usuarioAtual || { nome: "", email: "", cargo: "" };
 
     let activeSlideId = (slides && slides.length > 0) ? slides[0].id : 1;
     let slideCounter = (slides && slides.length > 0) ? slides.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0) : 1;
@@ -347,6 +349,12 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function renderSlideVideo(slide) {
         if (!layoutVideo || !videoPlayerWrapper || !videoEmptyPlaceholder) return;
+
+        const isPhone = (slide.videoLayout === "smartphone");
+        layoutVideo.classList.toggle("video-mode-smartphone", isPhone);
+        document.querySelectorAll(".video-layout-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.videoLayout === (isPhone ? "smartphone" : "fullscreen"));
+        });
 
         const url = (slide.videoUrl || "").trim();
         if (!url) {
@@ -1383,6 +1391,10 @@ document.addEventListener("DOMContentLoaded", function() {
 
             const deleteBtnHtml = slides.length > 1 ? `<button class="btn-delete-slide" data-id="${slide.id}" style="position:absolute; top:-6px; right:-6px; width:22px; height:22px; background:#ef4444; color:#fff; border:none; border-radius:50%; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.2); z-index:10;"><i class="bi bi-x-lg"></i></button>` : '';
 
+            const syncBadgeHtml = slide.projeto_origem_id
+                ? `<span class="thumb-sync-badge" title="Vinculado ao Kit CIT${slide.projeto_origem_nome ? ': ' + escapeHtml(slide.projeto_origem_nome) : ''}"><i class="bi bi-link-45deg"></i>CIT</span>`
+                : '';
+
             div.innerHTML = `
                 <span class="slide-index">${index + 1}</span>
                 <div class="thumb-card" style="position:relative;">
@@ -1390,7 +1402,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     <div class="thumb-canvas-mini" style="height:62px; aspect-ratio:16/9; width:100%; padding:0; overflow:hidden; border-radius:4px; border:1px solid #e2e8f0; background:#fff;">
                         ${renderMiniSlidePreview(slide)}
                     </div>
-                    <span class="thumb-label">Slide ${index + 1}</span>
+                    <span class="thumb-label" style="display:flex; align-items:center; justify-content:center; gap:4px;">Slide ${index + 1}${syncBadgeHtml}</span>
                 </div>
             `;
 
@@ -1463,7 +1475,13 @@ document.addEventListener("DOMContentLoaded", function() {
         updateSlotsVisibility();
         syncOdsSelects(slide);
         updatePreviewMedia();
-        if(slide.template === "grafico") renderChart(slide);
+        if(slide.template === "capa") {
+            syncCapaExtras(slide);
+        }
+        if(slide.template === "grafico") {
+            renderChart(slide);
+            syncGraficoExtras(slide);
+        }
         if(slide.template === "indicadores") renderIndicadores(slide);
         if(slide.template === "modulos_pilares") syncPilaresSlide(slide);
         if(slide.template === "premios_marcos") {
@@ -1503,16 +1521,20 @@ document.addEventListener("DOMContentLoaded", function() {
             slide.encEmail = slide.encEmail || "contato@barueri.sp.gov.br";
             slide.encTelefone = slide.encTelefone || "(11) 4199-8000";
             slide.encSite = slide.encSite || "www.barueri.sp.gov.br";
+            slide.encNome = slide.encNome || "";
+            slide.encCargo = slide.encCargo || "";
             if (inputEncEmail) inputEncEmail.value = slide.encEmail;
             if (inputEncTelefone) inputEncTelefone.value = slide.encTelefone;
             if (inputEncSite) inputEncSite.value = slide.encSite;
             if (previewEncEmail) previewEncEmail.textContent = slide.encEmail;
             if (previewEncTelefone) previewEncTelefone.textContent = slide.encTelefone;
             if (previewEncSite) previewEncSite.textContent = slide.encSite;
+            syncEncerramentoSpeaker(slide);
         }
 
         if(slide.template === "mapa") {
             slide.mapaTipo = slide.mapaTipo || "barueri";
+            slide.mapaModo = slide.mapaModo || "interativo";
             slide.mapaPins = slide.mapaPins || [];
             syncMapaSidebar(slide);
             renderSlideMap(slide);
@@ -1520,10 +1542,12 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if(slide.template === "video") {
             slide.videoUrl = (slide.videoUrl !== undefined) ? slide.videoUrl : "https://www.youtube.com/watch?v=ScMzIvxBSi4";
+            slide.videoLayout = slide.videoLayout || "fullscreen";
             if (inputVideoUrl) inputVideoUrl.value = slide.videoUrl || "";
             renderSlideVideo(slide);
         }
 
+        syncGlobalAlignAndFilterUI(slide);
         applySlideGridPositions(slide);
         syncPosicaoGridUI(slide);
     }
@@ -1638,6 +1662,21 @@ document.addEventListener("DOMContentLoaded", function() {
                 </div>
             </div>
         `).join("");
+
+        // Carimbo de auditoria / fonte dos dados
+        const inputIndFonte = document.getElementById("inputIndFonte");
+        const previewIndFonte = document.getElementById("previewIndFonte");
+        const previewIndFonteTexto = document.getElementById("previewIndFonteTexto");
+        const fonteTxt = (slide.indFonte || "").trim();
+        if (inputIndFonte) inputIndFonte.value = slide.indFonte || "";
+        if (previewIndFonte && previewIndFonteTexto) {
+            if (fonteTxt) {
+                previewIndFonteTexto.textContent = fonteTxt;
+                previewIndFonte.style.display = "flex";
+            } else {
+                previewIndFonte.style.display = "none";
+            }
+        }
     }
 
     // Global function to remove indicator
@@ -1658,6 +1697,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (videoTitleOverlay) {
             videoTitleOverlay.style.display = (slide.template === "video" && rawTitulo) ? "flex" : "none";
         }
+        const alinhamento = slide.alinhamentoTexto || "";
         document.querySelectorAll(".preview-titulo").forEach(el => {
             if (el.classList.contains("video-title-text")) {
                 el.textContent = rawTitulo;
@@ -1672,6 +1712,11 @@ document.addEventListener("DOMContentLoaded", function() {
                 const tamTit = (isPrem && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 3.4 : slide.tamanhoTitulo;
                 if (corTit) el.style.setProperty('color', corTit, 'important');
                 if (tamTit) el.style.setProperty('font-size', `${tamTit}cqw`, 'important');
+                if (alinhamento && !(slide.template === "capa" && slide.capaTipo === "divisor")) {
+                    el.style.textAlign = alinhamento;
+                } else {
+                    el.style.textAlign = "";
+                }
             }
         });
         document.querySelectorAll(".preview-subtitulo").forEach(el => {
@@ -1681,6 +1726,11 @@ document.addEventListener("DOMContentLoaded", function() {
             const tamSub = (isPrem && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.25 : slide.tamanhoSubtitulo;
             if (corSub) el.style.setProperty('color', corSub, 'important');
             if (tamSub) el.style.setProperty('font-size', `${tamSub}cqw`, 'important');
+            if (alinhamento && !(slide.template === "capa" && slide.capaTipo === "divisor")) {
+                el.style.textAlign = alinhamento;
+            } else {
+                el.style.textAlign = "";
+            }
         });
         if (typeof scheduleCollisionCheck === "function") {
             scheduleCollisionCheck(slide);
@@ -2821,28 +2871,44 @@ document.addEventListener("DOMContentLoaded", function() {
         const slide = slides.find(s => s.id === activeSlideId);
         if (!slide) return;
 
-        // Tratar imagem de fundo global (todos os templates) e cor de fundo
+        // Tratar imagem de fundo global em camada dedicada (#slideBgLayer) + filtro/scrim (#slideBgOverlay)
         const bgGeralThumbPreview = document.getElementById("bgGeralThumbPreview");
         const btnRemoveBgGeral = document.getElementById("btnRemoveBgGeral");
+        const slideBgLayer = document.getElementById("slideBgLayer");
+        const bgUrl = slide.bgGeral || slide.bgCapa || "";
+        const filtro = slide.filtroFundo || "nenhum";
 
-        if (slide.bgGeral) {
-            activeSlideSurface.style.backgroundImage = `url(${slide.bgGeral})`;
-            activeSlideSurface.style.backgroundSize = "cover";
-            activeSlideSurface.style.backgroundPosition = "center";
-            activeSlideSurface.style.backgroundColor = "transparent";
-            if(bgGeralThumbPreview) {
-                bgGeralThumbPreview.src = slide.bgGeral;
+        activeSlideSurface.dataset.filtroFundo = filtro;
+        activeSlideSurface.style.backgroundImage = "";
+        activeSlideSurface.style.backgroundColor = slide.corFundo || "#ffffff";
+
+        if (bgUrl) {
+            if (slideBgLayer) {
+                slideBgLayer.style.backgroundImage = `url(${bgUrl})`;
+                slideBgLayer.style.opacity = "1";
+            } else {
+                activeSlideSurface.style.backgroundImage = `url(${bgUrl})`;
+                activeSlideSurface.style.backgroundSize = "cover";
+                activeSlideSurface.style.backgroundPosition = "center";
+            }
+            if (bgGeralThumbPreview) {
+                bgGeralThumbPreview.src = bgUrl;
                 bgGeralThumbPreview.style.display = "block";
             }
-            if(btnRemoveBgGeral) btnRemoveBgGeral.style.display = "block";
+            if (btnRemoveBgGeral) btnRemoveBgGeral.style.display = "block";
         } else {
-            activeSlideSurface.style.backgroundImage = "";
-            activeSlideSurface.style.backgroundColor = slide.corFundo || "#ffffff";
-            if(bgGeralThumbPreview) bgGeralThumbPreview.style.display = "none";
-            if(btnRemoveBgGeral) btnRemoveBgGeral.style.display = "none";
+            if (slideBgLayer) {
+                slideBgLayer.style.backgroundImage = "";
+                slideBgLayer.style.opacity = "0";
+            }
+            if (bgGeralThumbPreview) bgGeralThumbPreview.style.display = "none";
+            if (btnRemoveBgGeral) btnRemoveBgGeral.style.display = "none";
         }
 
-        // Tratar imagem ou vídeo para Imagem + Texto
+        const isDarkBg = isDarkHexColor(slide.corFundo) || (!!bgUrl && filtro !== "nenhum" && filtro !== "borrar") || filtro === "escurecer_75" || filtro === "escurecer_50" || filtro === "escurecer_borrar";
+        activeSlideSurface.classList.toggle("is-dark-bg", isDarkBg);
+
+        // Tratar imagem ou vídeo para Imagem + Texto + arredondamento configurável
         if (slide.template === "imagem_texto") {
             if (slide.imgTexto) {
                 imgTextoCanvasImg.src = slide.imgTexto;
@@ -2851,6 +2917,11 @@ document.addEventListener("DOMContentLoaded", function() {
                 imgTextoCanvasImg.src = "https://images.unsplash.com/photo-1506744038136-46273834b3fb";
                 imgTextoThumbPreview.src = "https://images.unsplash.com/photo-1506744038136-46273834b3fb";
             }
+            const itLeft = document.querySelector(".layout-imagem-texto .it-left");
+            const radiusVal = slide.itImgRadius || "8px";
+            if (itLeft) itLeft.style.borderRadius = radiusVal;
+            const selectItImgRadius = document.getElementById("selectItImgRadius");
+            if (selectItImgRadius) selectItImgRadius.value = radiusVal;
             syncItMidiaUI(slide);
         }
     }
@@ -3776,7 +3847,11 @@ document.addEventListener("DOMContentLoaded", function() {
             updatePreviewMedia();
             updateSlotsVisibility();
             syncPosicaoGridUI(slide);
-            if(slide.template === "grafico") renderChart(slide);
+            if(slide.template === "capa") syncCapaExtras(slide);
+            if(slide.template === "grafico") {
+                renderChart(slide);
+                syncGraficoExtras(slide);
+            }
             if(slide.template === "indicadores") renderIndicadores(slide);
         if(slide.template === "premios_marcos") {
             if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!" || slide.titulo === "Jonatas Randal") {
@@ -3821,9 +3896,11 @@ document.addEventListener("DOMContentLoaded", function() {
             if (previewEncEmail) previewEncEmail.textContent = slide.encEmail;
             if (previewEncTelefone) previewEncTelefone.textContent = slide.encTelefone;
             if (previewEncSite) previewEncSite.textContent = slide.encSite;
+            syncEncerramentoSpeaker(slide);
         }
             if(slide.template === "mapa") {
                 slide.mapaTipo = slide.mapaTipo || "barueri";
+                slide.mapaModo = slide.mapaModo || "interativo";
                 slide.mapaPins = slide.mapaPins || [];
                 syncMapaSidebar(slide);
                 renderSlideMap(slide);
@@ -3833,10 +3910,12 @@ document.addEventListener("DOMContentLoaded", function() {
             }
             if(slide.template === "video") {
                 slide.videoUrl = (slide.videoUrl !== undefined) ? slide.videoUrl : "https://www.youtube.com/watch?v=ScMzIvxBSi4";
+                slide.videoLayout = slide.videoLayout || "fullscreen";
                 if (inputVideoUrl) inputVideoUrl.value = slide.videoUrl || "";
                 updatePreviewTexts();
                 renderSlideVideo(slide);
             }
+            syncGlobalAlignAndFilterUI(slide);
             renderThumbnails();
         }
     });
@@ -3985,7 +4064,9 @@ document.addEventListener("DOMContentLoaded", function() {
                     const slide = slides.find(s => s.id === activeSlideId);
                     if (slide) {
                         slide.bgGeral = event.target.result;
+                        slide.bgCapa = event.target.result;
                         updatePreviewMedia();
+                        updateSlotsVisibility();
                         updateActiveThumbnail();
                     }
                 };
@@ -3998,7 +4079,9 @@ document.addEventListener("DOMContentLoaded", function() {
             const slide = slides.find(s => s.id === activeSlideId);
             if(slide) {
                 slide.bgGeral = null;
+                slide.bgCapa = null;
                 updatePreviewMedia();
+                updateSlotsVisibility();
                 updateActiveThumbnail();
             }
         });
@@ -5038,14 +5121,32 @@ document.addEventListener("DOMContentLoaded", function() {
                     periodo: sMestre.periodo || 'Últimos 12 meses',
                     indicadores: Array.isArray(sMestre.indicadores) ? JSON.parse(JSON.stringify(sMestre.indicadores)) : [],
                     mapaTipo: sMestre.mapaTipo || 'barueri',
+                    mapaModo: sMestre.mapaModo || 'interativo',
+                    mapaImagem: sMestre.mapaImagem || '',
                     mapaPins: Array.isArray(sMestre.mapaPins) ? JSON.parse(JSON.stringify(sMestre.mapaPins)) : [],
                     videoUrl: sMestre.videoUrl || '',
+                    videoLayout: sMestre.videoLayout || 'fullscreen',
+                    alinhamentoTexto: sMestre.alinhamentoTexto || 'left',
+                    filtroFundo: sMestre.filtroFundo || 'nenhum',
+                    capaTipo: sMestre.capaTipo || 'geral',
+                    capaBandeiras: !!sMestre.capaBandeiras,
+                    itImgRadius: sMestre.itImgRadius || '8px',
+                    chartNota: sMestre.chartNota || '',
+                    indFonte: sMestre.indFonte || '',
+                    encNome: sMestre.encNome || '',
+                    encCargo: sMestre.encCargo || '',
+                    encEmail: sMestre.encEmail || 'contato@barueri.sp.gov.br',
+                    encTelefone: sMestre.encTelefone || '(11) 4199-8000',
+                    encSite: sMestre.encSite || 'www.barueri.sp.gov.br',
                     pilar_1_titulo: sMestre.pilar_1_titulo || '',
                     pilar_1_texto: sMestre.pilar_1_texto || '',
                     pilar_2_titulo: sMestre.pilar_2_titulo || '',
                     pilar_2_texto: sMestre.pilar_2_texto || '',
                     pilar_3_titulo: sMestre.pilar_3_titulo || '',
                     pilar_3_texto: sMestre.pilar_3_texto || '',
+                    projeto_origem_id: Number(projetoId),
+                    projeto_origem_nome: data.projeto?.nome || sMestre.projeto_origem_nome || '',
+                    projeto_origem_ordem: sMestre.projeto_origem_ordem || (idx + 1),
                     origens_campos: {}
                 };
 
@@ -5382,6 +5483,13 @@ document.addEventListener("DOMContentLoaded", function() {
             slide.bgGeral = item.valor;
         } else if (target === 'imgTexto') {
             slide.imgTexto = item.valor;
+        } else if (target === 'mapaImagem') {
+            slide.mapaImagem = item.valor;
+            slide.mapaModo = 'imagem';
+            const inputMapaImagemUrl = document.getElementById("inputMapaImagemUrl");
+            if (inputMapaImagemUrl) inputMapaImagemUrl.value = item.valor;
+            syncMapaSidebar(slide);
+            renderSlideMap(slide);
         } else if (target === 'customLogoImg') {
             slide.customLogoImg = item.valor;
             slide.logos = ['custom'];
@@ -5488,6 +5596,17 @@ document.addEventListener("DOMContentLoaded", function() {
     function syncMapaSidebar(slide) {
         if (!slide) return;
         const regiao = slide.mapaTipo || "barueri";
+        const modo = slide.mapaModo || "interativo";
+
+        document.querySelectorAll(".mapa-modo-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.mapaModo === modo);
+        });
+        const boxInterativo = document.getElementById("boxMapaModoInterativo");
+        const boxImagem = document.getElementById("boxMapaModoImagem");
+        const inputMapaImgUrl = document.getElementById("inputMapaImagemUrl");
+        if (boxInterativo) boxInterativo.style.display = (modo === "imagem") ? "none" : "block";
+        if (boxImagem) boxImagem.style.display = (modo === "imagem") ? "block" : "none";
+        if (inputMapaImgUrl) inputMapaImgUrl.value = slide.mapaImagem || "";
 
         mapaTipoRadios.forEach(r => {
             r.checked = (r.value === regiao);
@@ -5597,6 +5716,43 @@ document.addEventListener("DOMContentLoaded", function() {
     function renderSlideMap(slide) {
         const container = document.getElementById("slideMapContainer");
         if (!container) return;
+
+        const infoWrap = document.getElementById("mapaInfograficoWrap");
+        const infoImg = document.getElementById("mapaInfograficoImg");
+        const infoPlaceholder = document.getElementById("mapaInfograficoPlaceholder");
+        const cardPontosMap = document.getElementById("mapaPontosInteresseCard");
+        const scaleBadge = document.querySelector(".mapa-scale-badge");
+
+        // Modo Infográfico / Imagem Oficial Estática (100% fiel em PDF)
+        if (slide.mapaModo === "imagem") {
+            if (slideMapInstance) {
+                try { slideMapInstance.remove(); } catch (e) {}
+                slideMapInstance = null;
+                slideMapMarkers = [];
+            }
+            container.style.display = "none";
+            if (cardPontosMap) cardPontosMap.style.display = "none";
+            if (scaleBadge) scaleBadge.style.display = "none";
+            if (infoWrap) infoWrap.style.display = "flex";
+            const imgUrl = (slide.mapaImagem || "").trim();
+            if (imgUrl && infoImg && infoPlaceholder) {
+                infoImg.src = imgUrl;
+                infoImg.style.display = "block";
+                infoPlaceholder.style.display = "none";
+            } else if (infoImg && infoPlaceholder) {
+                infoImg.src = "";
+                infoImg.style.display = "none";
+                infoPlaceholder.style.display = "flex";
+            }
+            const tagHeader = document.getElementById("mapaRegiaoTag");
+            if (tagHeader) tagHeader.textContent = "Infográfico Cartográfico Oficial";
+            return;
+        }
+
+        // Modo Interativo (Leaflet)
+        if (infoWrap) infoWrap.style.display = "none";
+        container.style.display = "block";
+        if (scaleBadge) scaleBadge.style.display = "flex";
 
         if (typeof L === "undefined") {
             console.warn("Leaflet não carregado ainda.");
@@ -5993,6 +6149,379 @@ document.addEventListener("DOMContentLoaded", function() {
             setTimeout(() => {
                 focarPinNoMapa(novoPin.id);
             }, 300);
+        });
+    }
+
+    // =========================================================================
+    // REFINAMENTOS DE TEMPLATES CANVA, ALINHAMENTO, FILTROS & SINCRONIZAÇÃO CIT
+    // =========================================================================
+    function syncCapaExtras(slide) {
+        if (!slide) return;
+        const tipo = slide.capaTipo || "geral";
+        const bandeiras = !!slide.capaBandeiras;
+
+        if (layoutCapa) {
+            layoutCapa.classList.toggle("capa-modo-divisor", tipo === "divisor");
+        }
+        const bandeirasEl = document.getElementById("capaBandeirasTop");
+        if (bandeirasEl) {
+            bandeirasEl.style.display = bandeiras ? "flex" : "none";
+        }
+        document.querySelectorAll(".capa-tipo-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.capaTipo === tipo);
+        });
+        const chkBandeiras = document.getElementById("chkCapaBandeiras");
+        if (chkBandeiras) chkBandeiras.checked = bandeiras;
+    }
+
+    function syncGraficoExtras(slide) {
+        if (!slide) return;
+        const inputNota = document.getElementById("inputChartNota");
+        const previewNota = document.getElementById("previewChartNota");
+        const nota = (slide.chartNota || "").trim();
+        if (inputNota) inputNota.value = slide.chartNota || "";
+        if (previewNota) {
+            if (nota) {
+                previewNota.textContent = nota;
+                previewNota.style.display = "block";
+            } else {
+                previewNota.style.display = "none";
+            }
+        }
+    }
+
+    function syncEncerramentoSpeaker(slide) {
+        if (!slide) return;
+        const inputNome = document.getElementById("inputEncNome");
+        const inputCargo = document.getElementById("inputEncCargo");
+        const speakerBlock = document.getElementById("previewEncSpeaker");
+        const nomeEl = document.getElementById("previewEncNome");
+        const cargoEl = document.getElementById("previewEncCargo");
+
+        const nome = (slide.encNome || "").trim();
+        const cargo = (slide.encCargo || "").trim();
+        if (inputNome) inputNome.value = slide.encNome || "";
+        if (inputCargo) inputCargo.value = slide.encCargo || "";
+        if (nomeEl) nomeEl.textContent = nome;
+        if (cargoEl) cargoEl.textContent = cargo;
+        if (speakerBlock) {
+            speakerBlock.style.display = (nome || cargo) ? "flex" : "none";
+        }
+    }
+
+    function syncGlobalAlignAndFilterUI(slide) {
+        if (!slide) return;
+        const align = slide.alinhamentoTexto || "left";
+        document.querySelectorAll("#groupAlinhamentoTexto .btn-align-opt").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.align === align);
+        });
+        const selectFiltro = document.getElementById("selectFiltroFundo");
+        if (selectFiltro) {
+            selectFiltro.value = slide.filtroFundo || "nenhum";
+        }
+    }
+
+    // 1. Expandir / Recolher Canvas
+    const btnToggleExpandCanvas = document.getElementById("btnToggleExpandCanvas");
+    const editorWorkspaceEl = document.querySelector(".editor-workspace");
+    if (btnToggleExpandCanvas && editorWorkspaceEl) {
+        btnToggleExpandCanvas.addEventListener("click", () => {
+            const expanded = editorWorkspaceEl.classList.toggle("canvas-expanded");
+            btnToggleExpandCanvas.classList.toggle("active", expanded);
+            btnToggleExpandCanvas.innerHTML = expanded
+                ? '<i class="bi bi-arrows-angle-contract"></i><span>Mostrar Slides</span>'
+                : '<i class="bi bi-arrows-angle-expand"></i><span>Expandir Canvas</span>';
+            setTimeout(() => {
+                if (slideMapInstance) slideMapInstance.invalidateSize();
+                if (slideChartInstance) slideChartInstance.resize();
+            }, 220);
+        });
+    }
+
+    // 2. Capa: Capa Geral vs Divisor de Projeto + Bandeiras Brasil/SP
+    document.querySelectorAll(".capa-tipo-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.capaTipo = btn.dataset.capaTipo || "geral";
+            syncCapaExtras(slide);
+            updatePreviewTexts();
+            updateActiveThumbnail();
+        });
+    });
+
+    const chkCapaBandeiras = document.getElementById("chkCapaBandeiras");
+    if (chkCapaBandeiras) {
+        chkCapaBandeiras.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.capaBandeiras = !!e.target.checked;
+            syncCapaExtras(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    // 3. Imagem+Texto: Arredondamento da imagem
+    const selectItImgRadius = document.getElementById("selectItImgRadius");
+    if (selectItImgRadius) {
+        selectItImgRadius.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.itImgRadius = e.target.value || "8px";
+            updatePreviewMedia();
+            updateActiveThumbnail();
+        });
+    }
+
+    // 4. Indicadores: Carimbo de Auditoria / Fonte
+    const inputIndFonte = document.getElementById("inputIndFonte");
+    if (inputIndFonte) {
+        inputIndFonte.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.indFonte = e.target.value;
+            renderIndicadores(slide);
+        });
+    }
+
+    // 5. Gráfico: Nota Metodológica
+    const inputChartNota = document.getElementById("inputChartNota");
+    if (inputChartNota) {
+        inputChartNota.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.chartNota = e.target.value;
+            syncGraficoExtras(slide);
+        });
+    }
+
+    // 6. Mapa: Modo Interativo vs Infográfico Oficial (PDF)
+    document.querySelectorAll(".mapa-modo-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.mapaModo = btn.dataset.mapaModo || "interativo";
+            syncMapaSidebar(slide);
+            renderSlideMap(slide);
+            updateActiveThumbnail();
+        });
+    });
+
+    const inputMapaImagemUrl = document.getElementById("inputMapaImagemUrl");
+    if (inputMapaImagemUrl) {
+        inputMapaImagemUrl.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.mapaImagem = e.target.value.trim();
+            if (slide.mapaModo === "imagem") renderSlideMap(slide);
+        });
+    }
+
+    const btnUploadMapaImagem = document.getElementById("btnUploadMapaImagem");
+    const inputUploadMapaImagem = document.getElementById("inputUploadMapaImagem");
+    if (btnUploadMapaImagem && inputUploadMapaImagem) {
+        btnUploadMapaImagem.addEventListener("click", () => inputUploadMapaImagem.click());
+        inputUploadMapaImagem.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            const applyImg = (dataUrl) => {
+                slide.mapaImagem = dataUrl;
+                slide.mapaModo = "imagem";
+                if (inputMapaImagemUrl) inputMapaImagemUrl.value = dataUrl;
+                syncMapaSidebar(slide);
+                renderSlideMap(slide);
+                updateActiveThumbnail();
+            };
+            if (typeof lerImagemRedimensionada === "function") {
+                lerImagemRedimensionada(file, 1600, applyImg);
+            } else {
+                const reader = new FileReader();
+                reader.onload = (ev) => applyImg(ev.target.result);
+                reader.readAsDataURL(file);
+            }
+            e.target.value = "";
+        });
+    }
+
+    const btnLimparMapaImagem = document.getElementById("btnLimparMapaImagem");
+    if (btnLimparMapaImagem) {
+        btnLimparMapaImagem.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.mapaImagem = "";
+            if (inputMapaImagemUrl) inputMapaImagemUrl.value = "";
+            renderSlideMap(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    // 7. Vídeo: Tela Cheia 16:9 vs Depoimento Vertical Smartphone 9:16
+    document.querySelectorAll(".video-layout-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.videoLayout = btn.dataset.videoLayout || "fullscreen";
+            renderSlideVideo(slide);
+            updateActiveThumbnail();
+        });
+    });
+
+    // 8. Encerramento: Nome, Cargo e Auto-preenchimento
+    const inputEncNome = document.getElementById("inputEncNome");
+    const inputEncCargo = document.getElementById("inputEncCargo");
+    if (inputEncNome) {
+        inputEncNome.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.encNome = e.target.value;
+            syncEncerramentoSpeaker(slide);
+        });
+    }
+    if (inputEncCargo) {
+        inputEncCargo.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.encCargo = e.target.value;
+            syncEncerramentoSpeaker(slide);
+        });
+    }
+    const btnAutoPreencherEnc = document.getElementById("btnAutoPreencherEnc");
+    if (btnAutoPreencherEnc) {
+        btnAutoPreencherEnc.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            const slideApres = slides.find(s => s.template === "apresentador");
+            if (slideApres && (slideApres.titulo || slideApres.apresCargo)) {
+                slide.encNome = slideApres.titulo || usuarioAtual.nome || "";
+                slide.encCargo = [slideApres.apresCargo, slideApres.apresSecretaria].filter(Boolean).join(" • ") || usuarioAtual.cargo || "";
+            } else {
+                slide.encNome = usuarioAtual.nome || "Equipe Prefeitura de Barueri";
+                slide.encCargo = usuarioAtual.cargo || "Secretaria de Inovação e Tecnologia (SIT)";
+            }
+            if (usuarioAtual.email && (!slide.encEmail || slide.encEmail === "contato@barueri.sp.gov.br")) {
+                slide.encEmail = usuarioAtual.email;
+                if (inputEncEmail) inputEncEmail.value = slide.encEmail;
+                if (previewEncEmail) previewEncEmail.textContent = slide.encEmail;
+            }
+            syncEncerramentoSpeaker(slide);
+            mostrarToastNotificacao("Dados do palestrante preenchidos automaticamente!", "#0052ff");
+        });
+    }
+
+    // 9. Alinhamento Global de Texto & Filtro de Fundo
+    document.querySelectorAll("#groupAlinhamentoTexto .btn-align-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.alinhamentoTexto = btn.dataset.align || "left";
+            syncGlobalAlignAndFilterUI(slide);
+            updatePreviewTexts();
+            updateActiveThumbnail();
+        });
+    });
+
+    const selectFiltroFundo = document.getElementById("selectFiltroFundo");
+    if (selectFiltroFundo) {
+        selectFiltroFundo.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.filtroFundo = e.target.value || "nenhum";
+            updatePreviewMedia();
+            updateSlotsVisibility();
+            updateActiveThumbnail();
+        });
+    }
+
+    // 10. Botão Sincronizar Projetos CIT (PROJ-URG-03)
+    const btnSincronizarProjetos = document.getElementById("btnSincronizarProjetos");
+    if (btnSincronizarProjetos) {
+        btnSincronizarProjetos.addEventListener("click", async () => {
+            const projetoIds = [...new Set(
+                slides
+                    .map(s => Number(s.projeto_origem_id || 0))
+                    .filter(id => id > 0)
+            )];
+
+            if (projetoIds.length === 0) {
+                await window.cbAlert(
+                    "Nenhum slide desta apresentação está vinculado a um Projeto oficial do CIT. Utilize o botão 'Banco de Slides & Kits CIT' para importar slides sincronizáveis.",
+                    { titulo: "Sincronizar Projetos CIT", tipo: "info" }
+                );
+                return;
+            }
+
+            const confirmado = await window.cbConfirm(
+                `Deseja sincronizar os slides vinculados a ${projetoIds.length} projeto(s) oficial(is) do CIT com a versão mais recente do catálogo?`,
+                {
+                    titulo: "Sincronizar Projetos CIT",
+                    confirmarTexto: "Sincronizar Agora",
+                    cancelarTexto: "Cancelar"
+                }
+            );
+            if (!confirmado) return;
+
+            const origHtml = btnSincronizarProjetos.innerHTML;
+            btnSincronizarProjetos.disabled = true;
+            btnSincronizarProjetos.innerHTML = '<i class="bi bi-arrow-repeat"></i><span>Sincronizando...</span>';
+
+            try {
+                const resp = await fetch(syncUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ projeto_ids: projetoIds })
+                });
+                const data = await resp.json();
+                if (!resp.ok || data.status !== "sucesso") {
+                    await window.cbAlert(data.mensagem || "Não foi possível sincronizar os projetos.", { tipo: "error" });
+                    return;
+                }
+
+                const kits = data.kits || {};
+                let atualizados = 0;
+
+                slides.forEach((sl, idx) => {
+                    const pid = String(sl.projeto_origem_id || "");
+                    if (!pid || !kits[pid] || !Array.isArray(kits[pid].slides)) return;
+                    const mestres = kits[pid].slides;
+                    if (!mestres.length) return;
+
+                    const ordemAlvo = Number(sl.projeto_origem_ordem || 0);
+                    let mestre = null;
+                    if (ordemAlvo > 0 && mestres[ordemAlvo - 1]) {
+                        mestre = mestres[ordemAlvo - 1];
+                    } else {
+                        mestre = mestres.find(m => m.template === sl.template) || mestres[0];
+                    }
+                    if (!mestre) return;
+
+                    const localId = sl.id;
+                    slides[idx] = {
+                        ...sl,
+                        ...JSON.parse(JSON.stringify(mestre)),
+                        id: localId,
+                        projeto_origem_id: Number(pid),
+                        projeto_origem_nome: kits[pid].nome || sl.projeto_origem_nome || "",
+                        projeto_origem_ordem: ordemAlvo || mestre.projeto_origem_ordem || 1
+                    };
+                    atualizados++;
+                });
+
+                renderThumbnails();
+                renderActiveSlide();
+                if (typeof window.cbToast === "function") {
+                    window.cbToast(`${atualizados} slide(s) sincronizado(s) com o catálogo oficial do CIT!`, "success");
+                } else {
+                    mostrarToastNotificacao(`${atualizados} slide(s) sincronizado(s) com sucesso!`);
+                }
+            } catch (err) {
+                console.error("Erro ao sincronizar projetos CIT:", err);
+                await window.cbAlert("Erro de comunicação ao sincronizar projetos com o servidor.", { tipo: "error" });
+            } finally {
+                btnSincronizarProjetos.disabled = false;
+                btnSincronizarProjetos.innerHTML = origHtml;
+            }
         });
     }
 

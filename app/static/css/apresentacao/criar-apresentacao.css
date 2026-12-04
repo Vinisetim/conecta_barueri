@@ -9,6 +9,18 @@
     --primary-dark: #063b86;
     --primary-soft: #eaf2ff;
 
+    /* Design System Oficial Conecta Barueri (Referência Canva / Prefeitura) */
+    --cb-navy-primary: #0C2E4E;
+    --cb-blue-accent: #0052FF;
+    --cb-text-dark: #414042;
+    --cb-cyan-light: #39AFD3;
+    --cb-green-ods: #039967;
+    --cb-orange-accent: #F79646;
+    --cb-purple-tech: #8C52FF;
+    --cb-scrim-dark: rgba(12, 46, 78, 0.72);
+    --cb-font-display: 'Montserrat', 'Inter', sans-serif;
+    --cb-font-body: 'Inter', 'Montserrat', sans-serif;
+
     --text-main: #0b1f4d;
     --text-muted: #667085;
 
@@ -371,15 +383,16 @@
     max-height: 100%;
     aspect-ratio: 16 / 9;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: var(--radius-lg);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+    border: 1px solid #d7e0ee;
+    border-radius: 0;
+    box-shadow: 0 10px 30px rgba(12, 46, 78, 0.12);
     padding: 2.2cqw 2.8cqw;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
     overflow: hidden;
+    font-family: var(--cb-font-body);
 }
 
 .canvas-stage > .slide-surface {
@@ -425,9 +438,10 @@
 }
 
 .slide-title-preview {
+    font-family: var(--cb-font-display);
     font-size: clamp(1.2rem, 1.8vw, 1.6rem);
     font-weight: 800;
-    color: var(--text-main);
+    color: var(--cb-navy-primary);
     letter-spacing: -0.02em;
     margin: 0 0 2px 0;
     line-height: 1.15;
@@ -2360,4 +2374,517 @@ input:checked + .slider-ap:before {
     height: 100%;
     object-fit: cover;
     display: block;
+}
+
+/* ==========================================================================
+   REFINAMENTO DESIGN SYSTEM CANVA & TEMPLATES INSTITUCIONAIS (PDD 2026)
+   ========================================================================== */
+
+/* Tipografia Display Montserrat para Títulos & Grandes Números */
+.slide-surface .preview-titulo,
+.slide-surface .ind-info h3,
+.slide-surface .ind-card-val,
+.slide-surface .gra-header h1,
+.slide-surface .enc-title,
+.slide-surface .apres-title {
+    font-family: var(--cb-font-display);
+}
+
+/* Botão Sincronizar Projetos no Header do Editor */
+.btn-editor-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    border-radius: var(--radius-md);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-editor-sync:hover {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+    color: #065f46;
+    transform: translateY(-1px);
+}
+
+.btn-editor-sync:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+}
+
+/* Botão Expandir / Recolher Canvas */
+.btn-canvas-expand {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-canvas-expand:hover,
+.btn-canvas-expand.active {
+    background: #eff6ff;
+    color: var(--cb-blue-accent);
+    border-color: #93c5fd;
+}
+
+/* Workspace em Modo Canvas Expandido (oculta navegador esquerdo p/ dar máximo palco) */
+.editor-workspace.canvas-expanded {
+    grid-template-columns: 0px minmax(0, 1fr) 310px;
+    gap: 10px;
+}
+
+.editor-workspace.canvas-expanded .slides-nav-panel {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (max-width: 1366px) {
+    .editor-workspace.canvas-expanded {
+        grid-template-columns: 0px minmax(0, 1fr) 265px;
+    }
+}
+
+/* Camadas Dedicadas de Fundo & Filtro (garante que blur nunca borre o texto do slide) */
+.slide-bg-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: filter 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+}
+
+.slide-bg-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: transparent;
+    transition: background 0.25s ease;
+}
+
+.slide-surface > .slide-layout,
+.slide-surface > .layout-capa,
+.slide-surface > .layout-imagem-texto,
+.slide-surface > .layout-indicadores,
+.slide-surface > .layout-grafico,
+.slide-surface > .layout-encerramento,
+.slide-surface > .layout-apresentador {
+    position: relative;
+    z-index: 2;
+}
+
+.slide-surface > .global-slots-container {
+    z-index: 35;
+}
+
+.slide-surface[data-filtro-fundo="escurecer_25"] .slide-bg-overlay {
+    background: rgba(12, 46, 78, 0.28);
+}
+
+.slide-surface[data-filtro-fundo="escurecer_50"] .slide-bg-overlay {
+    background: rgba(12, 46, 78, 0.54);
+}
+
+.slide-surface[data-filtro-fundo="escurecer_75"] .slide-bg-overlay {
+    background: rgba(12, 46, 78, 0.76);
+}
+
+.slide-surface[data-filtro-fundo="borrar"] .slide-bg-layer {
+    filter: blur(7px);
+    transform: scale(1.06);
+}
+
+.slide-surface[data-filtro-fundo="escurecer_borrar"] .slide-bg-layer {
+    filter: blur(7px);
+    transform: scale(1.06);
+}
+
+.slide-surface[data-filtro-fundo="escurecer_borrar"] .slide-bg-overlay {
+    background: rgba(12, 46, 78, 0.58);
+}
+
+/* Botões de Alinhamento de Texto no Painel Lateral */
+.text-align-btn-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+}
+
+.btn-align-opt {
+    height: 32px;
+    border: 1px solid #dbe4f0;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-align-opt:hover {
+    border-color: #93c5fd;
+    color: var(--cb-blue-accent);
+    background: #f0f6ff;
+}
+
+.btn-align-opt.active {
+    background: var(--cb-blue-accent);
+    border-color: var(--cb-blue-accent);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 82, 255, 0.24);
+}
+
+/* ==========================================================================
+   TEMPLATE CAPA: BANDEIRAS BRASIL / SP & DIVISOR DE PROJETO (CANVA)
+   ========================================================================== */
+.capa-bandeiras-top {
+    position: absolute;
+    top: 1.8cqw;
+    right: 2.4cqw;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 0.7cqw;
+    pointer-events: none;
+}
+
+.capa-flag-badge {
+    width: 3.1cqw;
+    height: 2.1cqw;
+    border-radius: 0.25cqw;
+    overflow: hidden;
+    box-shadow: 0 0.2cqw 0.6cqw rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    display: block;
+    flex-shrink: 0;
+}
+
+.capa-divisor-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.6cqw;
+    z-index: 28;
+    display: none;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+    pointer-events: none;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
+}
+
+.layout-capa.capa-modo-divisor .capa-divisor-bar {
+    display: grid;
+}
+
+.capa-divisor-bar span:nth-child(1) { background: var(--cb-navy-primary); }
+.capa-divisor-bar span:nth-child(2) { background: var(--cb-blue-accent); }
+.capa-divisor-bar span:nth-child(3) { background: var(--cb-cyan-light); }
+.capa-divisor-bar span:nth-child(4) { background: var(--cb-green-ods); }
+.capa-divisor-bar span:nth-child(5) { background: var(--cb-orange-accent); }
+
+.layout-capa.capa-modo-divisor .slide-main-content {
+    margin: auto 0 !important;
+    text-align: center;
+    padding-bottom: 3cqw;
+}
+
+.layout-capa.capa-modo-divisor .slide-blocks-grid {
+    display: none !important;
+}
+
+.layout-capa.capa-modo-divisor .preview-titulo {
+    font-size: 5cqw !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   TEMPLATE INDICADORES: CARIMBO DE AUDITORIA / FONTE DE COLETA
+   ========================================================================== */
+.ind-audit-footer {
+    margin-top: auto;
+    padding-top: 1cqw;
+    font-size: 1.05cqw;
+    font-style: italic;
+    font-weight: 500;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 0.45cqw;
+    z-index: 10;
+}
+
+.slide-surface.is-dark-bg .ind-audit-footer {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* ==========================================================================
+   TEMPLATE GRÁFICO: NOTA METODOLÓGICA NO TOPO-DIREITO (EXEMPLO CANVA)
+   ========================================================================== */
+.gra-header-row {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2cqw;
+}
+
+.gra-nota-metodo {
+    max-width: 34%;
+    text-align: right;
+    font-size: 1.05cqw;
+    font-style: italic;
+    line-height: 1.35;
+    color: #64748b;
+    padding: 0.45cqw 0.8cqw;
+    border-right: 0.25cqw solid var(--cb-blue-accent);
+    background: rgba(241, 245, 249, 0.78);
+    border-radius: 0.35cqw;
+    flex-shrink: 0;
+}
+
+.slide-surface.is-dark-bg .gra-nota-metodo {
+    color: rgba(255, 255, 255, 0.88);
+    background: rgba(15, 23, 42, 0.45);
+    border-right-color: var(--cb-cyan-light);
+}
+
+/* ==========================================================================
+   TEMPLATE MAPA: MODO INFOGRÁFICO (IMAGEM OFICIAL ESTÁTICA P/ PDF)
+   ========================================================================== */
+.mapa-infografico-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: #ffffff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8cqw;
+    box-sizing: border-box;
+}
+
+.mapa-infografico-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.mapa-infografico-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8cqw;
+    color: #64748b;
+    text-align: center;
+    padding: 2cqw;
+    border: 2px dashed #cbd5e1;
+    border-radius: 1cqw;
+    background: #f8fafc;
+    max-width: 70%;
+}
+
+.mapa-infografico-placeholder i {
+    font-size: 3.4cqw;
+    color: var(--cb-blue-accent);
+}
+
+.mapa-infografico-placeholder strong {
+    font-size: 1.45cqw;
+    color: var(--cb-navy-primary);
+}
+
+.mapa-infografico-placeholder span {
+    font-size: 1.05cqw;
+}
+
+/* ==========================================================================
+   TEMPLATE VÍDEO: MODO DEPOIMENTO VERTICAL (MOLDURA SMARTPHONE CANVA)
+   ========================================================================== */
+.layout-video.video-mode-smartphone {
+    background: linear-gradient(135deg, #071930 0%, #0C2E4E 55%, #163b6e 100%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 2.5cqw 4cqw !important;
+    box-sizing: border-box !important;
+}
+
+.layout-video.video-mode-smartphone .video-smartphone-stage {
+    position: relative;
+    height: 88%;
+    aspect-ratio: 9 / 19;
+    background: #0b1120;
+    border-radius: 2.6cqw;
+    padding: 0.9cqw;
+    box-shadow: 0 1.4cqw 4cqw rgba(0, 0, 0, 0.55), 0 0 0 0.22cqw rgba(255, 255, 255, 0.2);
+    border: 0.3cqw solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 12;
+}
+
+.layout-video.video-mode-smartphone .video-smartphone-notch {
+    position: absolute;
+    top: 1.25cqw;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30%;
+    height: 1cqw;
+    background: #020617;
+    border-radius: 999px;
+    z-index: 25;
+    pointer-events: none;
+    display: block !important;
+}
+
+.layout-video.video-mode-smartphone .video-smartphone-screen {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    border-radius: 1.9cqw;
+    overflow: hidden;
+    background: #000000;
+}
+
+.layout-video:not(.video-mode-smartphone) .video-smartphone-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.layout-video:not(.video-mode-smartphone) .video-smartphone-notch {
+    display: none !important;
+}
+
+.layout-video:not(.video-mode-smartphone) .video-smartphone-screen {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.layout-video.video-mode-smartphone .video-title-overlay {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    padding: 3.2cqw 3.8cqw !important;
+}
+
+.layout-video.video-mode-smartphone .video-title-overlay .video-title-text {
+    text-align: left !important;
+    font-size: 3.1cqw !important;
+    max-width: 34% !important;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* ==========================================================================
+   TEMPLATE ENCERRAMENTO: PALESTRANTE & COPYRIGHT OFICIAL (EXEMPLO CANVA)
+   ========================================================================== */
+.enc-speaker-block {
+    margin-top: 0.8cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2cqw;
+}
+
+.enc-speaker-name {
+    font-family: var(--cb-font-display);
+    font-size: 1.55cqw;
+    font-weight: 800;
+    color: var(--cb-navy-primary);
+    line-height: 1.2;
+}
+
+.enc-speaker-role {
+    font-size: 1.05cqw;
+    font-weight: 600;
+    color: #475569;
+    line-height: 1.25;
+}
+
+.enc-copyright-line {
+    font-size: 0.85cqw;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.02em;
+    margin-top: 0.4cqw;
+    opacity: 0.88;
+}
+
+.slide-surface.is-dark-bg .enc-speaker-name {
+    color: #ffffff;
+}
+
+.slide-surface.is-dark-bg .enc-speaker-role,
+.slide-surface.is-dark-bg .enc-copyright-line {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+/* Badges de aviso PDF no Mapa */
+.mapa-pdf-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 8px 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    color: #92400e;
+    font-size: 0.72rem;
+    line-height: 1.38;
+    margin-top: 6px;
+}
+
+.mapa-pdf-alert i {
+    color: #d97706;
+    font-size: 0.88rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+/* Pill badge de origem de projeto nas miniaturas */
+.thumb-sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.52rem;
+    font-weight: 800;
+    color: #047857;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 0 4px;
+    margin-left: auto;
 }
