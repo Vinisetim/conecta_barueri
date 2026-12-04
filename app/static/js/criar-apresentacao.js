@@ -217,6 +217,22 @@ document.addEventListener("DOMContentLoaded", function() {
             categoria: "Eficiência & Desburocratização",
             icone: "bi-patch-check-fill",
             cor: "#7c3aed"
+        },
+        open_cities: {
+            nome: "Prêmio TOP 100 Open Cities",
+            ano: "2024",
+            entidade: "100 Open Startups",
+            categoria: "4º Lugar no Ranking",
+            icone: "bi-star-fill",
+            cor: "#06b6d4"
+        },
+        brasil_digital: {
+            nome: "Prêmio Brasil Digital",
+            ano: "2024",
+            entidade: "Referência Nacional em GovTech",
+            categoria: "Transformação Digital",
+            icone: "bi-lightbulb-fill",
+            cor: "#ef4444"
         }
     };
 
@@ -225,7 +241,9 @@ document.addEventListener("DOMContentLoaded", function() {
             { id: 1, ...PREMIOS_CATALOGO_PRESETS.smart_cities },
             { id: 2, ...PREMIOS_CATALOGO_PRESETS.gfhs },
             { id: 3, ...PREMIOS_CATALOGO_PRESETS.inovacidade },
-            { id: 4, ...PREMIOS_CATALOGO_PRESETS.sem_papel }
+            { id: 4, ...PREMIOS_CATALOGO_PRESETS.sem_papel },
+            { id: 5, ...PREMIOS_CATALOGO_PRESETS.open_cities },
+            { id: 6, ...PREMIOS_CATALOGO_PRESETS.brasil_digital }
         ];
     }
 
@@ -3068,23 +3086,30 @@ document.addEventListener("DOMContentLoaded", function() {
         const compacto = qtd === 3 || qtd >= 5;
         const iconSize = qtd <= 2 ? 5.6 : (compacto ? 4.3 : 5.2);
         const iconFont = qtd <= 2 ? 2.6 : (compacto ? 1.95 : 2.4);
-        const padCard = qtd <= 2 ? "1.4cqw 1.6cqw" : (compacto ? "1.0cqw 1.15cqw" : "1.15cqw 1.35cqw");
-        const titSize = qtd <= 2 ? 1.55 : (compacto ? 1.18 : 1.38);
-        const catSize = qtd <= 2 ? 1.0 : (compacto ? 0.82 : 0.92);
-        const entSize = qtd <= 2 ? 0.95 : (compacto ? 0.78 : 0.86);
-        const anoSize = qtd <= 2 ? 0.9 : (compacto ? 0.76 : 0.84);
+        const imgMaxH = qtd <= 2 ? 9.5 : (compacto ? 6.6 : 7.8);
+        const imgMaxW = qtd <= 2 ? "12cqw" : (compacto ? "calc(100% - 3.8cqw)" : "9.5cqw");
+        const padCard = qtd <= 2 ? "1.4cqw 1.6cqw" : (compacto ? "0.95cqw 1.15cqw" : "1.15cqw 1.35cqw");
+        const titSize = qtd <= 2 ? 1.55 : (compacto ? 1.15 : 1.38);
+        const catSize = qtd <= 2 ? 1.0 : (compacto ? 0.8 : 0.92);
+        const entSize = qtd <= 2 ? 0.95 : (compacto ? 0.76 : 0.86);
+        const anoSize = qtd <= 2 ? 0.9 : (compacto ? 0.75 : 0.84);
 
         return lista.map((p, idx) => {
             const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed", "#06b6d4", "#ef4444"][idx % 6];
             const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill", "bi-star-fill", "bi-lightbulb-fill"][idx % 6];
+            const mediaHtml = p.imagem
+                ? `<div style="max-width: ${imgMaxW}; max-height: ${imgMaxH}cqw; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-start;">
+                        <img src="${p.imagem}" alt="" style="width: auto; height: auto; max-width: 100%; max-height: ${imgMaxH}cqw; object-fit: contain; border-radius: 0.65cqw; display: block;">
+                   </div>`
+                : `<div style="width: ${iconSize}cqw; height: ${iconSize}cqw; border-radius: 50%; background: ${cor}18; color: ${cor}; border: 0.18cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${iconFont}cqw; flex-shrink: 0;">
+                        <i class="bi ${icone}"></i>
+                   </div>`;
             return `
-                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.48cqw solid ${cor}; border-radius: 1cqw; padding: ${padCard}; box-shadow: 0 0.35cqw 1cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${compacto ? 'column' : 'row'}; align-items: ${compacto ? 'flex-start' : 'center'}; gap: ${compacto ? '0.85cqw' : '1.2cqw'}; min-width: 0; height: 100%;">
-                    <div style="width: ${iconSize}cqw; height: ${iconSize}cqw; border-radius: ${p.imagem ? '0.85cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.18cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${iconFont}cqw; flex-shrink: 0; overflow: hidden;">
-                        ${p.imagem ? `<img src="${p.imagem}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : `<i class="bi ${icone}"></i>`}
-                    </div>
+                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.48cqw solid ${cor}; border-radius: 1cqw; padding: ${padCard}; box-shadow: 0 0.35cqw 1cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${compacto ? 'column' : 'row'}; align-items: ${compacto ? 'flex-start' : 'center'}; gap: ${compacto ? '0.75cqw' : '1.2cqw'}; min-width: 0; height: 100%;">
+                    ${mediaHtml}
                     <div style="min-width: 0; flex: 1; padding-right: ${compacto ? '0' : '3.8cqw'}; width: 100%;">
-                        <div style="font-size: ${titSize}cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.25cqw; overflow-wrap: break-word;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
-                        <div style="font-size: ${catSize}cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw; overflow-wrap: break-word;">${escapeHtml(p.categoria || "Categoria")}</div>
+                        <div style="font-size: ${titSize}cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.22cqw; overflow-wrap: break-word;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
+                        <div style="font-size: ${catSize}cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.18cqw; overflow-wrap: break-word;">${escapeHtml(p.categoria || "Categoria")}</div>
                         <div style="font-size: ${entSize}cqw; font-weight: 500; color: #64748b; line-height: 1.25; overflow-wrap: break-word;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
                     </div>
                     <span style="position: absolute; top: 0.65cqw; right: 0.8cqw; background: #0b1f4d; color: #ffffff; font-size: ${anoSize}cqw; font-weight: 800; padding: 0.2cqw 0.65cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>

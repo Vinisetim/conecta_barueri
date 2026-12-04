@@ -3,7 +3,7 @@
 {% block title %}Editor de Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=9.0">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=9.1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 {% endblock %}
 
@@ -1112,7 +1112,7 @@
                             <label for="selectPremioCatalogo" style="font-size: 0.82rem; font-weight: 700; color: #92400e; margin: 0;">
                                 <i class="bi bi-trophy-fill me-1 text-warning"></i> Adicionar Troféu / Selo (até 6)
                             </label>
-                            <span id="premiosCountBadge" style="font-size: 0.74rem; background: #fef3c7; color: #b45309; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #fcd34d;">4 / 6</span>
+                            <span id="premiosCountBadge" style="font-size: 0.74rem; background: #fef3c7; color: #b45309; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #fcd34d;">6 / 6</span>
                         </div>
                         <div style="display: flex; gap: 6px;">
                             <select id="selectPremioCatalogo" class="form-control-ap" style="flex: 1; font-size: 0.8rem; padding: 6px 8px; background: #ffffff;">
@@ -1120,6 +1120,8 @@
                                 <option value="gfhs">Prêmio GFHS — ONU (Sustentabilidade)</option>
                                 <option value="inovacidade">Prêmio InovaCidade (Smart City Business)</option>
                                 <option value="sem_papel">Barueri Sem Papel (Governo Digital)</option>
+                                <option value="open_cities">Prêmio TOP 100 Open Cities</option>
+                                <option value="brasil_digital">Prêmio Brasil Digital</option>
                                 <option value="custom">+ Novo Troféu / Selo Personalizado</option>
                             </select>
                             <button type="button" id="btnAddPremioMarco" style="background: #d97706; color: #ffffff; border: none; border-radius: 6px; padding: 0 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer;" title="Adicionar ao slide">
@@ -2094,5 +2096,5 @@
     }
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=9.0"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=9.1"></script>
 {% endblock %}
