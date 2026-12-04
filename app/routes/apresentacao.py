@@ -169,7 +169,7 @@ def criar_apresentacao():
                 'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.',
                 'mapa': 'Mapeamento territorial e indicadores por região.',
                 'video': 'Vídeo institucional em tela cheia.',
-                'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.',
+                'apresentador': '',
                 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
             }
 
@@ -481,10 +481,10 @@ def carregar_slides_apresentacao(apresentacao):
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
-            'apresCargo': 'Secretário Municipal',
-            'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
+            'apresCargo': '',
+            'apresSecretaria': '',
             'apresFoto': None,
-            'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
+            'apresConquistas': ['', '', '', ''],
             'premiosMarcos': [],
             'premiosHeaderCor': None,
             'premiosHeaderImg': None,
@@ -780,43 +780,25 @@ def api_apresentadores():
             db.session.rollback()
             return jsonify({'status': 'erro', 'mensagem': f'Erro ao salvar autoridade: {str(e)}'}), 500
 
-    # GET: busca da tabela apresentacao.apresentador
+    # GET: busca exclusivamente da tabela apresentacao.apresentador
     try:
         registros = Apresentador.query.order_by(Apresentador.id.asc()).all()
-        if not registros:
-            padrao = Apresentador(
-                criado_por_id=current_user.id if current_user.is_authenticated else None,
-                nome='Jonatas Randal',
-                cargo='Secretário Municipal',
-                biografia='Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.',
-                foto_url='https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
-                topicos=[
-                    '+27 anos na política',
-                    'Criador do Barueri sem Papel',
-                    '+20 prêmios',
-                    '1º Secretário do Metaverso'
-                ],
-                midias_extras=[{'secretaria': 'Secretaria de Inovação e Tecnologia (SIT)'}]
-            )
-            db.session.add(padrao)
-            db.session.commit()
-            registros = [padrao]
 
         lista = []
         for r in registros:
-            sec = 'Secretaria Municipal de Barueri'
+            sec = ''
             if isinstance(r.midias_extras, list) and r.midias_extras and isinstance(r.midias_extras[0], dict):
-                sec = r.midias_extras[0].get('secretaria') or sec
+                sec = r.midias_extras[0].get('secretaria') or ''
             elif isinstance(r.midias_extras, dict):
-                sec = r.midias_extras.get('secretaria') or sec
+                sec = r.midias_extras.get('secretaria') or ''
 
             lista.append({
                 'id': r.id,
                 'nome': r.nome,
-                'cargo': r.cargo or 'Secretário Municipal',
+                'cargo': r.cargo or '',
                 'secretaria': sec,
                 'biografia': r.biografia or '',
-                'foto_url': r.foto_url or 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
+                'foto_url': r.foto_url or '',
                 'conquistas': r.topicos if isinstance(r.topicos, list) else []
             })
         return jsonify({'status': 'sucesso', 'apresentadores': lista})
