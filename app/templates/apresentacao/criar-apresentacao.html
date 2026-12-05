@@ -3,7 +3,7 @@
 {% block title %}Editor de Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=9.3">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/criar-apresentacao.css') }}?v=9.5">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 {% endblock %}
 
@@ -2029,8 +2029,10 @@
     #previewContainer {
         width: 100vw !important;
         height: 100vh !important;
+        height: 100dvh !important;
         max-width: 100vw !important;
         max-height: 100vh !important;
+        max-height: 100dvh !important;
         aspect-ratio: auto !important;
         background: #ffffff !important;
         border-radius: 0 !important;
@@ -2055,6 +2057,7 @@
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
+        box-sizing: border-box !important;
         container-type: inline-size !important;
         display: flex !important;
         flex-direction: column !important;
@@ -2079,5 +2082,5 @@
     }
 } | tojson | safe }}
 </script>
-<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=9.3"></script>
+<script src="{{ url_for('static', filename='js/criar-apresentacao.js') }}?v=9.5"></script>
 {% endblock %}

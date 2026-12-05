@@ -2630,6 +2630,32 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             }
         }
+
+        // 8. GARANTIA DE BORDA DA TELA: nenhum elemento flutuante fica cortado fora da superfície
+        const padEdge = 10;
+        [odsEl, qrEl, logosEl].filter(isElementVisibleOnSlide).forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.bottom > sRect.bottom - padEdge) {
+                el.setAttribute("data-ao-adjusted", "1");
+                el.style.setProperty("top", "auto", "important");
+                el.style.setProperty("bottom", `${padEdge}px`, "important");
+            }
+            if (r.top < sRect.top + padEdge) {
+                el.setAttribute("data-ao-adjusted", "1");
+                el.style.setProperty("bottom", "auto", "important");
+                el.style.setProperty("top", `${padEdge}px`, "important");
+            }
+            if (r.right > sRect.right - padEdge) {
+                el.setAttribute("data-ao-adjusted", "1");
+                el.style.setProperty("left", "auto", "important");
+                el.style.setProperty("right", `${padEdge}px`, "important");
+            }
+            if (r.left < sRect.left + padEdge) {
+                el.setAttribute("data-ao-adjusted", "1");
+                el.style.setProperty("right", "auto", "important");
+                el.style.setProperty("left", `${padEdge}px`, "important");
+            }
+        });
     }
 
     // Revalida colisões automaticamente se o canvas do editor mudar de tamanho
