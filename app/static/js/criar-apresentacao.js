@@ -75,6 +75,11 @@ document.addEventListener("DOMContentLoaded", function() {
     let slides = (initData.slides && initData.slides.length > 0) ? initData.slides : [{
         "id": 1,
         "template": "capa",
+        "capaTipo": "geral",
+        "capaBandeiras": false,
+        "capaKicker": "",
+        "capaDestaque": "",
+        "capaDivisorIcone": "bi-lightbulb",
         "titulo": "Capa",
         "subtitulo": "Apresentação Executiva - Indicadores Municipais",
         "logos": ["barueri"],
@@ -83,10 +88,27 @@ document.addEventListener("DOMContentLoaded", function() {
         "odsNums": ["11"],
         "qr": false,
         "qrLink": "",
+        "qrTexto": "",
         "bgCapa": null,
         "imgTexto": null,
+        "itLayout": "topo",
+        "itFaixaCor": null,
+        "itFaixaImg": "",
         "chartType": "line",
         "chartIndicador": 1,
+        "chartFonte": "manual",
+        "chartCor": null,
+        "chartNota": "",
+        "chartUnidade": "",
+        "chartMostrarValores": true,
+        "chartMulticor": false,
+        "chartDadosManuais": null,
+        "mapaTelaCheia": false,
+        "mapaImagem": "",
+        "videoLayout": "fullscreen",
+        "premiosGrid": "3x2",
+        "apresPrefixo": "",
+        "mpFaixaNitida": false,
         "periodo": "Últimos 12 meses",
         "indicadores": [],
         "tamanhoTitulo": 4.0,
@@ -108,7 +130,23 @@ document.addEventListener("DOMContentLoaded", function() {
     const salvarUrl = initData.salvarUrl || "/apresentacao/salvar";
     const syncUrl = initData.syncUrl || "/apresentacao/api/sincronizar-projetos";
     const usuarioAtual = initData.usuarioAtual || { nome: "", email: "", cargo: "" };
-    const identidadeVisual = initData.identidadeVisual || { ods: [], logos: [], cores: [], fontes: [] };
+    const identidadeVisual = initData.identidadeVisual || { ods: [], logos: [], cores: [], fontes: [], icones: [] };
+
+    function obterIconesSistema() {
+        if (Array.isArray(identidadeVisual.icones) && identidadeVisual.icones.length > 0) {
+            return identidadeVisual.icones;
+        }
+        return [
+            { id: 1, nome: "Troféu", categoria: "Premiação", classe_css: "bi-trophy-fill", imagem_url: "", cor: "#d97706" },
+            { id: 2, nome: "Medalha", categoria: "Premiação", classe_css: "bi-award-fill", imagem_url: "", cor: "#0052ff" },
+            { id: 3, nome: "Globo", categoria: "Sustentabilidade", classe_css: "bi-globe-americas", imagem_url: "", cor: "#10b981" },
+            { id: 4, nome: "Selo Oficial", categoria: "Premiação", classe_css: "bi-patch-check-fill", imagem_url: "", cor: "#7c3aed" },
+            { id: 5, nome: "Estrela", categoria: "Destaque", classe_css: "bi-star-fill", imagem_url: "", cor: "#f59e0b" },
+            { id: 6, nome: "Inovação", categoria: "Tecnologia", classe_css: "bi-lightbulb-fill", imagem_url: "", cor: "#ef4444" },
+            { id: 7, nome: "Instituição", categoria: "Gestão", classe_css: "bi-building-check", imagem_url: "", cor: "#0c2e4e" },
+            { id: 8, nome: "Tecnologia", categoria: "Tecnologia", classe_css: "bi-cpu-fill", imagem_url: "", cor: "#06b6d4" }
+        ];
+    }
 
     function obterOdsCatalogo(num) {
         const nStr = String(num || "").trim();
@@ -242,17 +280,14 @@ document.addEventListener("DOMContentLoaded", function() {
     const btnUploadApresFoto = document.getElementById("btnUploadApresFoto");
     const inputUploadApresFoto = document.getElementById("inputUploadApresFoto");
     const apresFotoThumbPreview = document.getElementById("apresFotoThumbPreview");
-    const inputApresConq1 = document.getElementById("inputApresConq1");
-    const inputApresConq2 = document.getElementById("inputApresConq2");
-    const inputApresConq3 = document.getElementById("inputApresConq3");
-    const inputApresConq4 = document.getElementById("inputApresConq4");
+    const inputApresPrefixo = document.getElementById("inputApresPrefixo");
+    const apresConquistasListEdit = document.getElementById("apresConquistasListEdit");
+    const apresConqCountBadge = document.getElementById("apresConqCountBadge");
+    const btnAddApresConquista = document.getElementById("btnAddApresConquista");
+    const previewApresConquistasGrid = document.getElementById("previewApresConquistasGrid");
     const previewApresFoto = document.getElementById("previewApresFoto");
     const previewApresCargoBadge = document.getElementById("previewApresCargoBadge");
     const previewApresSecretariaBadge = document.getElementById("previewApresSecretariaBadge");
-    const previewApresConq1 = document.getElementById("previewApresConq1");
-    const previewApresConq2 = document.getElementById("previewApresConq2");
-    const previewApresConq3 = document.getElementById("previewApresConq3");
-    const previewApresConq4 = document.getElementById("previewApresConq4");
     const layoutPremiosMarcos = document.querySelector(".layout-premios-marcos");
     const tplPremios = document.querySelectorAll(".tpl-premios");
     const premiosGridPreview = document.getElementById("premiosGridPreview");
@@ -289,7 +324,7 @@ document.addEventListener("DOMContentLoaded", function() {
         sem_papel: {
             nome: "Barueri Sem Papel — Governo Digital",
             ano: "2025",
-            entidade: "CIT Barueri / Rede Cidade Digital",
+            entidade: "SIT Barueri / Rede Cidade Digital",
             categoria: "Eficiência & Desburocratização",
             icone: "bi-patch-check-fill",
             cor: "#7c3aed"
@@ -365,8 +400,10 @@ document.addEventListener("DOMContentLoaded", function() {
     const fgODSSelect = document.getElementById("fgODSSelect");
     const odsSelectsContainer = document.getElementById("odsSelectsContainer");
     const btnAddOds = document.getElementById("btnAddOds");
+    const btnAddAll17Ods = document.getElementById("btnAddAll17Ods");
     const fgQRLink = document.getElementById("fgQRLink");
     const inputQRLink = document.getElementById("inputQRLink");
+    const inputQrTexto = document.getElementById("inputQrTexto");
     const qrCodeImg = document.getElementById("qrCodeImg");
     const qrCodePlaceholder = document.getElementById("qrCodePlaceholder");
 
@@ -402,11 +439,11 @@ document.addEventListener("DOMContentLoaded", function() {
             };
         }
 
-        // Vimeo: vimeo.com/123456789
-        const vimeoRegex = /(?:vimeo\.com\/)(\d+)/i;
+        // Vimeo: vimeo.com/123456789, channels, groups, album
+        const vimeoRegex = /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/i;
         const vimeoMatch = url.match(vimeoRegex);
-        if (vimeoMatch && vimeoMatch[1]) {
-            const id = vimeoMatch[1];
+        if (vimeoMatch && vimeoMatch[3]) {
+            const id = vimeoMatch[3];
             return {
                 type: 'vimeo',
                 id: id,
@@ -416,6 +453,9 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         // Direct video (mp4, webm, ogg, blob, data URL, etc.)
+        if (!/^(https?:\/\/|\/|blob:|data:video\/)/i.test(url)) {
+            return null;
+        }
         return {
             type: 'direct',
             url: url,
@@ -426,22 +466,26 @@ document.addEventListener("DOMContentLoaded", function() {
     function renderSlideVideo(slide) {
         if (!layoutVideo || !videoPlayerWrapper || !videoEmptyPlaceholder) return;
 
-        const isPhone = (slide.videoLayout === "smartphone");
+        const layout = (slide.videoLayout === "smartphone" || slide.videoModo === "smartphone")
+            ? "smartphone"
+            : (slide.videoLayout === "rodape_branco" ? "rodape_branco" : "fullscreen");
+        const isPhone = (layout === "smartphone");
+        const isRodape = (layout === "rodape_branco");
+        const bgUrl = slide.bgGeral || slide.bgCapa || "";
+        const useDefaultPhoneBg = isPhone && !bgUrl && (!slide.corFundo || slide.corFundo.toLowerCase() === "#ffffff");
+
         layoutVideo.classList.toggle("video-mode-smartphone", isPhone);
+        layoutVideo.classList.toggle("video-mode-rodape", isRodape);
+        layoutVideo.classList.toggle("video-phone-default-bg", useDefaultPhoneBg);
+
         document.querySelectorAll(".video-layout-btn").forEach(btn => {
-            btn.classList.toggle("active", btn.dataset.videoLayout === (isPhone ? "smartphone" : "fullscreen"));
+            btn.classList.toggle("active", btn.dataset.videoLayout === layout);
         });
 
         const url = (slide.videoUrl || "").trim();
-        if (!url) {
-            videoEmptyPlaceholder.style.display = "flex";
-            videoPlayerWrapper.style.display = "none";
-            videoPlayerWrapper.innerHTML = "";
-            return;
-        }
-
-        const parsed = parseVideoUrl(url);
-        if (!parsed) {
+        const parsed = url ? parseVideoUrl(url) : null;
+        layoutVideo.classList.toggle("is-video-empty", !url || !parsed);
+        if (!url || !parsed) {
             videoEmptyPlaceholder.style.display = "flex";
             videoPlayerWrapper.style.display = "none";
             videoPlayerWrapper.innerHTML = "";
@@ -464,13 +508,22 @@ document.addEventListener("DOMContentLoaded", function() {
         } else {
             videoPlayerWrapper.innerHTML = `
                 <video 
-                    src="${parsed.url}" 
+                    src="${escapeHtml(parsed.url)}" 
                     controls 
                     autoplay 
                     playsinline 
                     style="width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; border: none; margin: 0; padding: 0; display: block;">
                 </video>
             `;
+            const vEl = videoPlayerWrapper.querySelector("video");
+            if (vEl) {
+                vEl.addEventListener("error", () => {
+                    layoutVideo.classList.add("is-video-empty");
+                    videoEmptyPlaceholder.style.display = "flex";
+                    videoPlayerWrapper.style.display = "none";
+                    videoPlayerWrapper.innerHTML = "";
+                });
+            }
         }
     }
 
@@ -539,8 +592,74 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 
+    function hexToRgba(hex, alpha = 0.72) {
+        if (!hex || typeof hex !== "string") return `rgba(12, 46, 78, ${alpha})`;
+        const clean = hex.trim().replace("#", "");
+        if (clean.length !== 3 && clean.length !== 6) return hex;
+        const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+        if (isNaN(r) || isNaN(g) || isNaN(b)) return hex;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function syncImagemTextoUI(slide) {
+        if (!slide) return;
+        const itLayout = (slide.itLayout === "lado") ? "lado" : "topo";
+        slide.itLayout = itLayout;
+
+        const layoutEl = document.getElementById("layoutImagemTexto") || document.querySelector(".layout-imagem-texto");
+        const topHost = document.getElementById("itTopTitleHost");
+        const sideHost = document.getElementById("itSideTitleHost");
+        const mainTitle = document.getElementById("itMainTitle");
+        if (layoutEl) {
+            layoutEl.classList.toggle("it-layout-topo", itLayout === "topo");
+            layoutEl.classList.toggle("it-layout-lado", itLayout === "lado");
+            layoutEl.classList.toggle("it-media-right", slide.posImagem === "middle-right");
+        }
+        if (mainTitle && topHost && sideHost) {
+            const targetHost = (itLayout === "topo") ? topHost : sideHost;
+            if (mainTitle.parentElement !== targetHost) {
+                targetHost.appendChild(mainTitle);
+            }
+        }
+        document.querySelectorAll(".it-layout-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.itLayout === itLayout);
+        });
+
+        const bgZone = document.getElementById("itBgZone");
+        const bgZoneImg = document.getElementById("itBgZoneImg");
+        const bgZoneOverlay = document.getElementById("itBgZoneOverlay");
+        if (bgZone && bgZoneImg && bgZoneOverlay) {
+            const faixaImg = (slide.itFaixaImg || "").trim();
+            const faixaCor = (slide.itFaixaCor || "").trim();
+            if (faixaImg || faixaCor) {
+                bgZone.style.display = "block";
+                if (faixaImg) {
+                    bgZoneImg.src = faixaImg;
+                    bgZoneImg.style.display = "block";
+                    bgZone.style.background = faixaCor || "#0c2e4e";
+                    bgZoneOverlay.style.background = faixaCor ? hexToRgba(faixaCor, 0.72) : "rgba(12, 46, 78, 0.58)";
+                } else {
+                    bgZoneImg.src = "";
+                    bgZoneImg.style.display = "none";
+                    bgZone.style.background = faixaCor;
+                    bgZoneOverlay.style.background = "transparent";
+                }
+            } else {
+                bgZone.style.display = "none";
+                bgZoneImg.src = "";
+                bgZoneImg.style.display = "none";
+                bgZone.style.background = "transparent";
+                bgZoneOverlay.style.background = "transparent";
+            }
+        }
+    }
+
     function syncItMidiaUI(slide) {
         if (!slide) return;
+        syncImagemTextoUI(slide);
         const tipo = (slide.itMidiaTipo === "video") ? "video" : "imagem";
         slide.itMidiaTipo = tipo;
 
@@ -564,12 +683,13 @@ document.addEventListener("DOMContentLoaded", function() {
     function syncPilaresSlide(slide) {
         if (!slide) return;
 
-        // Padrão institucional: Light Mode (corFundo padrão #ffffff) e texto padrão limpo
-        slide.mp_estilo = slide.mp_estilo || 'linha_tempo';
+        // Padrão institucional: modo único Linha Conectada (modo Cards descontinuado)
+        slide.mp_estilo = 'linha_tempo';
         const parsedQtd = parseInt(slide.mp_qtd_itens, 10);
         slide.mp_qtd_itens = (!isNaN(parsedQtd) && parsedQtd >= 1 && parsedQtd <= 5) ? parsedQtd : 3;
         slide.mp_fonte = (slide.mp_fonte !== undefined && slide.mp_fonte !== null) ? slide.mp_fonte : "Fonte: Prefeitura Municipal de Barueri";
         slide.mp_imagem = slide.mp_imagem || "";
+        slide.mpFaixaNitida = !!slide.mpFaixaNitida;
         slide.mp_icones = Array.isArray(slide.mp_icones) && slide.mp_icones.length >= 5
             ? slide.mp_icones
             : ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'];
@@ -605,17 +725,20 @@ document.addEventListener("DOMContentLoaded", function() {
             btnMpEstiloCards.classList.toggle("active", slide.mp_estilo === 'cards');
         }
 
-        // Respeita sempre a cor de fundo padrão (#ffffff) ou a cor escolhida pelo usuário em Fundo do Slide
+        // Respeita sempre a cor/imagem de fundo escolhida pelo usuário em Fundo do Slide
         const bgHex = slide.corFundo || "#ffffff";
-        const isDarkBg = isDarkHexColor(bgHex);
+        const bodyBgImg = slide.bgGeral || slide.bgCapa || "";
+        const filtro = slide.filtroFundo || "nenhum";
+        const isDarkBg = isDarkBgSurface(bgHex, bodyBgImg, filtro);
+        const useTransparentBody = !!bodyBgImg || isLightFilter(filtro);
         const surface = document.getElementById("activeSlideSurface");
         if (surface) {
-            surface.style.background = bgHex;
+            surface.style.backgroundColor = bgHex;
         }
 
         if (mpViewLinhaTempo && mpViewCards) {
-            mpViewLinhaTempo.style.background = bgHex;
-            mpViewCards.style.background = bgHex;
+            mpViewLinhaTempo.style.background = useTransparentBody ? "transparent" : bgHex;
+            mpViewCards.style.background = useTransparentBody ? "transparent" : bgHex;
 
             if (slide.mp_estilo === 'linha_tempo') {
                 mpViewLinhaTempo.style.display = "flex";
@@ -643,6 +766,8 @@ document.addEventListener("DOMContentLoaded", function() {
         if (inputMpFonte) inputMpFonte.value = slide.mp_fonte || "";
         const selectMpQtdItens = document.getElementById("selectMpQtdItens");
         if (selectMpQtdItens) selectMpQtdItens.value = String(slide.mp_qtd_itens);
+        const chkMpFaixaNitida = document.getElementById("chkMpFaixaNitida");
+        if (chkMpFaixaNitida) chkMpFaixaNitida.checked = !!slide.mpFaixaNitida;
 
         // Sync icon selects
         document.querySelectorAll(".select-mp-icone").forEach(sel => {
@@ -652,23 +777,52 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
 
-        // Imagem lateral opcional (exibe apenas se o usuário enviou/escolheu uma foto)
+        // Faixa lateral opcional (suporta imagem OU cor sólida escolhida por zona)
         const mpBgWrap = document.getElementById("mpBgImageWrapper");
         const mpBgImage = document.getElementById("mpBgImage");
         const mpBgOverlay = document.getElementById("mpBgOverlay");
         if (mpBgWrap && mpBgImage) {
+            const fadeDir = (slide.posImagem === "middle-right") ? "to left" : "to right";
+            const isNitida = !!slide.mpFaixaNitida;
+            mpBgWrap.classList.toggle("mp-faixa-nitida", isNitida);
+            mpBgWrap.style.width = isNitida ? "36%" : "38%";
             if (slide.mp_imagem) {
                 mpBgWrap.style.display = "block";
+                mpBgWrap.style.background = slide.mpLateralCor || "transparent";
                 mpBgImage.src = slide.mp_imagem;
-                mpBgImage.style.opacity = isDarkBg ? "0.48" : "0.22";
+                mpBgImage.style.display = "block";
+                if (isNitida) {
+                    mpBgImage.style.opacity = "0.92";
+                    if (mpBgOverlay) {
+                        mpBgOverlay.style.background = isDarkBg
+                            ? "rgba(8, 28, 58, 0.34)"
+                            : "rgba(255, 255, 255, 0.24)";
+                    }
+                } else {
+                    mpBgImage.style.opacity = isDarkBg ? "0.48" : "0.28";
+                    if (mpBgOverlay) {
+                        const edgeColor = useTransparentBody ? "transparent" : bgHex;
+                        mpBgOverlay.style.background = isDarkBg
+                            ? `linear-gradient(${fadeDir}, rgba(8, 16, 38, 0.12) 0%, rgba(8, 16, 38, 0.58) 65%, ${edgeColor} 100%)`
+                            : `linear-gradient(${fadeDir}, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.72) 68%, ${edgeColor} 100%)`;
+                    }
+                }
+            } else if (slide.mpLateralCor) {
+                mpBgWrap.style.display = "block";
+                mpBgWrap.style.background = slide.mpLateralCor;
+                mpBgImage.src = "";
+                mpBgImage.style.display = "none";
                 if (mpBgOverlay) {
-                    const fadeDir = (slide.posImagem === "middle-right") ? "to left" : "to right";
-                    mpBgOverlay.style.background = isDarkBg
-                        ? `linear-gradient(${fadeDir}, rgba(8, 16, 38, 0.15) 0%, rgba(8, 16, 38, 0.65) 62%, ${bgHex} 100%)`
-                        : `linear-gradient(${fadeDir}, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.78) 65%, ${bgHex} 100%)`;
+                    if (isNitida) {
+                        mpBgOverlay.style.background = "none";
+                    } else {
+                        const edgeColor = useTransparentBody ? "transparent" : bgHex;
+                        mpBgOverlay.style.background = `linear-gradient(${fadeDir}, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 76%, ${edgeColor} 100%)`;
+                    }
                 }
             } else {
                 mpBgWrap.style.display = "none";
+                mpBgWrap.style.background = "transparent";
             }
         }
 
@@ -712,19 +866,30 @@ document.addEventListener("DOMContentLoaded", function() {
         const qtd = Math.min(Math.max(parseInt(slide.mp_qtd_itens, 10) || 3, 1), 5);
         const icones = slide.mp_icones || ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'];
 
-        // Oculta a linha pontilhada quando há apenas 1 ponto; adapta cor ao tema Light/Dark
+        const lineColor = isDarkBg ? "rgba(255, 255, 255, 0.75)" : "#94a3b8";
+        const lineSpanMap = { 2: "20%", 3: "11%", 4: "6%", 5: "3.2cqw" };
+        const sideInset = lineSpanMap[qtd] || "6cqw";
+
+        // Oculta a linha pontilhada quando há apenas 1 ponto; adapta cor e terminadores ao tema Light/Dark
         if (lineEl) {
             lineEl.style.display = qtd > 1 ? "block" : "none";
+            lineEl.style.top = "2.2cqw";
+            lineEl.style.left = sideInset;
+            lineEl.style.right = sideInset;
             lineEl.style.borderTop = isDarkBg
-                ? "1.5px dashed rgba(255, 255, 255, 0.45)"
+                ? "1.5px dashed rgba(255, 255, 255, 0.55)"
                 : "2px dashed #cbd5e1";
+            lineEl.style.setProperty("--mp-line-color", lineColor);
         }
 
+        container.style.gap = qtd === 2 ? "3.5cqw" : (qtd === 5 ? "1.05cqw" : "1.6cqw");
+
         const circleBg = isDarkBg ? "#ffffff" : "#eff6ff";
-        const circleColor = isDarkBg ? "#0a1330" : "#0052ff";
-        const circleBorder = isDarkBg ? "2px solid rgba(255,255,255,0.9)" : "2px solid #0052ff";
+        const circleColor = isDarkBg ? "#0b082e" : "#0052ff";
+        const circleBorder = isDarkBg ? "2px solid #ffffff" : "2px solid #0052ff";
         const titleColor = isDarkBg ? "#ffffff" : "#0f2454";
         const valColor = isDarkBg ? "rgba(255, 255, 255, 0.85)" : "#475569";
+        const itemMaxWidth = qtd === 1 ? "52%" : (qtd === 2 ? "34%" : "none");
 
         let html = '';
         for (let i = 1; i <= qtd; i++) {
@@ -732,8 +897,8 @@ document.addEventListener("DOMContentLoaded", function() {
             const valor = slide[`pilar_${i}_texto`] || `Descrição do ponto ${i}`;
             const icon = icones[i - 1] || 'bi-star-fill';
             html += `
-                <div class="mp-timeline-item" style="display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; max-width: ${qtd === 1 ? '48%' : (qtd === 2 ? '40%' : 'none')}; min-width: 0;">
-                    <div class="mp-timeline-circle" style="width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: ${circleBg}; color: ${circleColor}; border: ${circleBorder}; display: flex; align-items: center; justify-content: center; font-size: 1.55cqw; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12); margin-bottom: 0.8cqw; transition: transform 0.2s ease;">
+                <div class="mp-timeline-item" style="display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; max-width: ${itemMaxWidth}; min-width: 0;">
+                    <div class="mp-timeline-circle" style="width: 4.4cqw; height: 4.4cqw; border-radius: 50%; background: ${circleBg}; color: ${circleColor}; border: ${circleBorder}; display: flex; align-items: center; justify-content: center; font-size: 1.9cqw; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18); margin-bottom: 0.85cqw; transition: transform 0.2s ease;">
                         <i class="bi ${escapeHtml(icon)}"></i>
                     </div>
                     <div class="mp-item-title" style="font-size: 1.15cqw; font-weight: 700; color: ${titleColor}; line-height: 1.25; margin-bottom: 0.3cqw; white-space: normal; word-break: break-word;">${escapeHtml(titulo)}</div>
@@ -777,20 +942,32 @@ document.addEventListener("DOMContentLoaded", function() {
         const row = document.getElementById("mpOdsBadgesRow");
         if (!row) return;
 
-        const nums = (slide.ods && Array.isArray(slide.odsNums) && slide.odsNums.filter(Boolean).length > 0)
-            ? slide.odsNums.filter(Boolean)
+        const nums = (slide.ods && Array.isArray(slide.odsNums))
+            ? [...new Set(slide.odsNums.map(v => String(v || "").trim()).filter(Boolean))]
             : [];
 
         if (banner) {
             banner.style.display = nums.length > 0 ? "flex" : "none";
         }
         if (nums.length === 0) {
+            row.classList.remove("ods-grid-compact");
+            row.style.gridTemplateColumns = "";
             row.innerHTML = "";
             return;
         }
 
+        const isCompactOds = nums.length >= 8;
+        row.classList.toggle("ods-grid-compact", isCompactOds);
+        if (isCompactOds) {
+            const totalTiles = nums.length + 1;
+            const cols = Math.min(Math.ceil(totalTiles / 2), 9);
+            row.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+        } else {
+            row.style.gridTemplateColumns = "";
+        }
+
         let html = `
-            <div style="width: 2.5cqw; height: 2.5cqw; background: #00689D; color: #fff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.42cqw; font-weight: 900; line-height: 1.05; padding: 0.2cqw; text-align: center; margin-right: 2px; flex-shrink: 0;">
+            <div class="mp-ods-onu-tile" style="width: 2.5cqw; height: 2.5cqw; background: #00689D; color: #fff; border-radius: 0.3cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.42cqw; font-weight: 900; line-height: 1.05; padding: 0.2cqw; text-align: center; margin-right: ${isCompactOds ? '0' : '2px'}; flex-shrink: 0;">
                 <span>OBJETIVOS</span>
                 <span style="font-size: 0.34cqw;">ONU BR</span>
             </div>
@@ -841,7 +1018,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 const slide = slides.find(s => s.id === activeSlideId);
                 if (!slide) return;
                 slide[`pilar_${i}_titulo`] = e.target.value;
-                const isDarkBg = isDarkHexColor(slide.corFundo || "#ffffff");
+                const isDarkBg = isDarkBgSurface(slide.corFundo || "#ffffff", slide.bgGeral || slide.bgCapa || "", slide.filtroFundo || "nenhum");
                 renderMpTimelineItems(slide, isDarkBg);
                 renderMpCards(slide, isDarkBg);
                 updateActiveThumbnail();
@@ -852,7 +1029,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 const slide = slides.find(s => s.id === activeSlideId);
                 if (!slide) return;
                 slide[`pilar_${i}_texto`] = e.target.value;
-                const isDarkBg = isDarkHexColor(slide.corFundo || "#ffffff");
+                const isDarkBg = isDarkBgSurface(slide.corFundo || "#ffffff", slide.bgGeral || slide.bgCapa || "", slide.filtroFundo || "nenhum");
                 renderMpTimelineItems(slide, isDarkBg);
                 renderMpCards(slide, isDarkBg);
                 updateActiveThumbnail();
@@ -870,7 +1047,7 @@ document.addEventListener("DOMContentLoaded", function() {
             }
             if (!isNaN(idx)) {
                 slide.mp_icones[idx] = e.target.value;
-                const isDarkBg = isDarkHexColor(slide.corFundo || "#ffffff");
+                const isDarkBg = isDarkBgSurface(slide.corFundo || "#ffffff", slide.bgGeral || slide.bgCapa || "", slide.filtroFundo || "nenhum");
                 renderMpTimelineItems(slide, isDarkBg);
                 updateActiveThumbnail();
             }
@@ -938,6 +1115,17 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    const chkMpFaixaNitidaEl = document.getElementById("chkMpFaixaNitida");
+    if (chkMpFaixaNitidaEl) {
+        chkMpFaixaNitidaEl.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.mpFaixaNitida = !!e.target.checked;
+            syncPilaresSlide(slide);
+            updateActiveThumbnail();
+        });
+    }
+
     function escapeHtml(str) {
         if (!str) return '';
         return String(str)
@@ -961,12 +1149,43 @@ document.addEventListener("DOMContentLoaded", function() {
         return lum < 0.45;
     }
 
-    function buildLogosHtml(slide, isMini = false) {
-        const logos = slide.logos || ["barueri"];
+    function isLightFilter(filtro) {
+        return filtro === "clarear_50" || filtro === "clarear_75";
+    }
+
+    function isDarkFilter(filtro) {
+        return filtro === "escurecer_25" || filtro === "escurecer_50" || filtro === "escurecer_75" || filtro === "escurecer_borrar" || filtro === "escurecer";
+    }
+
+    function isDarkBgSurface(corFundo, bgUrl, filtro) {
+        if (isLightFilter(filtro)) return false;
+        return isDarkHexColor(corFundo) || (!!bgUrl && filtro !== "nenhum" && filtro !== "borrar") || isDarkFilter(filtro);
+    }
+
+    function buildLogosHtml(slide, isMini = false, logosOverride = null) {
+        const logos = Array.isArray(logosOverride) ? logosOverride : (slide.logos || ["barueri"]);
         if (logos.length === 0) return "";
 
         const forceLightCard = (slide.template === "video");
-        const hasBg = !forceLightCard && (!!(slide.bgGeral || slide.bgCapa) || isDarkHexColor(slide.corFundo));
+        const posLogosEfetivo = slide.posLogos || (slide.template === "video" ? "bottom-right" : (slide.template === "encerramento" ? "bottom-center" : (slide.template === "imagem_texto" && slide.itLayout !== "lado" ? "top-right" : "top-left")));
+        const logosNoTopo = posLogosEfetivo.startsWith("top-");
+        const filtro = slide.filtroFundo || "nenhum";
+        let hasBg = false;
+        if (!forceLightCard) {
+            if (slide.template === "premios_marcos" && logosNoTopo) {
+                // Logos ficam sobre a faixa superior de Prêmios: contraste segue a faixa
+                hasBg = !!(slide.premiosHeaderImg) || !slide.premiosHeaderCor || isDarkHexColor(slide.premiosHeaderCor);
+            } else if (slide.template === "mapa" && logosNoTopo) {
+                // Logos ficam sobre a faixa superior de Mapa: contraste segue a faixa (padrão claro)
+                hasBg = !!(slide.mapaHeaderImg) || (!!slide.mapaHeaderCor && isDarkHexColor(slide.mapaHeaderCor));
+            } else if (slide.template === "imagem_texto" && slide.itLayout !== "lado" && logosNoTopo && ((posLogosEfetivo === "top-left" && slide.posImagem !== "middle-right") || (posLogosEfetivo === "top-right" && slide.posImagem === "middle-right"))) {
+                hasBg = !!(slide.itFaixaImg) || (!!slide.itFaixaCor && isDarkHexColor(slide.itFaixaCor)) || isDarkBgSurface(slide.corFundo, slide.bgGeral || slide.bgCapa, filtro);
+            } else if (isLightFilter(filtro)) {
+                hasBg = false;
+            } else {
+                hasBg = !!(slide.bgGeral || slide.bgCapa) || isDarkHexColor(slide.corFundo) || isDarkFilter(filtro);
+            }
+        }
         const textColor = hasBg ? '#ffffff' : '#0f172a';
         const barueriColor = hasBg ? '#ffffff' : '#0284c7';
 
@@ -1069,14 +1288,20 @@ document.addEventListener("DOMContentLoaded", function() {
         const subtitle = escapeHtml(slide.subtitulo || '');
 
         let odsBadge = '';
-        if (slide.ods && slide.odsNums && slide.odsNums.length > 0) {
-            odsBadge = `<div style="position:absolute; top:4px; right:6px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; z-index: 2;">`;
-            odsBadge += slide.odsNums.map(num => {
+        const odsClean = (slide.ods && Array.isArray(slide.odsNums))
+            ? [...new Set(slide.odsNums.map(v => String(v || "").trim()).filter(Boolean))]
+            : [];
+        if (odsClean.length > 0) {
+            const isCompactThumb = odsClean.length >= 8;
+            const thumbCols = isCompactThumb ? Math.min(Math.ceil(odsClean.length / 2), 9) : 2;
+            const thumbTileSz = isCompactThumb ? '5px' : '9px';
+            odsBadge = `<div class="${isCompactThumb ? 'ods-grid-compact' : ''}" style="position:absolute; top:4px; right:6px; display: grid; grid-template-columns: repeat(${thumbCols}, auto); gap: 1px; z-index: 2;">`;
+            odsBadge += odsClean.map(num => {
                 const opt = obterOdsCatalogo(num);
                 if(!opt || !opt.num) return '';
                 const imgSrc = obterUrlImagemOds(opt.num);
                 const fallbackSvg = `/static/img/ods/${opt.num}.svg`;
-                return `<div style="width:9px; height:9px; background:${opt.color}; border-radius:1.5px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img src="${escapeHtml(imgSrc)}" alt="ODS ${opt.num}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackSvg}';}else{this.remove();}"></div>`;
+                return `<div style="width:${thumbTileSz}; height:${thumbTileSz}; background:${opt.color}; border-radius:1.5px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img src="${escapeHtml(imgSrc)}" alt="ODS ${opt.num}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackSvg}';}else{this.remove();}"></div>`;
             }).join('');
             odsBadge += `</div>`;
         }
@@ -1086,26 +1311,58 @@ document.addEventListener("DOMContentLoaded", function() {
                 ${(slide.qrLink && slide.qrLink.trim() !== '') ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=${encodeURIComponent(slide.qrLink)}" style="width:100%; height:100%; object-fit:contain;">` : `<i class="bi bi-qr-code" style="font-size: 6px;"></i>`}
             </div>` : '';
 
-        const globalBgStyle = slide.bgGeral ? `background: url(${slide.bgGeral}) center/cover no-repeat;` : `background: ${slide.corFundo || '#ffffff'};`;
-        const hasBgImg = !!slide.bgGeral;
+        const bgMiniUrl = slide.bgGeral || slide.bgCapa || '';
+        const globalBgStyle = bgMiniUrl ? `background: url(${bgMiniUrl}) center/cover no-repeat;` : `background: ${slide.corFundo || '#ffffff'};`;
+        const hasBgImg = !!bgMiniUrl;
+        const filtroMini = slide.filtroFundo || 'nenhum';
+        const isLightMini = isLightFilter(filtroMini);
+        const isDarkMini = isDarkBgSurface(slide.corFundo, bgMiniUrl, filtroMini);
+        const miniOverlayHtml = (filtroMini === 'clarear_50')
+            ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.55); z-index:0;"></div>'
+            : ((filtroMini === 'clarear_75')
+                ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.78); z-index:0;"></div>'
+                : (hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:0;"></div>' : ''));
 
         if (tpl === 'capa') {
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
+            const defaultSubColor = isDarkMini ? 'rgba(255,255,255,0.85)' : '#64748b';
             const textColor = slide.corTitulo || defaultTextColor;
             const subColor = slide.corSubtitulo || defaultSubColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '7px';
             const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.5) + 'px' : '4.5px';
+            const isDivisorMini = (slide.capaTipo === 'divisor');
+            const kickerTxt = !isDivisorMini ? escapeHtml((slide.capaKicker || '').trim()) : '';
+            const destaqueTxt = !isDivisorMini ? escapeHtml((slide.capaDestaque || '').trim()) : '';
 
             const logoHtml = buildLogosHtml(slide, true);
+            const iconeDivisorVal = (slide.capaDivisorIcone || 'bi-lightbulb').trim();
+            const cleanDivisorIcon = iconeDivisorVal.startsWith('img::')
+                ? iconeDivisorVal.slice(5)
+                : (iconeDivisorVal.startsWith('cls::') ? iconeDivisorVal.slice(5) : iconeDivisorVal);
+            const isDivisorImg = cleanDivisorIcon.startsWith('http') || cleanDivisorIcon.startsWith('/') || cleanDivisorIcon.startsWith('data:');
+            const divisorMiniIconHtml = (isDivisorImg && cleanDivisorIcon)
+                ? `<img src="${escapeHtml(cleanDivisorIcon)}" alt="" style="width:5px; height:5px; object-fit:contain; display:block;">`
+                : `<i class="bi ${escapeHtml((cleanDivisorIcon || 'bi-lightbulb').replace(/[^a-zA-Z0-9_-]/g, '') || 'bi-lightbulb')}"></i>`;
+            const divisorMiniBar = isDivisorMini ? `
+                <div style="position:absolute; left:0; right:0; bottom:0; height:4px; display:grid; grid-template-columns:repeat(6,1fr); align-items:end; z-index:2;">
+                    <span style="height:4px; background:#f68b2c;"></span>
+                    <span style="height:8px; background:#4a82c4; display:flex; align-items:center; justify-content:center; color:#fff; font-size:4.5px;">${divisorMiniIconHtml}</span>
+                    <span style="height:4px; background:#c8534b;"></span>
+                    <span style="height:4px; background:#95be4e;"></span>
+                    <span style="height:4px; background:#8c6bb1;"></span>
+                    <span style="height:4px; background:#4eb3cf;"></span>
+                </div>` : '';
             return `
                 <div style="width:100%; height:100%; position:relative; padding: 4px 6px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing: border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:0;"></div>' : ''}
+                    ${miniOverlayHtml}
                     ${logoHtml}
-                    <div style="position:relative; z-index:1; margin-bottom:2px;">
+                    <div style="position:relative; z-index:1; margin-bottom:${isDivisorMini ? '10px' : '2px'}; ${isDivisorMini ? 'text-align:center;' : ''}">
+                        ${kickerTxt ? `<div style="font-size:3px; font-weight:800; color:${textColor}; letter-spacing:0.4px; text-transform:uppercase; line-height:1;">${kickerTxt}</div>` : ''}
                         <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'Capa'}</div>
-                        <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${subtitle || 'Apresentação Executiva'}</div>
+                        ${subtitle ? `<div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${subtitle}</div>` : ''}
+                        ${destaqueTxt ? `<div style="margin-top:2px; padding:1.5px 3px; background:rgba(10,28,58,0.72); color:#fff; font-size:2.6px; border-radius:1.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${destaqueTxt}</div>` : ''}
                     </div>
+                    ${divisorMiniBar}
                     ${odsBadge}
                     ${qrBadge}
                 </div>
@@ -1164,8 +1421,8 @@ document.addEventListener("DOMContentLoaded", function() {
             }
 
             const logoHtml = buildLogosHtml(slide, true);
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
+            const defaultSubColor = isDarkMini ? 'rgba(255,255,255,0.85)' : '#64748b';
             const textColor = slide.corTitulo || defaultTextColor;
             const subColor = slide.corSubtitulo || defaultSubColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '5.5px';
@@ -1177,7 +1434,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
             return `
                 <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.7); z-index:0;"></div>' : ''}
+                    ${isLightMini ? miniOverlayHtml : (hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.7); z-index:0;"></div>' : '')}
                     <div style="position:relative; z-index:1; display:flex; flex-direction:column;">
                         ${logoHtml}
                         <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'Pilares de Sustentação'}</div>
@@ -1207,12 +1464,18 @@ document.addEventListener("DOMContentLoaded", function() {
             const imgSrc = slide.imgTexto || 'https://images.unsplash.com/photo-1506744038136-46273834b3fb';
             const isItVideo = (slide.itMidiaTipo === 'video');
             const itParsed = isItVideo ? parseVideoUrl(slide.itVideoUrl || '') : null;
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
+            const isTopo = (slide.itLayout !== 'lado');
+            const faixaCor = (slide.itFaixaCor || '').trim();
+            const faixaImg = (slide.itFaixaImg || '').trim();
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
+            const defaultSubColor = isDarkMini ? 'rgba(255,255,255,0.85)' : '#64748b';
             const textColor = slide.corTitulo || defaultTextColor;
             const subColor = slide.corSubtitulo || defaultSubColor;
-            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '6px';
-            const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.5) + 'px' : '4.5px';
+            const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.35) + 'px' : '5.5px';
+            const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.4) + 'px' : '4.2px';
+            const faixaBgCss = (faixaImg || faixaCor)
+                ? `<div style="position:absolute; top:0; bottom:0; ${slide.posImagem === 'middle-right' ? 'right:0;' : 'left:0;'} width:38%; z-index:0; background:${faixaCor || '#0c2e4e'}; overflow:hidden;">${faixaImg ? `<img src="${escapeHtml(faixaImg)}" style="width:100%; height:100%; object-fit:cover; opacity:0.35;">` : ''}</div>`
+                : '';
 
             const mediaBoxHtml = isItVideo
                 ? `<div style="width:45%; height:100%; border-radius:2px; overflow:hidden; flex-shrink:0; background:#0b0f19; position:relative; display:flex; align-items:center; justify-content:center;">
@@ -1226,15 +1489,18 @@ document.addEventListener("DOMContentLoaded", function() {
             const logoHtml = buildLogosHtml(slide, true);
             return `
                 <div style="width:100%; height:100%; position:relative; padding:3px; display:flex; flex-direction:column; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.7); z-index:0;"></div>' : ''}
+                    ${isLightMini ? miniOverlayHtml : (hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.7); z-index:0;"></div>' : '')}
+                    ${faixaBgCss}
                     <div style="position:relative; z-index:1; display:flex; flex-direction:column; height:100%;">
-                        ${logoHtml}
-                        <div style="display:flex; flex:1; gap:4px; align-items:center; min-height:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:3px; margin-bottom:2px;">
+                            ${isTopo ? `<div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Título'}</div>` : ''}
+                            ${logoHtml}
+                        </div>
+                        <div style="display:flex; flex:1; gap:4px; align-items:center; min-height:0; ${slide.posImagem === 'middle-right' ? 'flex-direction:row-reverse;' : ''}">
                             ${mediaBoxHtml}
                             <div style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:2px;">
-                                <div style="font-size:3.5px; font-weight:700; color:#64748b; text-transform:uppercase; line-height:1;">TÍTULO</div>
-                                <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Título'}</div>
-                                <div style="font-size:${subSize}; color:${subColor}; line-height:1.1; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${subtitle || 'Texto de apoio'}</div>
+                                ${!isTopo ? `<div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Título'}</div>` : ''}
+                                <div style="font-size:${subSize}; color:${subColor}; line-height:1.15; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${subtitle || 'Texto de apoio'}</div>
                             </div>
                         </div>
                     </div>
@@ -1253,7 +1519,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 </div>
             `).join("");
 
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
             const textColor = slide.corTitulo || defaultTextColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '5.5px';
 
@@ -1261,7 +1527,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
             return `
                 <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.6); z-index:0;"></div>' : ''}
+                    ${isLightMini ? miniOverlayHtml : (hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.6); z-index:0;"></div>' : '')}
                     <div style="position:relative; z-index:1; display:flex; flex-direction:column; height:100%;">
                         ${logoHtml}
                         <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
@@ -1280,12 +1546,10 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         if (tpl === 'grafico') {
-            const cType = slide.chartType || 'line';
+            const cType = (slide.chartType === 'bar' || slide.chartType === 'pie') ? 'bar' : 'line';
             const cc = slide.chartCor || '#3b82f6';
             let chartSvg = '';
-            if (cType === 'pie') {
-                chartSvg = `<div style="width:18px; height:18px; border-radius:50%; background:conic-gradient(${cc} 0% 45%, ${cc}aa 45% 80%, ${cc}55 80% 100%);"></div>`;
-            } else if (cType === 'bar') {
+            if (cType === 'bar') {
                 chartSvg = `
                     <svg viewBox="0 0 60 22" style="width:80%; height:80%;">
                         <rect x="3" y="11" width="6" height="11" fill="${cc}" rx="1"/>
@@ -1306,7 +1570,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     </svg>`;
             }
 
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
             const textColor = slide.corTitulo || defaultTextColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '5.5px';
 
@@ -1314,7 +1578,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
             return `
                 <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.6); z-index:0;"></div>' : ''}
+                    ${isLightMini ? miniOverlayHtml : (hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.6); z-index:0;"></div>' : '')}
                     <div style="position:relative; z-index:1; display:flex; flex-direction:column; height:100%;">
                         ${logoHtml}
                         <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; line-height:1;">${title || 'Gráfico'}</div>
@@ -1352,19 +1616,20 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (tpl === 'apresentador') {
             const logoHtml = buildLogosHtml(slide, true);
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#475569';
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
+            const defaultSubColor = isDarkMini ? 'rgba(255,255,255,0.85)' : '#475569';
             const textColor = slide.corTitulo || defaultTextColor;
             const subColor = slide.corSubtitulo || defaultSubColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.4) + 'px' : '5.8px';
             const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.2) + 'px' : '3.4px';
             const fotoSrc = slide.apresFoto || DEFAULT_APRES_FOTO;
             const cargoVal = escapeHtml(slide.apresCargo || 'Secretário Municipal');
+            const prefixoMini = escapeHtml((slide.apresPrefixo || '').trim());
             const conqs = Array.isArray(slide.apresConquistas) && slide.apresConquistas.length ? slide.apresConquistas : ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'];
 
             return `
                 <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : ''}
+                    ${isLightMini ? miniOverlayHtml : (hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(255,255,255,0.65); z-index:0;"></div>' : '')}
                     <div style="position:relative; z-index:1;">${logoHtml}</div>
                     <div style="position:relative; z-index:1; flex:1; display:grid; grid-template-columns:34% 63%; gap:3%; align-items:center; min-height:0;">
                         <div style="height:92%; border-radius:2px; overflow:hidden; border:0.6px solid #0052ff; position:relative; background:#0f172a;">
@@ -1372,10 +1637,10 @@ document.addEventListener("DOMContentLoaded", function() {
                             <span style="position:absolute; bottom:1px; left:1px; right:1px; background:rgba(0,82,255,0.9); color:#fff; font-size:2.2px; font-weight:800; padding:0.5px 1px; border-radius:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${cargoVal}</span>
                         </div>
                         <div style="display:flex; flex-direction:column; justify-content:center; min-width:0; gap:1px;">
-                            <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${title || 'Jonatas Randal'}</div>
+                            <div style="font-size:${titleSize}; font-weight:800; color:${prefixoMini ? '#2cb5e8' : textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1;">${prefixoMini ? `<span style="color:#71717a;font-weight:500;">${prefixoMini} </span>` : ''}${title || 'Jonatas Randal'}</div>
                             <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${subtitle || 'Perfil de Autoridade'}</div>
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; margin-top:1px;">
-                                ${conqs.slice(0, 4).map(c => `<span style="font-size:2.1px; background:#f8fafc; border-left:1px solid #0052ff; padding:0.8px 1px; color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c)}</span>`).join('')}
+                                ${conqs.slice(0, 6).map(c => `<span style="font-size:2.1px; background:#f8fafc; border-left:1px solid #0052ff; padding:0.8px 1px; color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(normalizarTextoConquista(c))}</span>`).join('')}
                             </div>
                         </div>
                     </div>
@@ -1387,28 +1652,28 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (tpl === 'encerramento') {
             const logoHtml = buildLogosHtml(slide, true);
-            const defaultTextColor = hasBgImg ? '#ffffff' : '#0f172a';
-            const defaultSubColor = hasBgImg ? 'rgba(255,255,255,0.85)' : '#64748b';
+            const defaultTextColor = isDarkMini ? '#ffffff' : '#0f172a';
+            const defaultSubColor = isDarkMini ? 'rgba(255,255,255,0.85)' : '#64748b';
             const textColor = slide.corTitulo || defaultTextColor;
             const subColor = slide.corSubtitulo || defaultSubColor;
             const titleSize = slide.tamanhoTitulo ? (slide.tamanhoTitulo * 1.5) + 'px' : '7px';
             const subSize = slide.tamanhoSubtitulo ? (slide.tamanhoSubtitulo * 1.3) + 'px' : '4px';
             const emailVal = escapeHtml(slide.encEmail || 'contato@barueri.sp.gov.br');
             const telVal = escapeHtml(slide.encTelefone || '(11) 4199-8000');
-            const siteVal = escapeHtml(slide.encSite || 'www.barueri.sp.gov.br');
 
             return `
-                <div style="width:100%; height:100%; position:relative; padding:3px 4px; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
-                    ${hasBgImg ? '<div style="position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:0;"></div>' : ''}
-                    <div style="position:relative; z-index:1;">${logoHtml}</div>
-                    <div style="position:relative; z-index:1; text-align:center; padding:0 4px;">
-                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'Obrigado!'}</div>
-                        <div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; margin-top:1px;">${subtitle || 'Encerramento Institucional'}</div>
+                <div style="width:100%; height:100%; position:relative; display:flex; flex-direction:column; justify-content:space-between; ${globalBgStyle} box-sizing:border-box; overflow:hidden;">
+                    ${miniOverlayHtml}
+                    <div style="flex:1; position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4px;">
+                        <div style="font-size:${titleSize}; font-weight:800; color:${textColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1;">${title || 'OBRIGADO'}</div>
+                        ${subtitle ? `<div style="font-size:${subSize}; color:${subColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.1; margin-top:1px;">${subtitle}</div>` : ''}
                     </div>
-                    <div style="position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,1fr); gap:1.5px; border-top:0.5px solid #e2e8f0; padding-top:1.5px;">
-                        <span style="font-size:2.4px; color:#334155; background:rgba(248,250,252,0.9); border-radius:1px; padding:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${emailVal}</span>
-                        <span style="font-size:2.4px; color:#334155; background:rgba(248,250,252,0.9); border-radius:1px; padding:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${telVal}</span>
-                        <span style="font-size:2.4px; color:#334155; background:rgba(248,250,252,0.9); border-radius:1px; padding:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;">${siteVal}</span>
+                    <div style="position:relative; z-index:1; background:rgba(110,115,125,0.56); padding:2px 4px; display:flex; align-items:center; justify-content:space-between; gap:3px;">
+                        <div style="display:flex; flex-direction:column; min-width:0;">
+                            <span style="font-size:2.2px; color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${telVal}</span>
+                            <span style="font-size:2.2px; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${emailVal}</span>
+                        </div>
+                        <div style="transform:scale(0.85); transform-origin:right center;">${logoHtml}</div>
                     </div>
                     ${odsBadge}
                     ${qrBadge}
@@ -1480,18 +1745,21 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
 
+    let dragSourceSlideId = null;
+
     function renderThumbnails() {
         slidesThumbsList.innerHTML = "";
         slides.forEach((slide, index) => {
             const div = document.createElement("div");
             div.className = `slide-thumb-item ${slide.id === activeSlideId ? 'active' : ''}`;
             div.setAttribute("data-slide-id", slide.id);
+            div.setAttribute("draggable", "true");
 
             const syncBadgeHtml = slide.projeto_origem_id
-                ? `<span class="thumb-sync-badge" title="Vinculado ao Kit CIT${slide.projeto_origem_nome ? ': ' + escapeHtml(slide.projeto_origem_nome) : ''}"><i class="bi bi-link-45deg"></i>CIT</span>`
+                ? `<span class="thumb-sync-badge" title="Vinculado ao Kit SIT${slide.projeto_origem_nome ? ': ' + escapeHtml(slide.projeto_origem_nome) : ''}"><i class="bi bi-link-45deg"></i>SIT</span>`
                 : '';
 
-            div.title = "Botão direito: duplicar, mover ou apagar";
+            div.title = "Arraste para reordenar • Botão direito: duplicar, mover ou apagar";
             div.innerHTML = `
                 <span class="slide-index">${index + 1}</span>
                 <div class="thumb-card" style="position:relative;">
@@ -1513,6 +1781,64 @@ document.addEventListener("DOMContentLoaded", function() {
                 if (typeof abrirMenuContextoSlide === "function") {
                     abrirMenuContextoSlide(slide.id, e.clientX, e.clientY);
                 }
+            });
+
+            // Drag-and-drop para reordenar slides (vertical e horizontal no canvas expandido)
+            div.addEventListener("dragstart", (e) => {
+                dragSourceSlideId = slide.id;
+                div.classList.add("dragging");
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(slide.id));
+                }
+            });
+
+            div.addEventListener("dragover", (e) => {
+                if (dragSourceSlideId === null || dragSourceSlideId === slide.id) return;
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                const rect = div.getBoundingClientRect();
+                const isHorizontal = Boolean(document.querySelector(".editor-workspace.canvas-expanded"));
+                const before = isHorizontal
+                    ? (e.clientX - rect.left) < rect.width / 2
+                    : (e.clientY - rect.top) < rect.height / 2;
+                div.classList.toggle("drag-over-before", before);
+                div.classList.toggle("drag-over-after", !before);
+            });
+
+            div.addEventListener("dragleave", () => {
+                div.classList.remove("drag-over-before", "drag-over-after");
+            });
+
+            div.addEventListener("drop", (e) => {
+                e.preventDefault();
+                const dropBefore = div.classList.contains("drag-over-before");
+                div.classList.remove("drag-over-before", "drag-over-after");
+                if (dragSourceSlideId === null || dragSourceSlideId === slide.id) return;
+
+                const fromIdx = slides.findIndex(s => s.id === dragSourceSlideId);
+                let toIdx = slides.findIndex(s => s.id === slide.id);
+                if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+
+                const [moved] = slides.splice(fromIdx, 1);
+                toIdx = slides.findIndex(s => s.id === slide.id);
+                const insertAt = dropBefore ? toIdx : toIdx + 1;
+                slides.splice(insertAt, 0, moved);
+
+                activeSlideId = moved.id;
+                renderThumbnails();
+                renderActiveSlide();
+                if (typeof window.__cbCaptureHistory === "function") {
+                    window.__cbCaptureHistory(true);
+                }
+            });
+
+            div.addEventListener("dragend", () => {
+                dragSourceSlideId = null;
+                div.classList.remove("dragging");
+                slidesThumbsList.querySelectorAll(".drag-over-before, .drag-over-after").forEach(el => {
+                    el.classList.remove("drag-over-before", "drag-over-after");
+                });
             });
 
             slidesThumbsList.appendChild(div);
@@ -1578,7 +1904,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 slide.titulo = "Prêmios e Reconhecimentos Oficiais";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
+            if (slide.subtitulo === undefined || slide.subtitulo === null || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
                 slide.subtitulo = "Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.";
                 inputSubtitulo.value = slide.subtitulo;
             }
@@ -1599,12 +1925,12 @@ document.addEventListener("DOMContentLoaded", function() {
         }
         if(slide.template === "encerramento") {
             if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide") {
-                slide.titulo = "Obrigado!";
+                slide.titulo = "OBRIGADO";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide") {
-                slide.subtitulo = "Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.";
-                inputSubtitulo.value = slide.subtitulo;
+            if (slide.subtitulo && (slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide")) {
+                slide.subtitulo = "";
+                inputSubtitulo.value = "";
             }
             updatePreviewTexts();
             slide.encEmail = slide.encEmail || "contato@barueri.sp.gov.br";
@@ -1698,8 +2024,21 @@ document.addEventListener("DOMContentLoaded", function() {
             select.value = num || "";
 
             select.addEventListener("change", (e) => {
-                slide.odsNums[index] = e.target.value;
+                const chosen = String(e.target.value || "").trim();
+                if (chosen) {
+                    const dupIdx = (slide.odsNums || []).findIndex((v, idx2) => idx2 !== index && String(v || "").trim() === chosen);
+                    if (dupIdx !== -1) {
+                        slide.odsNums.splice(index, 1);
+                        syncOdsSelects(slide);
+                        updateSlotsVisibility();
+                        if (slide.template === "modulos_pilares") renderMpOdsBadges(slide);
+                        updateActiveThumbnail();
+                        return;
+                    }
+                }
+                slide.odsNums[index] = chosen;
                 updateSlotsVisibility();
+                if (slide.template === "modulos_pilares") renderMpOdsBadges(slide);
                 updateActiveThumbnail();
             });
 
@@ -1720,37 +2059,118 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    if (btnAddAll17Ods) {
+        btnAddAll17Ods.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.ods = true;
+            if (toggleODS) toggleODS.checked = true;
+            const all17 = Array.from({ length: 17 }, (_, i) => String(i + 1));
+            const extra = (Array.isArray(slide.odsNums) ? slide.odsNums : [])
+                .map(v => String(v || "").trim())
+                .filter(v => v && !all17.includes(v));
+            slide.odsNums = [...new Set([...all17, ...extra])];
+            syncOdsSelects(slide);
+            updateSlotsVisibility();
+            if (slide.template === "modulos_pilares") {
+                renderMpOdsBadges(slide);
+            }
+            updateActiveThumbnail();
+        });
+    }
+
 
     function renderIndicadores(slide) {
         const gridPreview = document.getElementById("indGridPreview");
         const listEdit = document.getElementById("indListEdit");
+        const chkIndIcones = document.getElementById("chkIndMostrarIcones");
 
         // Ensure array exists
         if (!slide.indicadores) slide.indicadores = [];
+        const mostrarIcones = (slide.indMostrarIcones !== false && slide.indMostrarIcones !== "false");
+        if (chkIndIcones) chkIndIcones.checked = mostrarIcones;
+        if (gridPreview) {
+            gridPreview.classList.toggle("hide-ind-icons", !mostrarIcones);
+            gridPreview.dataset.indCount = String(slide.indicadores.length);
+            gridPreview.classList.toggle("ind-grid-compact-few", slide.indicadores.length >= 1 && slide.indicadores.length <= 2);
 
-        // Render Canvas Preview
-        gridPreview.innerHTML = slide.indicadores.map(ind => `
-            <div class="ind-card">
-                <i class="bi ${ind.icone} ind-icon" style="color: ${ind.cor};"></i>
-                <div class="ind-info">
-                    <h3>${ind.valor}</h3>
-                    <span>${ind.nome}</span>
-                </div>
-            </div>
-        `).join("");
+            // Render Canvas Preview (Editorial Limpo — sem cards/caixas, apenas texto + linha + ícone/imagem opcional)
+            gridPreview.innerHTML = slide.indicadores.map(ind => {
+                const cor = ind.cor || "#0052FF";
+                const imgUrl = (ind.imagem || "").trim();
+                const iconHtml = imgUrl
+                    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(ind.nome || 'Ícone')}" class="ind-icon-img">`
+                    : `<i class="bi ${escapeHtml(ind.icone || 'bi-graph-up-arrow')} ind-icon" style="color: ${escapeHtml(cor)};"></i>`;
+                return `
+                <div class="ind-card" style="--ind-accent: ${escapeHtml(cor)};">
+                    ${iconHtml}
+                    <div class="ind-info">
+                        <h3>${escapeHtml(ind.valor)}</h3>
+                        <div class="ind-metric-rule"></div>
+                        <span>${escapeHtml(ind.nome)}</span>
+                    </div>
+                </div>`;
+            }).join("");
+        }
 
-        // Render Sidebar Edit List
-        listEdit.innerHTML = slide.indicadores.map(ind => `
-            <div class="ind-edit-item" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; margin-bottom: 4px;">
-                <div style="display: flex; gap: 8px; align-items: center;">
-                    <i class="bi ${ind.icone}" style="color: ${ind.cor};"></i>
-                    <span style="font-size: 0.85rem; font-weight: 600;">${ind.nome} (${ind.valor})</span>
-                </div>
-                <div class="ind-actions" style="cursor: pointer;" onclick="window.removeIndicador(${ind.id})">
-                    <i class="bi bi-trash text-danger"></i>
-                </div>
-            </div>
-        `).join("");
+        // Render Sidebar Edit List com Biblioteca de Ícones do Sistema (obterIconesSistema())
+        if (listEdit) {
+            listEdit.innerHTML = slide.indicadores.map((ind, idx) => {
+                const cor = ind.cor || "#0052ff";
+                const imgUrl = (ind.imagem || "").trim();
+                const thumbHtml = imgUrl
+                    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(ind.nome || '')}" style="width: 18px; height: 18px; object-fit: contain; flex-shrink: 0;">`
+                    : `<i class="bi ${escapeHtml(ind.icone || 'bi-graph-up-arrow')}" style="color: ${escapeHtml(cor)};"></i>`;
+                return `
+                <div class="ind-edit-item" style="display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; margin-bottom: 4px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div style="display: flex; gap: 8px; align-items: center; min-width: 0;">
+                            ${thumbHtml}
+                            <span style="font-size: 0.82rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(ind.nome || '')} (${escapeHtml(ind.valor || '')})</span>
+                        </div>
+                        <div class="ind-actions" style="cursor: pointer; flex-shrink: 0;" onclick="window.removeIndicador(${Number(ind.id || 0)}, ${idx})">
+                            <i class="bi bi-trash text-danger"></i>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <select class="form-control-ap sel-ind-icone-lib" data-ind-idx="${idx}" style="font-size: 0.74rem; padding: 4px 8px; background: #f8fafc; flex: 1;">
+                            ${buildIconLibraryOptionsHtml(ind, 'bi-graph-up-arrow', '#0052ff')}
+                        </select>
+                        <input type="color" class="inp-ind-cor-lib" data-ind-idx="${idx}" value="${escapeHtml(cor)}" title="Cor do ícone e destaque" style="width: 30px; height: 28px; padding: 0; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; flex-shrink: 0;">
+                    </div>
+                </div>`;
+            }).join("");
+
+            listEdit.querySelectorAll(".sel-ind-icone-lib").forEach(sel => {
+                sel.addEventListener("change", (e) => {
+                    const idx = Number(e.target.dataset.indIdx);
+                    const val = e.target.value;
+                    if (!val || !slide.indicadores || !slide.indicadores[idx]) return;
+                    const opt = e.target.selectedOptions[0];
+                    if (val.startsWith("img::")) {
+                        slide.indicadores[idx].imagem = val.slice(5);
+                    } else if (val.startsWith("cls::")) {
+                        slide.indicadores[idx].icone = val.slice(5);
+                        delete slide.indicadores[idx].imagem;
+                    }
+                    if (opt && opt.dataset.cor) {
+                        slide.indicadores[idx].cor = opt.dataset.cor;
+                    }
+                    renderIndicadores(slide);
+                    updateActiveThumbnail();
+                });
+            });
+
+            listEdit.querySelectorAll(".inp-ind-cor-lib").forEach(inp => {
+                inp.addEventListener("input", (e) => {
+                    const idx = Number(e.target.dataset.indIdx);
+                    if (!slide.indicadores || !slide.indicadores[idx]) return;
+                    slide.indicadores[idx].cor = e.target.value;
+                    renderIndicadores(slide);
+                    updateActiveThumbnail();
+                });
+            });
+        }
 
         // Carimbo de auditoria / fonte dos dados
         const inputIndFonte = document.getElementById("inputIndFonte");
@@ -1769,10 +2189,14 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     // Global function to remove indicator
-    window.removeIndicador = function(indId) {
+    window.removeIndicador = function(indId, idx) {
         const slide = slides.find(s => s.id === activeSlideId);
-        if (slide && slide.indicadores) {
-            slide.indicadores = slide.indicadores.filter(i => i.id !== indId);
+        if (slide && Array.isArray(slide.indicadores)) {
+            if (typeof idx === "number" && idx >= 0 && idx < slide.indicadores.length) {
+                slide.indicadores.splice(idx, 1);
+            } else {
+                slide.indicadores = slide.indicadores.filter(i => i.id !== indId);
+            }
             renderIndicadores(slide);
             updateActiveThumbnail();
         }
@@ -1782,6 +2206,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const slide = slides.find(s => s.id === activeSlideId);
         if (!slide) return;
         const rawTitulo = (slide.titulo || "").trim();
+        const rawSubtitulo = (slide.subtitulo || "").trim();
         const videoTitleOverlay = document.getElementById("videoTitleOverlay");
         if (videoTitleOverlay) {
             videoTitleOverlay.style.display = (slide.template === "video" && rawTitulo) ? "flex" : "none";
@@ -1789,40 +2214,138 @@ document.addEventListener("DOMContentLoaded", function() {
         const alinhamento = slide.alinhamentoTexto || "";
         const famTitulo = obterFamiliaFonte(slide.fonteTitulo || "Montserrat", "'Montserrat', sans-serif");
         const famSubtitulo = obterFamiliaFonte(slide.fonteSubtitulo || "Inter", "'Inter', sans-serif");
+        if (slide.template === "grafico") {
+            const layoutGraficoEl = document.querySelector(".layout-grafico");
+            const isCenteredGra = !rawSubtitulo && !slide.posTitulo && (!alinhamento || alinhamento === "center");
+            if (layoutGraficoEl) layoutGraficoEl.classList.toggle("gra-title-centered", isCenteredGra);
+        }
+
+        const rawPrefixo = (slide.apresPrefixo || "").trim();
+        const premiosBanner = document.getElementById("premiosHeaderBanner");
+        if (premiosBanner) {
+            premiosBanner.classList.toggle("premios-no-subtitulo", !rawSubtitulo);
+        }
+
         document.querySelectorAll(".preview-titulo").forEach(el => {
             el.style.setProperty('font-family', famTitulo, 'important');
             if (el.classList.contains("video-title-text")) {
                 el.textContent = rawTitulo;
+                el.style.display = rawTitulo ? "" : "none";
+                const isPhoneVid = (slide.template === "video" && (slide.videoLayout === "smartphone" || slide.videoModo === "smartphone"));
+                const isDarkVid = !isPhoneVid || (activeSlideSurface && activeSlideSurface.classList.contains("is-dark-bg"));
                 const corPadraoEscura = !slide.corTitulo || ["#0f172a", "#0f2454"].includes(slide.corTitulo.toLowerCase());
-                const corVideoTit = corPadraoEscura ? "#ffffff" : slide.corTitulo;
+                const corVideoTit = corPadraoEscura ? (isDarkVid ? "#ffffff" : "#0f2454") : slide.corTitulo;
                 el.style.setProperty('color', corVideoTit, 'important');
                 if (slide.tamanhoTitulo) el.style.setProperty('font-size', `${Math.max(parseFloat(slide.tamanhoTitulo) || 4.8, 2.2)}cqw`, 'important');
             } else {
-                el.textContent = slide.titulo || "Título";
-                const isPrem = slide.template === "premios_marcos";
-                const corTit = (isPrem && (!slide.corTitulo || slide.corTitulo === "#0f172a")) ? "#ffffff" : slide.corTitulo;
-                const tamTit = (isPrem && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 3.4 : slide.tamanhoTitulo;
-                if (corTit) el.style.setProperty('color', corTit, 'important');
-                if (tamTit) el.style.setProperty('font-size', `${tamTit}cqw`, 'important');
-                if (alinhamento && !(slide.template === "capa" && slide.capaTipo === "divisor")) {
-                    el.style.textAlign = alinhamento;
+                const isApresTitle = el.classList.contains("apres-title");
+                const hasVisibleTit = Boolean(rawTitulo || (isApresTitle && rawPrefixo));
+                if (!hasVisibleTit) {
+                    if (isApresTitle) {
+                        const prefEl = el.querySelector("#previewApresPrefixo");
+                        const nomeEl = el.querySelector("#previewApresNome");
+                        if (prefEl) { prefEl.textContent = ""; prefEl.style.display = "none"; }
+                        if (nomeEl) nomeEl.textContent = "";
+                    } else {
+                        el.textContent = "";
+                    }
+                    el.style.display = "none";
                 } else {
-                    el.style.textAlign = "";
+                    el.style.display = "";
+                    if (isApresTitle) {
+                        const prefEl = el.querySelector("#previewApresPrefixo");
+                        const nomeEl = el.querySelector("#previewApresNome");
+                        if (prefEl && nomeEl) {
+                            if (rawPrefixo) {
+                                prefEl.textContent = rawPrefixo + " ";
+                                prefEl.style.display = "inline";
+                            } else {
+                                prefEl.textContent = "";
+                                prefEl.style.display = "none";
+                            }
+                            nomeEl.textContent = slide.titulo || "";
+                        } else {
+                            el.textContent = (rawPrefixo ? (rawPrefixo + " ") : "") + (slide.titulo || "");
+                        }
+                    } else {
+                        el.textContent = slide.titulo;
+                    }
+                    const isPrem = slide.template === "premios_marcos";
+                    const isMapa = slide.template === "mapa";
+                    const isItTopo = (slide.template === "imagem_texto" && slide.itLayout !== "lado");
+                    const isDefaultDarkTit = !slide.corTitulo || ["#0f172a", "#0f2454"].includes(String(slide.corTitulo).toLowerCase());
+                    let corTit = slide.corTitulo;
+                    if (isPrem && isDefaultDarkTit) {
+                        const isHeaderDark = !!(slide.premiosHeaderImg) || !slide.premiosHeaderCor || isDarkHexColor(slide.premiosHeaderCor);
+                        corTit = isHeaderDark ? "#ffffff" : "#0f2454";
+                    } else if (isMapa && isDefaultDarkTit) {
+                        const isHeaderDark = !!(slide.mapaHeaderImg) || (!!slide.mapaHeaderCor && isDarkHexColor(slide.mapaHeaderCor));
+                        corTit = isHeaderDark ? "#ffffff" : "#0f2454";
+                    } else if (isItTopo && isDefaultDarkTit) {
+                        const titleOnRight = (slide.posLogos === "top-left");
+                        const lateralOnRight = (slide.posImagem === "middle-right");
+                        const titleOverLateral = (titleOnRight === lateralOnRight);
+                        const hasDarkLateral = titleOverLateral && (!!slide.itFaixaImg || (!!slide.itFaixaCor && isDarkHexColor(slide.itFaixaCor)));
+                        const isBodyDark = isDarkBgSurface(slide.corFundo, slide.bgGeral || slide.bgCapa, slide.filtroFundo || "nenhum");
+                        if (hasDarkLateral || isBodyDark) corTit = "#ffffff";
+                    }
+                    const tamTit = (isPrem && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0))
+                        ? 3.1
+                        : ((isItTopo && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 2.8 : slide.tamanhoTitulo);
+                    if (isApresTitle) {
+                        const nomeEl = el.querySelector("#previewApresNome");
+                        const isBodyDark = isDarkBgSurface(slide.corFundo, slide.bgGeral || slide.bgCapa, slide.filtroFundo || "nenhum");
+                        if (isDefaultDarkTit && rawPrefixo) {
+                            el.style.setProperty('color', isBodyDark ? '#e2e8f0' : '#71717a', 'important');
+                            if (nomeEl) nomeEl.style.setProperty('color', isBodyDark ? '#38bdf8' : '#2cb5e8', 'important');
+                        } else {
+                            if (corTit) el.style.setProperty('color', corTit, 'important');
+                            if (nomeEl) {
+                                if (!isDefaultDarkTit && corTit) nomeEl.style.setProperty('color', corTit, 'important');
+                                else nomeEl.style.removeProperty('color');
+                            }
+                        }
+                    } else {
+                        if (corTit) el.style.setProperty('color', corTit, 'important');
+                    }
+                    if (tamTit) el.style.setProperty('font-size', `${tamTit}cqw`, 'important');
+                    if (slide.template === "grafico" && !rawSubtitulo && !slide.posTitulo && (!alinhamento || alinhamento === "center")) {
+                        el.style.textAlign = "center";
+                    } else if (alinhamento && !(slide.template === "capa" && slide.capaTipo === "divisor")) {
+                        el.style.textAlign = alinhamento;
+                    } else {
+                        el.style.textAlign = "";
+                    }
                 }
             }
         });
         document.querySelectorAll(".preview-subtitulo").forEach(el => {
             el.style.setProperty('font-family', famSubtitulo, 'important');
-            el.textContent = slide.subtitulo || "Subtítulo";
-            const isPrem = slide.template === "premios_marcos";
-            const corSub = (isPrem && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#cbd5e1" : slide.corSubtitulo;
-            const tamSub = (isPrem && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.25 : slide.tamanhoSubtitulo;
-            if (corSub) el.style.setProperty('color', corSub, 'important');
-            if (tamSub) el.style.setProperty('font-size', `${tamSub}cqw`, 'important');
-            if (alinhamento && !(slide.template === "capa" && slide.capaTipo === "divisor")) {
-                el.style.textAlign = alinhamento;
+            if (!rawSubtitulo) {
+                el.textContent = "";
+                el.style.display = "none";
             } else {
-                el.style.textAlign = "";
+                el.style.display = "";
+                el.textContent = slide.subtitulo;
+                const isPrem = slide.template === "premios_marcos";
+                const isMapa = slide.template === "mapa";
+                const isDefaultSub = !slide.corSubtitulo || ["#64748b", "#475569"].includes(String(slide.corSubtitulo).toLowerCase());
+                let corSub = slide.corSubtitulo;
+                if (isPrem && isDefaultSub) {
+                    const isHeaderDark = !!(slide.premiosHeaderImg) || !slide.premiosHeaderCor || isDarkHexColor(slide.premiosHeaderCor);
+                    corSub = isHeaderDark ? "#cbd5e1" : "#475569";
+                } else if (isMapa && isDefaultSub) {
+                    const isHeaderDark = !!(slide.mapaHeaderImg) || (!!slide.mapaHeaderCor && isDarkHexColor(slide.mapaHeaderCor));
+                    corSub = isHeaderDark ? "#e2e8f0" : "#64748b";
+                }
+                const tamSub = (isPrem && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8)) ? 1.15 : slide.tamanhoSubtitulo;
+                if (corSub) el.style.setProperty('color', corSub, 'important');
+                if (tamSub) el.style.setProperty('font-size', `${tamSub}cqw`, 'important');
+                if (alinhamento && !(slide.template === "capa" && slide.capaTipo === "divisor")) {
+                    el.style.textAlign = alinhamento;
+                } else {
+                    el.style.textAlign = "";
+                }
             }
         });
         if (typeof scheduleCollisionCheck === "function") {
@@ -1835,16 +2358,89 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!slide) return;
 
         // Build Logos HTML
+        const tpl = slide.template || "capa";
         const logosHtml = buildLogosHtml(slide, false);
+        const capaRightBrand = document.getElementById("capaDivisorLogosRight");
+        const encFooterLogos = document.getElementById("encFooterLogos");
+        const layoutEncEl = document.querySelector(".layout-encerramento");
+        const surfaceEl = document.getElementById("activeSlideSurface");
+        const isDivisorSplit = (tpl === "capa" && (slide.capaTipo || "geral") === "divisor");
+
+        let splitLeftHtml = logosHtml;
+        let splitRightHtml = "";
+        let hasCapaSplit = false;
+        if (isDivisorSplit) {
+            const activeLogos = (slide.logos || ["barueri"]).filter(l => l !== "custom" || !!slide.customLogoImg);
+            let leftList = activeLogos.filter(l => l === "barueri" || l === "sit");
+            let rightList = activeLogos.filter(l => l !== "barueri" && l !== "sit");
+            if (leftList.length === 0 && activeLogos.length >= 2) {
+                leftList = [activeLogos[0]];
+                rightList = activeLogos.slice(1);
+            }
+            if (leftList.length > 0 && rightList.length > 0) {
+                splitLeftHtml = buildLogosHtml(slide, false, leftList);
+                splitRightHtml = buildLogosHtml(slide, false, rightList);
+                hasCapaSplit = true;
+            }
+        }
+        if (layoutCapa) {
+            if (hasCapaSplit) layoutCapa.dataset.splitLogos = "1";
+            else delete layoutCapa.dataset.splitLogos;
+        }
+        if (surfaceEl) {
+            if (hasCapaSplit) surfaceEl.dataset.capaSplitLogos = "1";
+            else delete surfaceEl.dataset.capaSplitLogos;
+        }
+        if (capaRightBrand) {
+            if (hasCapaSplit && splitRightHtml) {
+                capaRightBrand.innerHTML = splitRightHtml;
+                capaRightBrand.style.display = "flex";
+            } else {
+                capaRightBrand.innerHTML = "";
+                capaRightBrand.style.display = "none";
+            }
+        }
+
+        const encRules = getTemplateGridRules("encerramento", slide);
+        const encPosLogos = encRules.posLogos.includes(slide.posLogos) ? slide.posLogos : encRules.defaultLogos;
+        const useEncFooterLogos = (tpl === "encerramento" && encPosLogos.startsWith("bottom-"));
+        if (layoutEncEl) {
+            if (useEncFooterLogos) layoutEncEl.dataset.encLogosFooter = "1";
+            else delete layoutEncEl.dataset.encLogosFooter;
+        }
+        if (encFooterLogos) {
+            if (useEncFooterLogos && logosHtml) {
+                encFooterLogos.innerHTML = logosHtml;
+                encFooterLogos.style.display = "flex";
+                encFooterLogos.dataset.footerAlign = encPosLogos;
+            } else {
+                encFooterLogos.innerHTML = "";
+                encFooterLogos.style.display = "none";
+                delete encFooterLogos.dataset.footerAlign;
+            }
+        }
+
+        const isVideoRodape = (tpl === "video" && slide.videoLayout === "rodape_branco");
 
         // Update Logo visibility & content
         document.querySelectorAll(".slide-top-brand").forEach(el => {
-            if (logosHtml === "") {
+            if (useEncFooterLogos && layoutEncEl && layoutEncEl.contains(el)) {
+                el.style.display = "none";
+                el.innerHTML = "";
+                return;
+            }
+            if (isVideoRodape && layoutVideo && layoutVideo.contains(el)) {
+                el.style.display = "none";
+                el.innerHTML = "";
+                return;
+            }
+            const htmlForSlot = (hasCapaSplit && layoutCapa && layoutCapa.contains(el)) ? splitLeftHtml : logosHtml;
+            if (htmlForSlot === "") {
                 el.style.display = "none";
                 el.innerHTML = "";
             } else {
                 el.style.display = "flex";
-                el.innerHTML = logosHtml;
+                el.innerHTML = htmlForSlot;
             }
         });
 
@@ -1852,16 +2448,18 @@ document.addEventListener("DOMContentLoaded", function() {
         if(fgODSSelect) fgODSSelect.style.display = slide.ods ? "flex" : "none";
         if(fgQRLink) fgQRLink.style.display = slide.qr ? "block" : "none";
         if (slide.qr && inputQRLink) inputQRLink.value = slide.qrLink || "";
+        if (slide.qr && inputQrTexto) inputQrTexto.value = slide.qrTexto || "";
 
         // Build HTML for ODS (Imagens oficiais ONU Brasil em SVG)
-        const nums = (slide.odsNums || []).filter(v => v !== "");
+        const nums = [...new Set((slide.odsNums || []).map(v => String(v || "").trim()).filter(Boolean))];
         const hasOds = slide.ods && nums.length > 0;
         let odsHtml = '';
         if (hasOds) {
-            const cols = nums.length <= 5 ? nums.length : Math.min(Math.ceil(nums.length / 2), 9);
-            const tileSize = nums.length <= 4 ? "4.1cqw" : (nums.length <= 8 ? "3.3cqw" : "2.65cqw");
-            const tileGap = nums.length <= 8 ? "0.45cqw" : "0.3cqw";
-            odsHtml = `<div style="display: grid; grid-template-columns: repeat(${cols}, auto); gap: ${tileGap}; z-index: 1000; align-items: center;">`;
+            const isCompactOds = nums.length >= 8;
+            const cols = isCompactOds ? Math.min(Math.ceil(nums.length / 2), 9) : Math.min(nums.length, 7);
+            const tileSize = nums.length <= 4 ? "4.1cqw" : (nums.length < 8 ? "3.3cqw" : "2.35cqw");
+            const tileGap = isCompactOds ? "0.25cqw" : "0.45cqw";
+            odsHtml = `<div class="${isCompactOds ? 'ods-grid-compact' : ''}" style="display: grid; grid-template-columns: repeat(${cols}, auto); gap: ${tileGap}; z-index: 1000; align-items: center;">`;
             nums.forEach(num => {
                 const opt = obterOdsCatalogo(num);
                 if (opt && opt.num) {
@@ -1876,23 +2474,27 @@ document.addEventListener("DOMContentLoaded", function() {
             odsHtml += `</div>`;
         }
 
-        // Build HTML for QR Code
+        // Build HTML for QR Code + Legenda/CTA opcional à esquerda
         let qrHtml = '';
         if (slide.qr) {
             let qrInner = `<i class="bi bi-qr-code" style="font-size: 3cqw; color: #64748b;"></i>`;
             if (slide.qrLink && slide.qrLink.trim() !== "") {
                 qrInner = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(slide.qrLink)}" style="width:100%; height:100%; object-fit:contain;">`;
             }
+            const qrTextoClean = (slide.qrTexto || "").trim();
+            const captionHtml = qrTextoClean ? `<span class="qr-caption-text">${escapeHtml(qrTextoClean)}</span>` : '';
             qrHtml = `
-            <div style="display: flex; align-items: center; justify-content: center; width: 5.2cqw; height: 5.2cqw; background: #ffffff; border: 0.2cqw solid #cbd5e1; border-radius: 0.6cqw; padding: 0.3cqw; overflow: hidden; flex-shrink: 0; z-index: 1000; box-shadow: 0 0.3cqw 0.8cqw rgba(0,0,0,0.1);">
-                ${qrInner}
+            <div class="qr-slot-wrap">
+                ${captionHtml}
+                <div class="qr-code-box" style="display: flex; align-items: center; justify-content: center; width: 5.2cqw; height: 5.2cqw; background: #ffffff; border: 0.2cqw solid #cbd5e1; border-radius: 0.6cqw; padding: 0.3cqw; overflow: hidden; flex-shrink: 0; z-index: 1000; box-shadow: 0 0.3cqw 0.8cqw rgba(0,0,0,0.1);">
+                    ${qrInner}
+                </div>
             </div>`;
         }
 
         const combinedHtml = `<div style="display: flex; gap: 1.5cqw; align-items: flex-end;">${qrHtml}</div>`;
 
         // Inject into current template slots (for QR)
-        const tpl = slide.template || "capa";
         const globalContainer = document.querySelector('.global-slots-container');
         const itOdsSlot = document.querySelector('.it-ods-slot');
         const itQrSlot = document.querySelector('.it-qr-slot');
@@ -1906,34 +2508,37 @@ document.addEventListener("DOMContentLoaded", function() {
             odsContainer.style.cssText = "position: absolute; top: 2.2cqw; right: 2.5cqw; z-index: 1000;";
             document.getElementById('activeSlideSurface').appendChild(odsContainer);
         }
-        const isMpLinhaTempo = (tpl === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo");
+        const isMpLinhaTempo = (tpl === "modulos_pilares");
         if (tpl === "modulos_pilares") {
             renderMpOdsBadges(slide);
         }
-        odsContainer.innerHTML = isMpLinhaTempo ? '' : odsHtml;
-        odsContainer.style.display = (isMpLinhaTempo || !odsHtml) ? 'none' : 'block';
+        const videoFooterBar = document.getElementById("videoFooterBar");
+        const videoFooterLogos = document.getElementById("videoFooterLogos");
+        const videoFooterOds = document.getElementById("videoFooterOds");
+        if (videoFooterBar && videoFooterLogos && videoFooterOds) {
+            if (isVideoRodape) {
+                videoFooterBar.style.display = "flex";
+                videoFooterLogos.innerHTML = logosHtml || "";
+                videoFooterOds.innerHTML = odsHtml || "";
+            } else {
+                videoFooterBar.style.display = "none";
+                videoFooterLogos.innerHTML = "";
+                videoFooterOds.innerHTML = "";
+            }
+        }
+        const suppressGlobalOds = isMpLinhaTempo || isVideoRodape;
+        odsContainer.innerHTML = suppressGlobalOds ? '' : odsHtml;
+        odsContainer.style.display = (suppressGlobalOds || !odsHtml) ? 'none' : 'block';
 
-        // Reset all specific slot containers
-        if(globalContainer) globalContainer.innerHTML = '';
+        // Reset all specific slot containers (QR Code sempre vai no container global, nunca sobre a imagem)
+        if(globalContainer) {
+            globalContainer.innerHTML = qrHtml ? combinedHtml : '';
+            globalContainer.style.display = qrHtml ? 'flex' : 'none';
+        }
         if(itOdsSlot) itOdsSlot.innerHTML = '';
         if(itQrSlot) itQrSlot.innerHTML = '';
         const oldInd = document.getElementById('dyn-ind-slots');
         if(oldInd) oldInd.remove();
-
-        if (tpl === "capa" || tpl === "grafico" || tpl === "encerramento" || tpl === "apresentador" || tpl === "premios_marcos" || tpl === "video") {
-            if(globalContainer) globalContainer.innerHTML = combinedHtml;
-        } else if (tpl === "imagem_texto") {
-            // itOdsSlot is no longer used for ODS, but we can leave it empty
-            if(itQrSlot) itQrSlot.innerHTML = qrHtml;
-        } else if (tpl === "indicadores") {
-            if(indContent) {
-                const w = document.createElement("div");
-                w.id = "dyn-ind-slots";
-                w.style.cssText = "position: absolute; bottom: 1.5cqw; right: 1.5cqw; z-index: 1000;";
-                w.innerHTML = combinedHtml;
-                indContent.appendChild(w);
-            }
-        }
 
         applySlideGridPositions(slide);
     }
@@ -1946,7 +2551,7 @@ document.addEventListener("DOMContentLoaded", function() {
         "middle-left", "middle-center", "middle-right",
         "bottom-left", "bottom-center", "bottom-right"
     ];
-    const VALID_CORNERS_4 = ["top-left", "top-right", "bottom-left", "bottom-right"];
+    const VALID_CORNERS_4 = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
 
     function resetGridInlineStyles(el) {
         if (!el) return;
@@ -2066,12 +2671,12 @@ document.addEventListener("DOMContentLoaded", function() {
     const TOP_AND_MIDDLE = ["top-left", "top-center", "top-right", "middle-left", "middle-center", "middle-right"];
 
     function getTemplateGridRules(tpl, slide) {
-        const isMpLinha = (tpl === "modulos_pilares" && (!slide || (slide.mp_estilo || "linha_tempo") === "linha_tempo"));
+        const isMpLinha = (tpl === "modulos_pilares");
         const rulesMap = {
             capa: {
                 mode: "nine-grid",
                 badge: "Capa: todas as 9 posições",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: VALID_GRID_9,
                 posTexto: VALID_GRID_9,
                 posImagem: [],
@@ -2083,7 +2688,7 @@ document.addEventListener("DOMContentLoaded", function() {
             grafico: {
                 mode: "header-align",
                 badge: "Gráfico: Esq / Centro / Dir",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: [],
@@ -2095,7 +2700,7 @@ document.addEventListener("DOMContentLoaded", function() {
             indicadores: {
                 mode: "header-align",
                 badge: "Indicadores: Esq / Centro / Dir",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: [],
@@ -2107,43 +2712,44 @@ document.addEventListener("DOMContentLoaded", function() {
             modulos_pilares: {
                 mode: "header-align",
                 badge: "Módulos: Esq / Centro / Dir",
-                cornersBadge: isMpLinha ? "Logos no topo • ODS rodapé" : "4 cantos",
+                cornersBadge: isMpLinha ? "Logos no topo • ODS rodapé" : "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: isMpLinha ? LEFT_RIGHT_ONLY : [],
-                posLogos: isMpLinha ? ["top-left", "top-right"] : VALID_CORNERS_4,
-                posOds: isMpLinha ? ["bottom-left", "bottom-right"] : VALID_CORNERS_4,
+                posLogos: isMpLinha ? ["top-left", "top-center", "top-right"] : VALID_CORNERS_4,
+                posOds: isMpLinha ? ["bottom-left", "bottom-center", "bottom-right"] : VALID_CORNERS_4,
                 defaultLogos: isMpLinha ? "top-right" : "top-left",
                 defaultOds: isMpLinha ? "bottom-right" : "top-right"
             },
             imagem_texto: {
                 mode: "column-split",
                 badge: "Imagem: Esq/Dir • Texto na coluna",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: LEFT_RIGHT_ONLY,
                 posLogos: VALID_CORNERS_4,
                 posOds: VALID_CORNERS_4,
-                defaultLogos: "top-left",
-                defaultOds: "top-right"
+                defaultLogos: (!slide || slide.itLayout !== "lado") ? "top-right" : "top-left",
+                defaultOds: (!slide || slide.itLayout !== "lado") ? "bottom-right" : "top-right"
             },
             apresentador: {
                 mode: "column-split",
                 badge: "Foto: Esq/Dir • Bio na coluna",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: LEFT_RIGHT_ONLY,
                 posLogos: VALID_CORNERS_4,
                 posOds: VALID_CORNERS_4,
                 defaultLogos: "top-left",
-                defaultOds: "top-right"
+                defaultOds: "top-right",
+                defaultQr: "top-right"
             },
             premios_marcos: {
                 mode: "header-align",
                 badge: "Prêmios: Esq / Centro / Dir",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: [],
@@ -2155,7 +2761,7 @@ document.addEventListener("DOMContentLoaded", function() {
             mapa: {
                 mode: "header-align",
                 badge: "Mapa: Topo (Esq / Centro / Dir)",
-                cornersBadge: "4 cantos",
+                cornersBadge: "Topo e rodapé",
                 posTitulo: TOP_ROW_ONLY,
                 posTexto: TOP_ROW_ONLY,
                 posImagem: [],
@@ -2167,19 +2773,19 @@ document.addEventListener("DOMContentLoaded", function() {
             encerramento: {
                 mode: "nine-grid",
                 badge: "Encerramento: Topo ou Centro",
-                cornersBadge: "Logos no topo",
+                cornersBadge: "Topo ou rodapé",
                 posTitulo: TOP_AND_MIDDLE,
                 posTexto: TOP_AND_MIDDLE,
                 posImagem: [],
-                posLogos: ["top-left", "top-right"],
+                posLogos: VALID_CORNERS_4,
                 posOds: VALID_CORNERS_4,
-                defaultLogos: "top-left",
+                defaultLogos: "bottom-center",
                 defaultOds: "top-right"
             },
             video: {
                 mode: "nine-grid",
                 badge: "Vídeo: Título em 9 posições",
-                cornersBadge: "Logos & ODS nos 4 cantos",
+                cornersBadge: "Logos & ODS topo/rodapé",
                 posTitulo: VALID_GRID_9,
                 posTexto: [],
                 posImagem: [],
@@ -2189,7 +2795,12 @@ document.addEventListener("DOMContentLoaded", function() {
                 defaultOds: "top-right"
             }
         };
-        return rulesMap[tpl] || rulesMap.capa;
+        const chosen = rulesMap[tpl] || rulesMap.capa;
+        return {
+            ...chosen,
+            posQr: VALID_CORNERS_4,
+            defaultQr: chosen.defaultQr || "bottom-right"
+        };
     }
 
     function applyHeaderAlignToText(el, pos) {
@@ -2226,6 +2837,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const posImagem = rules.posImagem.includes(slide.posImagem) ? slide.posImagem : "";
         const posLogos = rules.posLogos.includes(slide.posLogos) ? slide.posLogos : rules.defaultLogos;
         const posOds = rules.posOds.includes(slide.posOds) ? slide.posOds : rules.defaultOds;
+        const posQr = rules.posQr.includes(slide.posQr) ? slide.posQr : rules.defaultQr;
 
         const isAbsoluteNineGrid = (rules.mode === "nine-grid");
 
@@ -2239,7 +2851,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (posImagem && isAbsoluteNineGrid) surface.setAttribute("data-has-pos-imagem", "1");
         else surface.removeAttribute("data-has-pos-imagem");
 
-        const isMpLinhaTempo = (tpl === "modulos_pilares" && (slide.mp_estilo || "linha_tempo") === "linha_tempo");
+        const isMpLinhaTempo = (tpl === "modulos_pilares");
         const effectivePosLogos = (isMpLinhaTempo && !rules.posLogos.includes(slide.posLogos))
             ? "top-right"
             : posLogos;
@@ -2261,15 +2873,15 @@ document.addEventListener("DOMContentLoaded", function() {
         });
         const itWrapper = surface.querySelector(".layout-imagem-texto .it-content-wrapper");
         const itLeft = surface.querySelector(".layout-imagem-texto .it-left");
-        const apresRow = surface.querySelector(".layout-apresentador .apres-content-row, .layout-apresentador");
-        const apresLeftCol = surface.querySelector(".layout-apresentador .apres-left-col");
+        const apresRow = surface.querySelector(".layout-apresentador .apres-editorial-grid, .layout-apresentador .apres-content-row, .layout-apresentador");
+        const apresLeftCol = surface.querySelector(".layout-apresentador .apres-photo-col, .layout-apresentador .apres-left-col");
         const mpBgWrap = surface.querySelector(".mp-bg-image-wrapper");
         const mpTopRow = surface.querySelector(".mp-top-bar-row");
         const mpFooterRow = surface.querySelector(".mp-footer-row");
         resetGridInlineStyles(itLeft);
         resetGridInlineStyles(apresLeftCol);
         if (itWrapper) itWrapper.style.removeProperty("flex-direction");
-        if (apresRow && apresRow.classList.contains("apres-content-row")) apresRow.style.removeProperty("flex-direction");
+        if (apresRow && (apresRow.classList.contains("apres-editorial-grid") || apresRow.classList.contains("apres-content-row"))) apresRow.style.removeProperty("flex-direction");
         if (mpTopRow) mpTopRow.style.removeProperty("flex-direction");
         if (mpFooterRow) mpFooterRow.style.removeProperty("flex-direction");
 
@@ -2277,7 +2889,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (mpBgWrap) {
             mpBgWrap.style.top = "0";
             mpBgWrap.style.bottom = "0";
-            mpBgWrap.style.width = "38%";
+            mpBgWrap.style.width = (tpl === "modulos_pilares" && slide.mpFaixaNitida) ? "36%" : "38%";
             mpBgWrap.style.height = "auto";
             mpBgWrap.style.transform = "none";
             if (posImagem === "middle-right") {
@@ -2294,7 +2906,14 @@ document.addEventListener("DOMContentLoaded", function() {
         if (rules.mode === "header-align" || rules.mode === "column-split") {
             // Alinhamento limpo no fluxo do cabeçalho/coluna (Esquerda / Centro / Direita) — ZERO sobreposição!
             if (posTitulo) {
-                layout.querySelectorAll(".preview-titulo").forEach(el => applyHeaderAlignToText(el, posTitulo));
+                layout.querySelectorAll(".preview-titulo").forEach(el => {
+                    applyHeaderAlignToText(el, posTitulo);
+                    if (tpl === "imagem_texto" && slide.itLayout !== "lado" && el.id === "itMainTitle") {
+                        el.style.removeProperty("width");
+                        el.style.removeProperty("margin-left");
+                        el.style.removeProperty("margin-right");
+                    }
+                });
             }
             if (posTexto) {
                 layout.querySelectorAll(".preview-subtitulo").forEach(el => applyHeaderAlignToText(el, posTexto));
@@ -2335,48 +2954,126 @@ document.addEventListener("DOMContentLoaded", function() {
         if (posImagem && tpl !== "video") {
             if (tpl === "imagem_texto" && itWrapper) {
                 itWrapper.style.flexDirection = (posImagem === "middle-right") ? "row-reverse" : "row";
+                const itLayoutNode = surface.querySelector(".layout-imagem-texto");
+                if (itLayoutNode) itLayoutNode.classList.toggle("it-media-right", posImagem === "middle-right");
             } else if (tpl === "apresentador" && apresLeftCol && apresLeftCol.parentElement) {
                 apresLeftCol.parentElement.style.flexDirection = (posImagem === "middle-right") ? "row-reverse" : "row";
             } else if (tpl === "modulos_pilares" && mpBgWrap) {
                 const mpBgOverlay = document.getElementById("mpBgOverlay");
                 const bgHex = slide.corFundo || "#ffffff";
-                const isDarkBg = isDarkHexColor(bgHex);
-                if (mpBgOverlay) {
+                const bodyBgImg = slide.bgGeral || slide.bgCapa || "";
+                const filtro = slide.filtroFundo || "nenhum";
+                const isDarkBg = isDarkBgSurface(bgHex, bodyBgImg, filtro);
+                const edgeColor = (!!bodyBgImg || isLightFilter(filtro)) ? "transparent" : bgHex;
+                if (mpBgOverlay && !slide.mpFaixaNitida) {
                     const fadeDir = (posImagem === "middle-right") ? "to left" : "to right";
                     mpBgOverlay.style.background = isDarkBg
-                        ? `linear-gradient(${fadeDir}, rgba(8, 16, 38, 0.15) 0%, rgba(8, 16, 38, 0.65) 62%, ${bgHex} 100%)`
-                        : `linear-gradient(${fadeDir}, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.78) 65%, ${bgHex} 100%)`;
+                        ? `linear-gradient(${fadeDir}, rgba(8, 16, 38, 0.15) 0%, rgba(8, 16, 38, 0.65) 62%, ${edgeColor} 100%)`
+                        : `linear-gradient(${fadeDir}, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.78) 65%, ${edgeColor} 100%)`;
                 }
             }
         }
 
         // 5. Aplicar posição dos ODS (estritamente cantos permitidos)
+        const odsAtivo = Boolean(slide.ods && Array.isArray(slide.odsNums) && slide.odsNums.length > 0);
+        activeSlideSurface.dataset.hasOds = odsAtivo ? "1" : "0";
+        activeSlideSurface.dataset.posOds = posOds;
         const odsContainer = document.getElementById("global-ods-top-right");
         if (odsContainer) {
             const hasLogos = Array.isArray(slide.logos) && slide.logos.length > 0;
             const effectiveLogosCorner = effectivePosLogos || rules.defaultLogos;
             const collidesWithLogos = hasLogos && (posOds === effectiveLogosCorner);
-            const vOffset = collidesWithLogos ? "8.2cqw" : "2.2cqw";
+            const encBottomClear = (tpl === "encerramento" && posOds.startsWith("bottom-")) ? "9.5cqw" : null;
+            const vOffset = encBottomClear || (collidesWithLogos ? "8.2cqw" : "2.2cqw");
 
             odsContainer.style.top = "auto";
             odsContainer.style.bottom = "auto";
             odsContainer.style.left = "auto";
             odsContainer.style.right = "auto";
+            odsContainer.style.marginLeft = "0";
+            odsContainer.style.marginRight = "0";
+            odsContainer.style.width = "auto";
             odsContainer.style.removeProperty("transform");
             odsContainer.style.removeProperty("transform-origin");
 
             if (posOds === "top-left") {
                 odsContainer.style.top = vOffset;
                 odsContainer.style.left = "2.5cqw";
+            } else if (posOds === "top-center") {
+                odsContainer.style.top = vOffset;
+                odsContainer.style.left = "0";
+                odsContainer.style.right = "0";
+                odsContainer.style.width = "fit-content";
+                odsContainer.style.marginLeft = "auto";
+                odsContainer.style.marginRight = "auto";
             } else if (posOds === "top-right") {
                 odsContainer.style.top = vOffset;
                 odsContainer.style.right = "2.5cqw";
             } else if (posOds === "bottom-left") {
                 odsContainer.style.bottom = vOffset;
                 odsContainer.style.left = "2.5cqw";
+            } else if (posOds === "bottom-center") {
+                odsContainer.style.bottom = vOffset;
+                odsContainer.style.left = "0";
+                odsContainer.style.right = "0";
+                odsContainer.style.width = "fit-content";
+                odsContainer.style.marginLeft = "auto";
+                odsContainer.style.marginRight = "auto";
             } else if (posOds === "bottom-right") {
                 odsContainer.style.bottom = vOffset;
                 odsContainer.style.right = "2.5cqw";
+            }
+        }
+
+        // 5b. Aplicar posição do QR Code (mesmo sistema de 6 posições: Topo e Rodapé)
+        const qrContainer = surface.querySelector(".global-slots-container");
+        activeSlideSurface.dataset.hasQr = slide.qr ? "1" : "0";
+        activeSlideSurface.dataset.posQr = posQr;
+        if (qrContainer) {
+            const hasLogos = Array.isArray(slide.logos) && slide.logos.length > 0;
+            const isVideoRodapeQr = (tpl === "video" && slide.videoLayout === "rodape_branco");
+            const effectiveLogosCorner = effectivePosLogos || rules.defaultLogos;
+            const collidesLogos = hasLogos && !isVideoRodapeQr && (posQr === effectiveLogosCorner);
+            const collidesOds = odsAtivo && !isMpLinhaTempo && !isVideoRodapeQr && (posQr === posOds);
+            const encBottomClear = (tpl === "encerramento" && posQr.startsWith("bottom-"))
+                ? "9.5cqw"
+                : ((isVideoRodapeQr && posQr.startsWith("bottom-")) ? "8.8cqw" : null);
+            const qrVOffset = encBottomClear || ((collidesLogos && collidesOds) ? "13.5cqw" : ((collidesLogos || collidesOds) ? "7.8cqw" : "2.2cqw"));
+
+            qrContainer.style.top = "auto";
+            qrContainer.style.bottom = "auto";
+            qrContainer.style.left = "auto";
+            qrContainer.style.right = "auto";
+            qrContainer.style.marginLeft = "0";
+            qrContainer.style.marginRight = "0";
+            qrContainer.style.width = "auto";
+
+            if (posQr === "top-left") {
+                qrContainer.style.top = qrVOffset;
+                qrContainer.style.left = "2.5cqw";
+            } else if (posQr === "top-center") {
+                qrContainer.style.top = qrVOffset;
+                qrContainer.style.left = "0";
+                qrContainer.style.right = "0";
+                qrContainer.style.width = "fit-content";
+                qrContainer.style.marginLeft = "auto";
+                qrContainer.style.marginRight = "auto";
+            } else if (posQr === "top-right") {
+                qrContainer.style.top = qrVOffset;
+                qrContainer.style.right = "2.5cqw";
+            } else if (posQr === "bottom-left") {
+                qrContainer.style.bottom = qrVOffset;
+                qrContainer.style.left = "2.5cqw";
+            } else if (posQr === "bottom-center") {
+                qrContainer.style.bottom = qrVOffset;
+                qrContainer.style.left = "0";
+                qrContainer.style.right = "0";
+                qrContainer.style.width = "fit-content";
+                qrContainer.style.marginLeft = "auto";
+                qrContainer.style.marginRight = "auto";
+            } else {
+                qrContainer.style.bottom = qrVOffset;
+                qrContainer.style.right = "2.5cqw";
             }
         }
 
@@ -2475,27 +3172,38 @@ document.addEventListener("DOMContentLoaded", function() {
                 el.style.removeProperty("transform");
                 el.style.removeProperty("transform-origin");
             }
-            if (el.classList.contains("global-slots-container")) {
-                el.style.right = "12px";
-                el.style.left = "auto";
-                el.style.bottom = "12px";
-            }
         });
 
         // Restaura tamanhos de fonte configurados pelo usuário antes de recalcular colisões
         const titleEl = layout.querySelector(".preview-titulo");
         const subtitleEl = layout.querySelector(".preview-subtitulo");
-        if (titleEl && slide.tamanhoTitulo) {
-            titleEl.style.setProperty("font-size", `${slide.tamanhoTitulo}cqw`, "important");
+        const isPrem = (tpl === "premios_marcos");
+        const isItTopo = (tpl === "imagem_texto" && (slide.itLayout || "topo") !== "lado");
+        const effectiveTamTit = (isPrem && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0))
+            ? 3.1
+            : ((isItTopo && (!slide.tamanhoTitulo || Number(slide.tamanhoTitulo) === 4.0)) ? 2.8 : slide.tamanhoTitulo);
+        const effectiveTamSub = (isPrem && (!slide.tamanhoSubtitulo || Number(slide.tamanhoSubtitulo) === 1.8))
+            ? 1.15
+            : slide.tamanhoSubtitulo;
+        if (titleEl && effectiveTamTit) {
+            titleEl.style.setProperty("font-size", `${effectiveTamTit}cqw`, "important");
         }
-        if (subtitleEl && slide.tamanhoSubtitulo) {
-            subtitleEl.style.setProperty("font-size", `${slide.tamanhoSubtitulo}cqw`, "important");
+        if (subtitleEl && effectiveTamSub) {
+            subtitleEl.style.setProperty("font-size", `${effectiveTamSub}cqw`, "important");
         }
 
-        const logosEl = layout.querySelector(".slide-top-brand");
+        const logosEl = (tpl === "encerramento" && layout.dataset && layout.dataset.encLogosFooter === "1")
+            ? document.getElementById("encFooterLogos")
+            : layout.querySelector(".slide-top-brand");
         const odsEl = document.getElementById("global-ods-top-right");
         const qrEl = surface.querySelector(".global-slots-container");
         const imageEl = layout.querySelector(".grid-positioned-image");
+
+        const skipLogoCollisionShift = (
+            (tpl === "capa" && surface.dataset.capaSplitLogos === "1") ||
+            (tpl === "imagem_texto" && slide.itLayout !== "lado" && ["top-left", "top-right"].includes(surface.getAttribute("data-pos-logos") || "top-right")) ||
+            (tpl === "encerramento" && layout.dataset && layout.dataset.encLogosFooter === "1")
+        );
 
         const hasVisibleLogos = isElementVisibleOnSlide(logosEl) && logosEl.innerHTML.trim() !== "";
         const hasVisibleTitle = isElementVisibleOnSlide(titleEl);
@@ -2505,7 +3213,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const hasVisibleImg = isElementVisibleOnSlide(imageEl);
 
         // 2. Reserva safe-zone dinâmica baseada na altura real das logos absolutas
-        if (hasVisibleLogos && surface.getAttribute("data-has-pos-logos") === "1") {
+        if (hasVisibleLogos && !skipLogoCollisionShift && surface.getAttribute("data-has-pos-logos") === "1") {
             const logoPos = surface.getAttribute("data-pos-logos") || "top-left";
             const lr = logosEl.getBoundingClientRect();
             const safeCqw = Math.max(5.8, Math.min(13.5, (lr.height / sRect.width) * 100 + 3.4));
@@ -2520,7 +3228,7 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         // 3. REGRA CRÍTICA: LOGOS NUNCA PODEM FICAR EM CIMA DO TÍTULO (OU SUBTÍTULO)
-        if (hasVisibleLogos && (hasVisibleTitle || hasVisibleSubtitle)) {
+        if (hasVisibleLogos && !skipLogoCollisionShift && (hasVisibleTitle || hasVisibleSubtitle)) {
             let lRect = logosEl.getBoundingClientRect();
             let tRect = hasVisibleTitle ? titleEl.getBoundingClientRect() : null;
             let subRect = hasVisibleSubtitle ? subtitleEl.getBoundingClientRect() : null;
@@ -2612,8 +3320,8 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
                 } else {
                     // Sem espaço abaixo: reduz levemente as fontes para caber sem sobrepor
-                    const curTit = parseFloat(slide.tamanhoTitulo) || 4.0;
-                    const curSub = parseFloat(slide.tamanhoSubtitulo) || 1.8;
+                    const curTit = parseFloat(effectiveTamTit) || 4.0;
+                    const curSub = parseFloat(effectiveTamSub) || 1.8;
                     titleEl.style.setProperty("font-size", `${Math.max(2.0, curTit * 0.78).toFixed(2)}cqw`, "important");
                     subtitleEl.style.setProperty("font-size", `${Math.max(1.0, curSub * 0.82).toFixed(2)}cqw`, "important");
                     tRect = titleEl.getBoundingClientRect();
@@ -2689,23 +3397,8 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         }
 
-        // 7. REGRA: QR CODE NUNCA SOBRE ODS OU LOGOS
-        if (hasVisibleQr) {
-            const qRect = qrEl.getBoundingClientRect();
-            const oRect = hasVisibleOds ? odsEl.getBoundingClientRect() : null;
-            const lRect = hasVisibleLogos ? logosEl.getBoundingClientRect() : null;
-            if ((oRect && rectsOverlap(qRect, oRect, 5)) || (lRect && rectsOverlap(qRect, lRect, 5))) {
-                qrEl.setAttribute("data-ao-adjusted", "1");
-                if (oRect && rectsOverlap(qRect, oRect, 5)) {
-                    const offsetRight = Math.ceil((sRect.right - oRect.left) + 10);
-                    qrEl.style.right = `${offsetRight}px`;
-                    qrEl.style.left = "auto";
-                } else if (lRect && rectsOverlap(qRect, lRect, 5)) {
-                    qrEl.style.left = "14px";
-                    qrEl.style.right = "auto";
-                }
-            }
-        }
+        // 7. REGRA: QR CODE respeita estritamente a posição posQr escolhida pelo usuário
+        // (o deslocamento vertical anti-colisão já é calculado em applySlideGridPositions)
     }
 
     // Revalida colisões automaticamente se o canvas do editor mudar de tamanho
@@ -2757,7 +3450,8 @@ document.addEventListener("DOMContentLoaded", function() {
             posTexto: rules.posTexto.includes(slide.posTexto) ? slide.posTexto : "",
             posImagem: rules.posImagem.includes(slide.posImagem) ? slide.posImagem : "",
             posLogos: rules.posLogos.includes(slide.posLogos) ? slide.posLogos : rules.defaultLogos,
-            posOds: rules.posOds.includes(slide.posOds) ? slide.posOds : rules.defaultOds
+            posOds: rules.posOds.includes(slide.posOds) ? slide.posOds : rules.defaultOds,
+            posQr: rules.posQr.includes(slide.posQr) ? slide.posQr : rules.defaultQr
         };
 
         document.querySelectorAll(".pos-grid-matrix").forEach(matrix => {
@@ -2789,7 +3483,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const allowedList = rules[target] || [];
             if (!allowedList.includes(pos)) return;
 
-            if (target === "posLogos" || target === "posOds") {
+            if (target === "posLogos" || target === "posOds" || target === "posQr") {
                 slide[target] = pos;
             } else {
                 // Permite alternar (clicar na mesma posição ativa restaura para o padrão do template)
@@ -2813,11 +3507,142 @@ document.addEventListener("DOMContentLoaded", function() {
             slide.posImagem = "";
             slide.posLogos = rules.defaultLogos;
             slide.posOds = rules.defaultOds;
+            slide.posQr = rules.defaultQr;
             applySlideGridPositions(slide);
             syncPosicaoGridUI(slide);
             updateActiveThumbnail();
         });
     }
+
+    const CHART_PALETA_SIT = ["#86ad44", "#e59a1a", "#c0392b", "#1e78b4", "#0e9f87", "#233645", "#0052ff", "#39afd3", "#7c3aed", "#f59e0b"];
+
+    function formatarValorChartLabel(rawVal, unit) {
+        const num = Number(rawVal);
+        if (!isFinite(num)) return "";
+        const formatted = Number.isInteger(num)
+            ? num.toLocaleString("pt-BR")
+            : num.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        const u = String(unit || "").trim();
+        return u ? `${formatted} ${u}` : formatted;
+    }
+
+    function cbParseColorLuminance(colorStr) {
+        if (!colorStr || typeof colorStr !== "string") return null;
+        const c = colorStr.trim();
+        if (c.startsWith("#")) {
+            const hex = c.slice(1);
+            const full = hex.length === 3 ? hex.split("").map(ch => ch + ch).join("") : hex.slice(0, 6);
+            if (full.length !== 6) return null;
+            const r = parseInt(full.slice(0, 2), 16);
+            const g = parseInt(full.slice(2, 4), 16);
+            const b = parseInt(full.slice(4, 6), 16);
+            if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
+            return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        }
+        const m = c.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+        if (m) {
+            return (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) / 255;
+        }
+        return null;
+    }
+
+    function cbChooseChartLabelColor(candidateColor, isDarkBg) {
+        const lum = cbParseColorLuminance(candidateColor);
+        const fallback = isDarkBg ? "#f8fafc" : "#0f172a";
+        if (lum === null) return fallback;
+        const bgLum = isDarkBg ? 0.06 : 0.96;
+        const contrast = (Math.max(lum, bgLum) + 0.05) / (Math.min(lum, bgLum) + 0.05);
+        return contrast >= 2.8 ? candidateColor : fallback;
+    }
+
+    const cbValueLabelsPlugin = {
+        id: "cbValueLabels",
+        afterDatasetsDraw(chart, args, pluginOptions) {
+            if (!pluginOptions || pluginOptions.enabled === false) return;
+            const ctx = chart.ctx;
+            const isDarkBg = Boolean(pluginOptions.isDarkBg);
+            const unit = String(pluginOptions.unit || "").trim();
+            const isMulticor = Boolean(pluginOptions.multicor);
+            const chartArea = chart.chartArea || { top: 0, bottom: chart.height, left: 0, right: chart.width };
+            const fontSize = Math.max(10, Math.min(16, Math.round((chart.width || 600) * 0.017)));
+
+            ctx.save();
+            ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+
+            (chart.data.datasets || []).forEach((dataset, dsIndex) => {
+                const meta = chart.getDatasetMeta(dsIndex);
+                if (!meta || meta.hidden) return;
+                const isHorizontalBar = (meta.type === "bar" && chart.options && chart.options.indexAxis === "y");
+                const isPieLike = (meta.type === "pie" || meta.type === "doughnut");
+
+                (meta.data || []).forEach((el, idx) => {
+                    const rawVal = dataset.data[idx];
+                    if (rawVal === null || rawVal === undefined || rawVal === "" || isNaN(Number(rawVal))) return;
+                    const labelTxt = formatarValorChartLabel(rawVal, unit);
+                    if (!labelTxt) return;
+
+                    let candidateColor = dataset.borderColor || dataset.backgroundColor;
+                    if (Array.isArray(dataset.backgroundColor) && dataset.backgroundColor[idx]) {
+                        candidateColor = dataset.backgroundColor[idx];
+                    } else if (Array.isArray(dataset.pointBackgroundColor) && dataset.pointBackgroundColor[idx]) {
+                        candidateColor = dataset.pointBackgroundColor[idx];
+                    }
+
+                    const isNeg = Number(rawVal) < 0;
+                    const haloStroke = isDarkBg ? "rgba(15, 23, 42, 0.88)" : "rgba(255, 255, 255, 0.94)";
+
+                    if (isPieLike) {
+                        const pos = typeof el.tooltipPosition === "function" ? el.tooltipPosition() : { x: el.x, y: el.y };
+                        const sliceLum = cbParseColorLuminance(candidateColor);
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillStyle = (sliceLum !== null && sliceLum > 0.58) ? "#0f172a" : "#ffffff";
+                        ctx.fillText(labelTxt, pos.x, pos.y);
+                        return;
+                    }
+
+                    if (isHorizontalBar) {
+                        const xPos = isNeg ? Math.max(4, el.x - 6) : Math.min(chart.width - 6, el.x + 6);
+                        const yPos = el.y;
+                        ctx.textAlign = isNeg ? "right" : "left";
+                        ctx.textBaseline = "middle";
+                        ctx.lineJoin = "round";
+                        ctx.lineWidth = 3;
+                        ctx.strokeStyle = haloStroke;
+                        ctx.strokeText(labelTxt, xPos, yPos);
+                        ctx.fillStyle = isMulticor ? cbChooseChartLabelColor(candidateColor, isDarkBg) : (isDarkBg ? "#f8fafc" : "#0f172a");
+                        ctx.fillText(labelTxt, xPos, yPos);
+                        return;
+                    }
+
+                    const xPos = el.x;
+                    if (meta.type === "bar") {
+                        const yPos = isNeg ? Math.min(chart.height - fontSize - 4, el.y + 5) : Math.max(fontSize + 4, el.y - 6);
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = isNeg ? "top" : "bottom";
+                        ctx.lineJoin = "round";
+                        ctx.lineWidth = 3;
+                        ctx.strokeStyle = haloStroke;
+                        ctx.strokeText(labelTxt, xPos, yPos);
+                        ctx.fillStyle = isMulticor ? cbChooseChartLabelColor(candidateColor, isDarkBg) : (isDarkBg ? "#f8fafc" : "#0f172a");
+                        ctx.fillText(labelTxt, xPos, yPos);
+                    } else {
+                        const yPos = Math.max(fontSize + 4, el.y - 10);
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "bottom";
+                        ctx.lineJoin = "round";
+                        ctx.lineWidth = 3.5;
+                        ctx.strokeStyle = haloStroke;
+                        ctx.strokeText(labelTxt, xPos, yPos);
+                        ctx.fillStyle = isMulticor ? cbChooseChartLabelColor(candidateColor, isDarkBg) : (isDarkBg ? "#f8fafc" : "#0f172a");
+                        ctx.fillText(labelTxt, xPos, yPos);
+                    }
+                });
+            });
+
+            ctx.restore();
+        }
+    };
 
         function renderChart(slide) {
         if (slideChartInstance) {
@@ -2848,7 +3673,8 @@ document.addEventListener("DOMContentLoaded", function() {
         const ctx = document.getElementById('slideChart');
         if (!ctx) return;
 
-        let type = slide.chartType || "line";
+        let type = (slide.chartType === "bar" || slide.chartType === "pie") ? "bar" : "line";
+        if (slide.chartType === "pie") slide.chartType = "bar";
         let data, options;
 
         let labels = [];
@@ -2900,66 +3726,171 @@ document.addEventListener("DOMContentLoaded", function() {
         const chartBoxTitle = document.querySelector('.gra-main-chart h4');
         if (chartBoxTitle) chartBoxTitle.textContent = nomeMetrica;
 
-        if (type === "line" || type === "bar") {
-            data = {
-                labels: labels,
-                datasets: [{
-                    label: nomeMetrica,
-                    data: valores,
-                    borderColor: corPrincipal,
-                    backgroundColor: type === "line" ? corPrincipal + '25' : corPrincipal,
-                    pointBackgroundColor: corPrincipal,
-                    borderWidth: type === "line" ? 3 : 0,
-                    tension: 0.35,
-                    fill: type === "line",
-                    borderRadius: type === "bar" ? 5 : 0
-                }]
-            };
-            options = {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return ` ${nomeMetrica}: ${context.parsed.y} ${unidadeMedida}`.trim();
-                            }
+        const mostrarValores = (slide.chartMostrarValores !== false && slide.chartMostrarValores !== "false");
+        const isMulticor = (slide.chartMulticor === true || slide.chartMulticor === "true");
+        const unitFinal = String((slide.chartFonte || 'manual') === 'manual' ? (slide.chartUnidade || '') : (slide.chartUnidade || unidadeMedida || '')).trim();
+        const isDarkBg = isDarkBgSurface(slide.corFundo, slide.bgGeral || slide.bgCapa, slide.filtroFundo || "nenhum");
+        const tickColor = isDarkBg ? "#cbd5e1" : "#64748b";
+        const gridColor = isDarkBg ? "rgba(255, 255, 255, 0.12)" : "#f1f5f9";
+
+        const barColors = isMulticor ? valores.map((_, i) => CHART_PALETA_SIT[i % CHART_PALETA_SIT.length]) : corPrincipal;
+
+        data = {
+            labels: labels,
+            datasets: [{
+                label: nomeMetrica,
+                data: valores,
+                borderColor: type === "bar" && isMulticor ? barColors : corPrincipal,
+                backgroundColor: type === "line" ? (corPrincipal + '25') : barColors,
+                pointBackgroundColor: type === "line" && isMulticor ? barColors : corPrincipal,
+                pointBorderColor: "#ffffff",
+                pointBorderWidth: 2,
+                pointRadius: type === "line" ? 5 : 0,
+                pointHoverRadius: 7,
+                borderWidth: type === "line" ? 3 : 0,
+                tension: 0.35,
+                fill: type === "line",
+                borderRadius: type === "bar" ? 5 : 0
+            }]
+        };
+        options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+                padding: { top: 28, right: 16, left: 8, bottom: 10 }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return ` ${nomeMetrica}: ${formatarValorChartLabel(context.parsed.y, unitFinal)}`.trim();
                         }
                     }
                 },
-                scales: {
-                    y: { beginAtZero: false, grid: { color: '#f1f5f9' }, border: { display: false } },
-                    x: { grid: { display: false }, border: { display: false } }
+                cbValueLabels: {
+                    enabled: mostrarValores,
+                    unit: unitFinal,
+                    isDarkBg: isDarkBg,
+                    multicor: isMulticor
                 }
-            };
-        } else if (type === "pie") {
-            const coresPie = slide.chartCor
-                ? [corPrincipal, corPrincipal + 'cc', corPrincipal + '99', corPrincipal + '66', corPrincipal + '44']
-                : ['#0052ff', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
-            data = {
-                labels: labels.slice(-5),
-                datasets: [{
-                    data: valores.slice(-5),
-                    backgroundColor: coresPie.slice(0, Math.min(valores.length, 5)),
-                    borderWidth: 2,
-                    borderColor: '#ffffff'
-                }]
-            };
-            options = {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
-                }
-            };
-        }
+            },
+            scales: {
+                y: { beginAtZero: false, grid: { color: gridColor }, border: { display: false }, ticks: { color: tickColor } },
+                x: { grid: { display: false }, border: { display: false }, ticks: { color: tickColor } }
+            }
+        };
 
         slideChartInstance = new Chart(ctx, {
             type: type,
             data: data,
-            options: options
+            options: options,
+            plugins: [cbValueLabelsPlugin]
         });
+    }
+
+    const SPLIT_BG_TEMPLATES = {
+        premios_marcos: { topo: "Faixa Superior", corpo: "Corpo do Slide" },
+        mapa: { topo: "Faixa Superior", corpo: "Área do Infográfico" },
+        modulos_pilares: { topo: "Faixa Lateral", corpo: "Corpo do Slide" },
+        imagem_texto: { topo: "Faixa Lateral", corpo: "Corpo do Slide" }
+    };
+    let activeBgZone = "corpo";
+
+    function getZoneMediaState(slide, zone) {
+        if (!slide) return { cor: "#ffffff", img: "" };
+        if (zone === "topo" && SPLIT_BG_TEMPLATES[slide.template]) {
+            if (slide.template === "premios_marcos") {
+                return { cor: slide.premiosHeaderCor || "#2e2a72", img: slide.premiosHeaderImg || "" };
+            }
+            if (slide.template === "mapa") {
+                return { cor: slide.mapaHeaderCor || "#ffffff", img: slide.mapaHeaderImg || "" };
+            }
+            if (slide.template === "modulos_pilares") {
+                return { cor: slide.mpLateralCor || "#0c2e4e", img: slide.mp_imagem || "" };
+            }
+            if (slide.template === "imagem_texto") {
+                return { cor: slide.itFaixaCor || "#0c2e4e", img: slide.itFaixaImg || "" };
+            }
+        }
+        return { cor: slide.corFundo || "#ffffff", img: slide.bgGeral || slide.bgCapa || "" };
+    }
+
+    function syncBgZoneUI(slide) {
+        const wrap = document.getElementById("bgZoneToggleWrap");
+        const btnTopo = document.getElementById("btnBgZoneTopo");
+        const btnCorpo = document.getElementById("btnBgZoneCorpo");
+        const labelCor = document.getElementById("labelCorFundoAtiva");
+        const inputBg = document.getElementById("inputCorFundo");
+        const bgThumb = document.getElementById("bgGeralThumbPreview");
+        const btnRemove = document.getElementById("btnRemoveBgGeral");
+        if (!slide) return;
+
+        const splitCfg = SPLIT_BG_TEMPLATES[slide.template];
+        if (!splitCfg) {
+            activeBgZone = "corpo";
+            if (wrap) wrap.style.display = "none";
+            if (labelCor) labelCor.textContent = "Cor de Fundo (Padrão Barueri)";
+        } else {
+            if (wrap) wrap.style.display = "block";
+            if (btnTopo) {
+                btnTopo.textContent = splitCfg.topo;
+                const isTopo = activeBgZone === "topo";
+                btnTopo.classList.toggle("active", isTopo);
+                btnTopo.classList.toggle("btn-primary", isTopo);
+                btnTopo.classList.toggle("btn-outline-primary", !isTopo);
+            }
+            if (btnCorpo) {
+                btnCorpo.textContent = splitCfg.corpo;
+                const isCorpo = activeBgZone !== "topo";
+                btnCorpo.classList.toggle("active", isCorpo);
+                btnCorpo.classList.toggle("btn-primary", isCorpo);
+                btnCorpo.classList.toggle("btn-outline-primary", !isCorpo);
+            }
+            if (labelCor) {
+                labelCor.textContent = activeBgZone === "topo"
+                    ? `Cor da ${splitCfg.topo}`
+                    : `Cor — ${splitCfg.corpo}`;
+            }
+        }
+
+        const st = getZoneMediaState(slide, activeBgZone);
+        if (inputBg) inputBg.value = st.cor || "#ffffff";
+        if (bgThumb) {
+            if (st.img) {
+                bgThumb.src = st.img;
+                bgThumb.style.display = "block";
+            } else {
+                bgThumb.style.display = "none";
+            }
+        }
+        if (btnRemove) btnRemove.style.display = st.img ? "block" : "none";
+    }
+
+    function aplicarMapaHeader(slide) {
+        const banner = document.getElementById("mapaHeaderBanner");
+        const shade = document.getElementById("mapaHeaderShade");
+        if (!banner || !slide) return;
+        let isHeaderDark = false;
+        if (slide.mapaHeaderImg) {
+            banner.style.background = "";
+            banner.style.backgroundImage = `url("${slide.mapaHeaderImg}")`;
+            banner.style.backgroundSize = "cover";
+            banner.style.backgroundPosition = "center";
+            if (shade) shade.style.display = "block";
+            isHeaderDark = true;
+        } else if (slide.mapaHeaderCor) {
+            banner.style.backgroundImage = "none";
+            banner.style.background = slide.mapaHeaderCor;
+            if (shade) shade.style.display = "none";
+            isHeaderDark = isDarkHexColor(slide.mapaHeaderCor);
+        } else {
+            banner.style.background = "linear-gradient(180deg, #ffffff 0%, #f8fafd 100%)";
+            if (shade) shade.style.display = "none";
+            isHeaderDark = false;
+        }
+        banner.classList.toggle("is-header-dark", isHeaderDark);
+        banner.classList.toggle("is-header-light", !isHeaderDark);
     }
 
     function updatePreviewMedia() {
@@ -2967,41 +3898,62 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!slide) return;
 
         // Tratar imagem de fundo global em camada dedicada (#slideBgLayer) + filtro/scrim (#slideBgOverlay)
-        const bgGeralThumbPreview = document.getElementById("bgGeralThumbPreview");
-        const btnRemoveBgGeral = document.getElementById("btnRemoveBgGeral");
         const slideBgLayer = document.getElementById("slideBgLayer");
         const bgUrl = slide.bgGeral || slide.bgCapa || "";
         const filtro = slide.filtroFundo || "nenhum";
+        const videoLayoutAtual = (slide.videoLayout === "smartphone" || slide.videoModo === "smartphone")
+            ? "smartphone"
+            : (slide.videoLayout === "rodape_branco" ? "rodape_branco" : "fullscreen");
+        const isVideoSlide = (slide.template === "video");
+        const isVideoPhone = (isVideoSlide && videoLayoutAtual === "smartphone");
+        const useDefaultPhoneBg = isVideoPhone && !bgUrl && (!slide.corFundo || slide.corFundo.toLowerCase() === "#ffffff");
 
         activeSlideSurface.dataset.filtroFundo = filtro;
         activeSlideSurface.style.backgroundImage = "";
-        activeSlideSurface.style.backgroundColor = slide.corFundo || "#ffffff";
 
-        if (bgUrl) {
-            if (slideBgLayer) {
-                slideBgLayer.style.backgroundImage = `url(${bgUrl})`;
-                slideBgLayer.style.opacity = "1";
-            } else {
-                activeSlideSurface.style.backgroundImage = `url(${bgUrl})`;
-                activeSlideSurface.style.backgroundSize = "cover";
-                activeSlideSurface.style.backgroundPosition = "center";
-            }
-            if (bgGeralThumbPreview) {
-                bgGeralThumbPreview.src = bgUrl;
-                bgGeralThumbPreview.style.display = "block";
-            }
-            if (btnRemoveBgGeral) btnRemoveBgGeral.style.display = "block";
-        } else {
+        if (isVideoSlide && !isVideoPhone) {
+            activeSlideSurface.style.backgroundColor = "#000000";
             if (slideBgLayer) {
                 slideBgLayer.style.backgroundImage = "";
                 slideBgLayer.style.opacity = "0";
             }
-            if (bgGeralThumbPreview) bgGeralThumbPreview.style.display = "none";
-            if (btnRemoveBgGeral) btnRemoveBgGeral.style.display = "none";
+        } else {
+            activeSlideSurface.style.backgroundColor = slide.corFundo || "#ffffff";
+            if (bgUrl) {
+                if (slideBgLayer) {
+                    slideBgLayer.style.backgroundImage = `url(${bgUrl})`;
+                    slideBgLayer.style.opacity = "1";
+                } else {
+                    activeSlideSurface.style.backgroundImage = `url(${bgUrl})`;
+                    activeSlideSurface.style.backgroundSize = "cover";
+                    activeSlideSurface.style.backgroundPosition = "center";
+                }
+            } else {
+                if (slideBgLayer) {
+                    slideBgLayer.style.backgroundImage = "";
+                    slideBgLayer.style.opacity = "0";
+                }
+            }
         }
 
-        const isDarkBg = isDarkHexColor(slide.corFundo) || (!!bgUrl && filtro !== "nenhum" && filtro !== "borrar") || filtro === "escurecer_75" || filtro === "escurecer_50" || filtro === "escurecer_borrar";
+        const isDarkBg = (isVideoSlide && (!isVideoPhone || useDefaultPhoneBg))
+            ? true
+            : isDarkBgSurface(slide.corFundo, bgUrl, filtro);
         activeSlideSurface.classList.toggle("is-dark-bg", isDarkBg);
+        activeSlideSurface.classList.toggle("is-light-video-surface", isVideoSlide && !isDarkBg);
+        if (layoutVideo) {
+            layoutVideo.classList.toggle("video-phone-default-bg", useDefaultPhoneBg);
+        }
+
+        if (slide.template === "premios_marcos") {
+            aplicarPremiosHeader(slide);
+        } else if (slide.template === "mapa") {
+            aplicarMapaHeader(slide);
+        } else if (slide.template === "modulos_pilares") {
+            syncPilaresSlide(slide);
+        }
+
+        syncBgZoneUI(slide);
 
         // Tratar imagem ou vídeo para Imagem + Texto + arredondamento configurável
         if (slide.template === "imagem_texto") {
@@ -3141,48 +4093,38 @@ document.addEventListener("DOMContentLoaded", function() {
         updateSlotsVisibility();
     }
 
-    const PREMIOS_ICONES = [
-        ["bi-trophy-fill", "Troféu"],
-        ["bi-award-fill", "Medalha"],
-        ["bi-globe-americas", "Globo"],
-        ["bi-patch-check-fill", "Selo"],
-        ["bi-star-fill", "Estrela"],
-        ["bi-lightbulb-fill", "Inovação"],
-        ["bi-building-check", "Instituição"],
-        ["bi-cpu-fill", "Tecnologia"]
-    ];
+    const PREMIOS_GRID_VALIDOS = ["2x2", "3x2", "4x2", "5x3", "5x4"];
+    const MAX_PREMIOS = 20;
 
-    function premiosGridColumns(qtd) {
-        if (qtd === 1) return "minmax(0, 60%)";
-        if (qtd === 3 || qtd >= 5) return "repeat(3, minmax(0, 1fr))";
-        return "repeat(2, minmax(0, 1fr))";
+    function resolverGridPremios(slide) {
+        const g = slide && slide.premiosGrid ? String(slide.premiosGrid) : "3x2";
+        return PREMIOS_GRID_VALIDOS.includes(g) ? g : "3x2";
     }
 
     function premiosCardsHtml(lista) {
-        const qtd = lista.length;
-        const compacto = qtd === 3 || qtd >= 5;
-        const iconSize = qtd <= 2 ? 5.6 : (compacto ? 4.3 : 5.2);
-        const iconFont = qtd <= 2 ? 2.6 : (compacto ? 1.95 : 2.4);
-        const padCard = qtd <= 2 ? "1.4cqw 1.6cqw" : (compacto ? "1.0cqw 1.15cqw" : "1.15cqw 1.35cqw");
-        const titSize = qtd <= 2 ? 1.55 : (compacto ? 1.18 : 1.38);
-        const catSize = qtd <= 2 ? 1.0 : (compacto ? 0.82 : 0.92);
-        const entSize = qtd <= 2 ? 0.95 : (compacto ? 0.78 : 0.86);
-        const anoSize = qtd <= 2 ? 0.9 : (compacto ? 0.76 : 0.84);
+        const defaultColors = ["#d97706", "#0052ff", "#10b981", "#7c3aed", "#06b6d4", "#ef4444"];
+        const defaultIcons = ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill", "bi-star-fill", "bi-lightbulb-fill"];
 
-        return lista.map((p, idx) => {
-            const cor = p.cor || ["#d97706", "#0052ff", "#10b981", "#7c3aed", "#06b6d4", "#ef4444"][idx % 6];
-            const icone = p.icone || ["bi-trophy-fill", "bi-globe-americas", "bi-award-fill", "bi-patch-check-fill", "bi-star-fill", "bi-lightbulb-fill"][idx % 6];
+        return (Array.isArray(lista) ? lista.slice(0, MAX_PREMIOS) : []).map((p, idx) => {
+            const cor = p.cor || defaultColors[idx % defaultColors.length];
+            const icone = p.icone || defaultIcons[idx % defaultIcons.length];
+            const imgUrl = (p.imagem || "").trim();
+            const nome = (p.nome || "Nome do Prêmio").trim();
+            const ano = (p.ano || "").trim();
+            const categoria = (p.categoria || "").trim();
+            const entidade = (p.entidade || "").trim();
             return `
-                <div style="position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-left: 0.48cqw solid ${cor}; border-radius: 1cqw; padding: ${padCard}; box-shadow: 0 0.35cqw 1cqw rgba(15, 23, 42, 0.07); display: flex; flex-direction: ${compacto ? 'column' : 'row'}; align-items: ${compacto ? 'flex-start' : 'center'}; gap: ${compacto ? '0.85cqw' : '1.2cqw'}; min-width: 0; height: 100%;">
-                    <div style="width: ${iconSize}cqw; height: ${iconSize}cqw; border-radius: ${p.imagem ? '0.85cqw' : '50%'}; background: ${p.imagem ? '#ffffff' : cor + '18'}; color: ${cor}; border: 0.18cqw solid ${cor}40; display: flex; align-items: center; justify-content: center; font-size: ${iconFont}cqw; flex-shrink: 0; overflow: hidden;">
-                        ${p.imagem ? `<img src="${p.imagem}" alt="" style="width: 100%; height: 100%; object-fit: contain; display: block;">` : `<i class="bi ${icone}"></i>`}
+                <div class="premio-editorial-item">
+                    <div class="premio-editorial-icon" style="color: ${cor};">
+                        ${imgUrl
+                            ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(nome)}">`
+                            : `<i class="bi ${escapeHtml(icone)}"></i>`}
                     </div>
-                    <div style="min-width: 0; flex: 1; padding-right: ${compacto ? '0' : '3.8cqw'}; width: 100%;">
-                        <div style="font-size: ${titSize}cqw; font-weight: 800; color: #0f172a; line-height: 1.2; margin-bottom: 0.25cqw; overflow-wrap: break-word;">${escapeHtml(p.nome || "Nome do Prêmio")}</div>
-                        <div style="font-size: ${catSize}cqw; font-weight: 700; color: ${cor}; line-height: 1.25; margin-bottom: 0.2cqw; overflow-wrap: break-word;">${escapeHtml(p.categoria || "Categoria")}</div>
-                        <div style="font-size: ${entSize}cqw; font-weight: 500; color: #64748b; line-height: 1.25; overflow-wrap: break-word;">${escapeHtml(p.entidade || "Entidade Concedente")}</div>
+                    <div class="premio-editorial-body">
+                        <div class="premio-editorial-title">${escapeHtml(nome)}${ano ? `<span class="premio-editorial-year">• ${escapeHtml(ano)}</span>` : ""}</div>
+                        ${categoria ? `<div class="premio-editorial-cat" style="color: ${cor};">${escapeHtml(categoria)}</div>` : ""}
+                        ${entidade ? `<div class="premio-editorial-ent">${escapeHtml(entidade)}</div>` : ""}
                     </div>
-                    <span style="position: absolute; top: 0.65cqw; right: 0.8cqw; background: #0b1f4d; color: #ffffff; font-size: ${anoSize}cqw; font-weight: 800; padding: 0.2cqw 0.65cqw; border-radius: 999px;">${escapeHtml(p.ano || "2025")}</span>
                 </div>
             `;
         }).join("");
@@ -3191,19 +4133,36 @@ document.addEventListener("DOMContentLoaded", function() {
     function aplicarPremiosHeader(slide) {
         const banner = document.getElementById("premiosHeaderBanner");
         const shade = document.getElementById("premiosHeaderShade");
-        const inpCor = document.getElementById("inputPremiosHeaderCor");
+        const layoutEl = document.getElementById("layoutPremiosMarcos") || document.querySelector(".layout-premios-marcos");
         if (!banner || !slide) return;
+        let isHeaderDark = true;
         if (slide.premiosHeaderImg) {
+            banner.style.background = "";
             banner.style.backgroundImage = `url("${slide.premiosHeaderImg}")`;
+            banner.style.backgroundSize = "cover";
+            banner.style.backgroundPosition = "center";
             if (shade) shade.style.display = "block";
+            isHeaderDark = true;
         } else if (slide.premiosHeaderCor) {
-            banner.style.backgroundImage = `linear-gradient(120deg, ${slide.premiosHeaderCor} 0%, ${slide.premiosHeaderCor}d9 100%)`;
+            banner.style.background = slide.premiosHeaderCor;
+            banner.style.backgroundImage = `linear-gradient(120deg, ${slide.premiosHeaderCor} 0%, ${slide.premiosHeaderCor}e6 100%)`;
             if (shade) shade.style.display = "none";
+            isHeaderDark = isDarkHexColor(slide.premiosHeaderCor);
         } else {
+            banner.style.background = "";
             banner.style.backgroundImage = "linear-gradient(120deg, #0b1f4d 0%, #2e2a72 62%, #0b4a7a 100%)";
             if (shade) shade.style.display = "none";
+            isHeaderDark = true;
         }
-        if (inpCor) inpCor.value = slide.premiosHeaderCor || "#2e2a72";
+        banner.classList.toggle("is-header-dark", isHeaderDark);
+        banner.classList.toggle("is-header-light", !isHeaderDark);
+
+        if (layoutEl) {
+            const bgUrl = slide.bgGeral || slide.bgCapa || "";
+            const filtro = slide.filtroFundo || "nenhum";
+            const isBodyDark = isDarkBgSurface(slide.corFundo, bgUrl, filtro);
+            layoutEl.classList.toggle("is-body-dark", isBodyDark);
+        }
     }
 
     function premiosHeaderBgCss(slide) {
@@ -3230,44 +4189,42 @@ document.addEventListener("DOMContentLoaded", function() {
         reader.readAsDataURL(file);
     }
 
-    const inputPremiosHeaderCor = document.getElementById("inputPremiosHeaderCor");
-    const btnPremiosHeaderImg = document.getElementById("btnPremiosHeaderImg");
-    const inputPremiosHeaderImg = document.getElementById("inputPremiosHeaderImg");
-    const btnPremiosHeaderReset = document.getElementById("btnPremiosHeaderReset");
-    if (inputPremiosHeaderCor) {
-        inputPremiosHeaderCor.addEventListener("input", (e) => {
+    // Seletor de Grid de Prêmios (2x2, 3x2, 4x2, 5x3)
+    document.querySelectorAll(".btn-premios-grid").forEach(btn => {
+        btn.addEventListener("click", () => {
             const s = slides.find(item => item.id === activeSlideId);
             if (!s) return;
-            s.premiosHeaderCor = e.target.value;
-            s.premiosHeaderImg = null;
-            aplicarPremiosHeader(s);
+            s.premiosGrid = btn.dataset.grid || "3x2";
+            renderPremiosMarcos(s);
             updateActiveThumbnail();
         });
-    }
-    if (btnPremiosHeaderImg && inputPremiosHeaderImg) {
-        btnPremiosHeaderImg.addEventListener("click", () => inputPremiosHeaderImg.click());
-        inputPremiosHeaderImg.addEventListener("change", (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            lerImagemRedimensionada(file, 1400, (data) => {
-                const s = slides.find(item => item.id === activeSlideId);
-                if (!s) return;
-                s.premiosHeaderImg = data;
-                aplicarPremiosHeader(s);
-                updateActiveThumbnail();
-            });
-            e.target.value = "";
+    });
+
+    function syncPremiosGridButtons(slide) {
+        const gridAtivo = resolverGridPremios(slide);
+        document.querySelectorAll(".btn-premios-grid").forEach(btn => {
+            const ativo = btn.dataset.grid === gridAtivo;
+            btn.classList.toggle("active", ativo);
+            btn.classList.toggle("btn-primary", ativo);
+            btn.classList.toggle("btn-outline-primary", !ativo);
         });
     }
-    if (btnPremiosHeaderReset) {
-        btnPremiosHeaderReset.addEventListener("click", () => {
-            const s = slides.find(item => item.id === activeSlideId);
-            if (!s) return;
-            s.premiosHeaderCor = null;
-            s.premiosHeaderImg = null;
-            aplicarPremiosHeader(s);
-            updateActiveThumbnail();
+
+    function buildIconLibraryOptionsHtml(item, defaultCls = 'bi-trophy-fill', defaultCor = '#d97706') {
+        const iconesSys = obterIconesSistema();
+        const curImg = (item && item.imagem ? item.imagem : "").trim();
+        const curCls = (item && item.icone ? item.icone : "").trim();
+        let matched = false;
+        const opts = iconesSys.map(ic => {
+            const icImg = (ic.imagem_url || "").trim();
+            const icCls = (ic.classe_css || "").trim();
+            const val = icImg ? `img::${icImg}` : `cls::${icCls || defaultCls}`;
+            const isSel = !matched && ((icImg && curImg === icImg) || (!curImg && icCls && curCls === icCls));
+            if (isSel) matched = true;
+            const catLabel = ic.categoria ? ` (${ic.categoria})` : "";
+            return `<option value="${escapeHtml(val)}" data-cor="${escapeHtml(ic.cor || defaultCor)}" ${isSel ? "selected" : ""}>${escapeHtml(ic.nome || "Ícone")}${escapeHtml(catLabel)}</option>`;
         });
+        return `<option value="" ${!matched ? "selected" : ""}>-- Escolher da Biblioteca --</option>` + opts.join("");
     }
 
     function renderPremiosMarcos(slide) {
@@ -3275,29 +4232,40 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!Array.isArray(slide.premiosMarcos) || slide.premiosMarcos.length === 0) {
             slide.premiosMarcos = getDefaultPremiosList();
         }
+        if (slide.premiosMarcos.length > MAX_PREMIOS) {
+            slide.premiosMarcos = slide.premiosMarcos.slice(0, MAX_PREMIOS);
+        }
         const lista = slide.premiosMarcos;
+        const gridMode = resolverGridPremios(slide);
         aplicarPremiosHeader(slide);
+        syncPremiosGridButtons(slide);
 
-        if (premiosCountBadge) {
-            premiosCountBadge.textContent = `${lista.length} / 6`;
+        const layoutPremEl = document.getElementById("layoutPremiosMarcos") || document.querySelector(".layout-premios-marcos");
+        if (layoutPremEl) {
+            layoutPremEl.classList.toggle("premios-dense-5x4", gridMode === "5x4");
         }
 
-        // Renderiza no Palco do Slide (Grid responsivo de 1 a 6 troféus/selos)
+        if (premiosCountBadge) {
+            premiosCountBadge.textContent = `${lista.length} / ${MAX_PREMIOS}`;
+        }
+
+        // Renderiza no Palco do Slide (Layout Editorial Limpo sem cards)
         if (premiosGridPreview) {
-            premiosGridPreview.style.gridTemplateColumns = premiosGridColumns(lista.length);
+            premiosGridPreview.className = `premios-editorial-grid premios-grid-${gridMode}`;
+            premiosGridPreview.style.gridTemplateColumns = "";
             premiosGridPreview.innerHTML = premiosCardsHtml(lista);
         }
 
-        // Renderiza os cards de edição na Sidebar Direita
+        // Renderiza os itens de edição na Sidebar Direita
         if (premiosListEdit) {
             premiosListEdit.innerHTML = lista.map((p, idx) => `
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid ${p.cor || '#d97706'}; border-radius: 8px; padding: 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                         <strong style="font-size: 0.78rem; color: #1e293b;">
-                            <i class="bi bi-trophy-fill text-warning me-1"></i> Troféu / Selo #${idx + 1}
+                            <i class="bi bi-trophy-fill text-warning me-1"></i> Prêmio / Selo #${idx + 1}
                         </strong>
                         ${lista.length > 1 ? `
-                        <button type="button" class="btn-del-premio" data-idx="${idx}" style="background: none; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 0 4px;" title="Remover troféu">
+                        <button type="button" class="btn-del-premio" data-idx="${idx}" style="background: none; border: none; color: #ef4444; font-size: 0.85rem; cursor: pointer; padding: 0 4px;" title="Remover prêmio">
                             <i class="bi bi-trash"></i>
                         </button>` : ''}
                     </div>
@@ -3319,30 +4287,36 @@ document.addEventListener("DOMContentLoaded", function() {
                     </div>
 
                     <div style="margin-bottom: 6px;">
-                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Categoria / Projeto</label>
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Categoria / Destaque</label>
                         <input type="text" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="categoria" value="${escapeHtml(p.categoria || '')}" placeholder="Ex: 1º Lugar • Governança" style="font-size: 0.78rem; padding: 5px 8px;">
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                        <div style="width: 34px; height: 34px; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: #94a3b8;">
-                            ${p.imagem ? `<img src="${p.imagem}" style="width: 100%; height: 100%; object-fit: contain;">` : '<i class="bi bi-image"></i>'}
-                        </div>
-                        <button type="button" class="btn-premio-img" data-idx="${idx}" style="flex: 1; background: #eff6ff; color: #0052ff; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 0.75rem; font-weight: 600; padding: 6px 8px; cursor: pointer;">
-                            <i class="bi bi-upload me-1"></i>${p.imagem ? 'Trocar imagem' : 'Adicionar imagem'}
-                        </button>
-                        ${p.imagem ? `<button type="button" class="btn-premio-img-del" data-idx="${idx}" title="Remover imagem" style="background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; border-radius: 6px; font-size: 0.8rem; padding: 5px 9px; cursor: pointer;"><i class="bi bi-x-lg"></i></button>` : ''}
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: end;">
+                    <!-- Biblioteca de Ícones do Sistema (Fontes de Dados) + Cor -->
+                    <div style="display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: end; margin-bottom: 6px;">
                         <div>
-                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Ícone</label>
-                            <select class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="icone" style="font-size: 0.78rem; padding: 5px 8px;">
-                                ${PREMIOS_ICONES.map(([v, l]) => `<option value="${v}" ${(p.icone || '') === v ? 'selected' : ''}>${l}</option>`).join('')}
+                            <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Biblioteca de Ícones (Sistema)</label>
+                            <select class="form-control-ap sel-premio-icone-lib" data-idx="${idx}" style="font-size: 0.76rem; padding: 5px 8px; background: #ffffff;">
+                                ${buildIconLibraryOptionsHtml(p)}
                             </select>
                         </div>
                         <div>
                             <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">Cor</label>
                             <input type="color" class="inp-premio-field" data-idx="${idx}" data-field="cor" value="${p.cor || '#d97706'}" style="width: 100%; height: 30px; padding: 0; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff;">
+                        </div>
+                    </div>
+
+                    <!-- Ícone Personalizado por URL ou Upload -->
+                    <div style="margin-bottom: 4px;">
+                        <label style="font-size: 0.68rem; color: #64748b; display: block; margin-bottom: 2px;">URL do Ícone / Selo (ou Upload)</label>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <div style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: ${p.cor || '#d97706'};">
+                                ${p.imagem ? `<img src="${escapeHtml(p.imagem)}" style="width: 100%; height: 100%; object-fit: contain;">` : `<i class="bi ${escapeHtml(p.icone || 'bi-trophy-fill')}"></i>`}
+                            </div>
+                            <input type="url" class="form-control-ap inp-premio-field" data-idx="${idx}" data-field="imagem" value="${escapeHtml(p.imagem || '')}" placeholder="https://.../selo.png" style="flex: 1; font-size: 0.74rem; padding: 4px 7px;">
+                            <button type="button" class="btn-premio-img" data-idx="${idx}" title="Enviar imagem do computador" style="background: #eff6ff; color: #0052ff; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 0.75rem; padding: 4px 8px; cursor: pointer;">
+                                <i class="bi bi-upload"></i>
+                            </button>
+                            ${p.imagem ? `<button type="button" class="btn-premio-img-del" data-idx="${idx}" title="Limpar URL/Imagem" style="background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; border-radius: 6px; font-size: 0.75rem; padding: 4px 8px; cursor: pointer;"><i class="bi bi-x-lg"></i></button>` : ''}
                         </div>
                     </div>
                 </div>
@@ -3362,6 +4336,26 @@ document.addEventListener("DOMContentLoaded", function() {
                 };
                 inp.addEventListener("input", handlerPremio);
                 inp.addEventListener("change", handlerPremio);
+            });
+
+            premiosListEdit.querySelectorAll(".sel-premio-icone-lib").forEach(sel => {
+                sel.addEventListener("change", (e) => {
+                    const i = Number(e.target.dataset.idx);
+                    const val = e.target.value;
+                    if (!val || !slide.premiosMarcos || !slide.premiosMarcos[i]) return;
+                    const opt = e.target.selectedOptions[0];
+                    if (val.startsWith("img::")) {
+                        slide.premiosMarcos[i].imagem = val.slice(5);
+                    } else if (val.startsWith("cls::")) {
+                        slide.premiosMarcos[i].icone = val.slice(5);
+                        delete slide.premiosMarcos[i].imagem;
+                    }
+                    if (opt && opt.dataset.cor && !slide.premiosMarcos[i].cor) {
+                        slide.premiosMarcos[i].cor = opt.dataset.cor;
+                    }
+                    renderPremiosMarcos(slide);
+                    updateActiveThumbnail();
+                });
             });
 
             premiosListEdit.querySelectorAll(".btn-premio-img").forEach(btn => {
@@ -3409,8 +4403,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function renderPremiosMarcosPalcoOnly(slide) {
         if (!premiosGridPreview || !slide || !Array.isArray(slide.premiosMarcos)) return;
-        const lista = slide.premiosMarcos;
-        premiosGridPreview.style.gridTemplateColumns = premiosGridColumns(lista.length);
+        const lista = slide.premiosMarcos.slice(0, MAX_PREMIOS);
+        const gridMode = resolverGridPremios(slide);
+        const layoutPremEl = document.getElementById("layoutPremiosMarcos") || document.querySelector(".layout-premios-marcos");
+        if (layoutPremEl) {
+            layoutPremEl.classList.toggle("premios-dense-5x4", gridMode === "5x4");
+        }
+        premiosGridPreview.className = `premios-editorial-grid premios-grid-${gridMode}`;
+        premiosGridPreview.style.gridTemplateColumns = "";
         premiosGridPreview.innerHTML = premiosCardsHtml(lista);
     }
 
@@ -3419,8 +4419,8 @@ document.addEventListener("DOMContentLoaded", function() {
             const s = slides.find(item => item.id === activeSlideId);
             if (!s) return;
             if (!Array.isArray(s.premiosMarcos)) s.premiosMarcos = getDefaultPremiosList();
-            if (s.premiosMarcos.length >= 6) {
-                window.cbAlert("O grid comporta no máximo 6 troféus/selos por slide. Remova um item caso queira substituí-lo.", { tipo: "warning" });
+            if (s.premiosMarcos.length >= MAX_PREMIOS) {
+                window.cbAlert("O grid comporta no máximo 20 prêmios/selos por slide. Remova um item caso queira substituí-lo.", { tipo: "warning" });
                 return;
             }
             const key = selectPremioCatalogo ? selectPremioCatalogo.value : "custom";
@@ -3438,8 +4438,79 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    const MIN_CONQUISTAS = 2;
+    const MAX_CONQUISTAS = 6;
+
+    function renderApresConquistasStage(conquistas) {
+        const grid = previewApresConquistasGrid || document.getElementById("previewApresConquistasGrid");
+        if (!grid) return;
+        const items = (Array.isArray(conquistas) ? conquistas : [])
+            .map(raw => normalizarTextoConquista(raw))
+            .slice(0, MAX_CONQUISTAS)
+            .filter(val => val.trim() !== "");
+
+        grid.dataset.count = String(items.length);
+        grid.classList.toggle("apres-milestones-dense", items.length >= 5);
+
+        grid.innerHTML = items.map((val, idx) => {
+            const sep = separarConquistaApresentador(val);
+            return `
+                <div class="apres-milestone-item">
+                    <div class="apres-milestone-head" id="previewApresConq${idx + 1}Head">${escapeHtml(sep.head)}</div>
+                    <div class="apres-milestone-bar-row">
+                        <span class="apres-milestone-bar"></span>
+                        <span class="apres-milestone-sub" id="previewApresConq${idx + 1}">${escapeHtml(sep.sub)}</span>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function renderApresConquistasSidebar(slide) {
+        const len = slide.apresConquistas.length;
+        if (apresConqCountBadge) {
+            apresConqCountBadge.textContent = `${len} / ${MAX_CONQUISTAS}`;
+        }
+        if (btnAddApresConquista) {
+            btnAddApresConquista.disabled = len >= MAX_CONQUISTAS;
+            btnAddApresConquista.style.opacity = len >= MAX_CONQUISTAS ? "0.5" : "1";
+        }
+        if (!apresConquistasListEdit) return;
+
+        apresConquistasListEdit.innerHTML = slide.apresConquistas.map((val, idx) => `
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <input type="text" class="form-control-ap inp-apres-conq" data-idx="${idx}" value="${escapeHtml(val || '')}" placeholder="Conquista ${idx + 1} (ex: +27 anos | Na política)" style="flex: 1; font-size: 0.8rem; padding: 6px 10px;">
+                ${len > MIN_CONQUISTAS ? `
+                <button type="button" class="btn-del-apres-conq" data-idx="${idx}" style="background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; border-radius: 6px; padding: 5px 8px; font-size: 0.78rem; cursor: pointer; flex-shrink: 0;" title="Remover conquista">
+                    <i class="bi bi-trash"></i>
+                </button>` : ''}
+            </div>
+        `).join("");
+
+        apresConquistasListEdit.querySelectorAll(".inp-apres-conq").forEach(inp => {
+            inp.addEventListener("input", (e) => {
+                const idx = Number(e.target.dataset.idx);
+                if (!Array.isArray(slide.apresConquistas)) return;
+                slide.apresConquistas[idx] = e.target.value;
+                renderApresConquistasStage(slide.apresConquistas);
+                updateActiveThumbnail();
+            });
+        });
+
+        apresConquistasListEdit.querySelectorAll(".btn-del-apres-conq").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                const idx = Number(e.currentTarget.dataset.idx);
+                if (!Array.isArray(slide.apresConquistas) || slide.apresConquistas.length <= MIN_CONQUISTAS) return;
+                slide.apresConquistas.splice(idx, 1);
+                syncApresentadorSlide(slide);
+                updateActiveThumbnail();
+            });
+        });
+    }
+
     function syncApresentadorSlide(slide) {
         if (!slide) return;
+        slide.apresPrefixo = slide.apresPrefixo || "";
         slide.apresCargo = slide.apresCargo || "Secretário Municipal";
         slide.apresSecretaria = slide.apresSecretaria || "Secretaria de Inovação e Tecnologia (SIT)";
         slide.apresFoto = slide.apresFoto || DEFAULT_APRES_FOTO;
@@ -3453,10 +4524,14 @@ document.addEventListener("DOMContentLoaded", function() {
         } else {
             slide.apresConquistas = slide.apresConquistas.map(item => normalizarTextoConquista(item));
         }
-        while (slide.apresConquistas.length < 4) {
+        while (slide.apresConquistas.length < MIN_CONQUISTAS) {
             slide.apresConquistas.push("");
         }
+        if (slide.apresConquistas.length > MAX_CONQUISTAS) {
+            slide.apresConquistas = slide.apresConquistas.slice(0, MAX_CONQUISTAS);
+        }
 
+        if (inputApresPrefixo && document.activeElement !== inputApresPrefixo) inputApresPrefixo.value = slide.apresPrefixo;
         if (inputApresCargo) inputApresCargo.value = slide.apresCargo;
         if (inputApresSecretaria) inputApresSecretaria.value = slide.apresSecretaria;
         if (apresFotoThumbPreview) apresFotoThumbPreview.src = slide.apresFoto;
@@ -3464,21 +4539,8 @@ document.addEventListener("DOMContentLoaded", function() {
         if (previewApresCargoBadge) previewApresCargoBadge.textContent = slide.apresCargo;
         if (previewApresSecretariaBadge) previewApresSecretariaBadge.textContent = slide.apresSecretaria;
 
-        if (inputApresConq1) inputApresConq1.value = slide.apresConquistas[0] || "";
-        if (inputApresConq2) inputApresConq2.value = slide.apresConquistas[1] || "";
-        if (inputApresConq3) inputApresConq3.value = slide.apresConquistas[2] || "";
-        if (inputApresConq4) inputApresConq4.value = slide.apresConquistas[3] || "";
-
-        [0, 1, 2, 3].forEach(i => {
-            const val = normalizarTextoConquista(slide.apresConquistas[i]);
-            const sep = separarConquistaApresentador(val);
-            const headEl = document.getElementById(`previewApresConq${i + 1}Head`);
-            const subEl = document.getElementById(`previewApresConq${i + 1}`);
-            const itemWrap = headEl ? headEl.closest(".apres-milestone-item") : null;
-            if (itemWrap) itemWrap.style.display = val ? "flex" : "none";
-            if (headEl) headEl.textContent = sep.head;
-            if (subEl) subEl.textContent = sep.sub;
-        });
+        renderApresConquistasSidebar(slide);
+        renderApresConquistasStage(slide.apresConquistas);
     }
 
     function popularSelectAutoridades() {
@@ -3515,14 +4577,15 @@ document.addEventListener("DOMContentLoaded", function() {
 
             s.titulo = aut.nome || "Jonatas Randal";
             s.subtitulo = aut.biografia || "";
+            s.apresPrefixo = aut.prefixo || s.apresPrefixo || "";
             s.apresCargo = aut.cargo || "Secretário Municipal";
             s.apresSecretaria = aut.secretaria || "Secretaria Municipal de Barueri";
             s.apresFoto = aut.foto_url || DEFAULT_APRES_FOTO;
             const topicos = Array.isArray(aut.conquistas) && aut.conquistas.length
-                ? [...aut.conquistas]
-                : ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
-            while (topicos.length < 4) topicos.push("");
-            s.apresConquistas = topicos.slice(0, 4);
+                ? aut.conquistas.map(item => normalizarTextoConquista(item))
+                : ["+27 anos | Na política", "Criador do Barueri sem Papel", "+20 prêmios | Reconhecimentos", "1º Secretário | do Metaverso"];
+            while (topicos.length < MIN_CONQUISTAS) topicos.push("");
+            s.apresConquistas = topicos.slice(0, MAX_CONQUISTAS);
 
             inputTitulo.value = s.titulo;
             inputSubtitulo.value = s.subtitulo;
@@ -3600,25 +4663,32 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    [inputApresConq1, inputApresConq2, inputApresConq3, inputApresConq4].forEach((inp, idx) => {
-        if (!inp) return;
-        inp.addEventListener("input", (e) => {
+    if (inputApresPrefixo) {
+        inputApresPrefixo.addEventListener("input", (e) => {
             const s = slides.find(item => item.id === activeSlideId);
             if (!s) return;
-            if (!Array.isArray(s.apresConquistas)) {
-                s.apresConquistas = ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
-            }
-            s.apresConquistas[idx] = e.target.value;
-            const sep = separarConquistaApresentador(e.target.value);
-            const headEl = document.getElementById(`previewApresConq${idx + 1}Head`);
-            const subEl = document.getElementById(`previewApresConq${idx + 1}`);
-            const itemWrap = headEl ? headEl.closest(".apres-milestone-item") : null;
-            if (itemWrap) itemWrap.style.display = e.target.value.trim() ? "flex" : "none";
-            if (headEl) headEl.textContent = sep.head;
-            if (subEl) subEl.textContent = sep.sub;
+            s.apresPrefixo = e.target.value;
+            updatePreviewTexts();
             updateActiveThumbnail();
         });
-    });
+    }
+
+    if (btnAddApresConquista) {
+        btnAddApresConquista.addEventListener("click", () => {
+            const s = slides.find(item => item.id === activeSlideId);
+            if (!s) return;
+            if (!Array.isArray(s.apresConquistas)) s.apresConquistas = [];
+            if (s.apresConquistas.length >= MAX_CONQUISTAS) {
+                window.cbToast?.("Máximo de 6 conquistas por slide.", "warning");
+                return;
+            }
+            s.apresConquistas.push("Novo destaque | Descrição");
+            syncApresentadorSlide(s);
+            updateActiveThumbnail();
+            const inputs = apresConquistasListEdit ? apresConquistasListEdit.querySelectorAll(".inp-apres-conq") : [];
+            if (inputs.length > 0) inputs[inputs.length - 1].focus();
+        });
+    }
 
     if (inputEncEmail) {
         inputEncEmail.addEventListener("input", (e) => {
@@ -3832,6 +4902,9 @@ document.addEventListener("DOMContentLoaded", function() {
         if (boxBanco) boxBanco.style.display = fonte === "banco" ? "block" : "none";
 
         if (fonte === "manual") {
+            if (typeof renderTabelaMapperParaSlide === "function") {
+                renderTabelaMapperParaSlide(slide);
+            }
             const dados = ensureChartManualDefaults(slide);
             const inputSerie = document.getElementById("inputChartManualSerie");
             if (inputSerie && document.activeElement !== inputSerie) {
@@ -3879,6 +4952,193 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    // =========================================================================
+    // IMPORTAÇÃO TABULAR PARA GRÁFICOS (CSV, TSV, TXT, XLSX, JSON -> EIXO X / Y)
+    // Arquitetura extensível para futuras consultas diretas de tabelas do banco.
+    // =========================================================================
+    const importarTabelaUrl = (initData && initData.importarTabelaUrl) || "/apresentacao/api/importar-tabela";
+    const btnImportarTabela = document.getElementById("btnImportarTabelaGrafico");
+    const inputImportarTabela = document.getElementById("inputImportarTabelaGrafico");
+    const boxTabelaImportada = document.getElementById("boxChartTabelaImportada");
+    const lblTabelaArquivo = document.getElementById("lblChartTabelaArquivo");
+    const btnFecharTabela = document.getElementById("btnFecharTabelaGrafico");
+    const selectChartColX = document.getElementById("selectChartColX");
+    const selectChartColY = document.getElementById("selectChartColY");
+    const selectChartAgregacao = document.getElementById("selectChartAgregacao");
+
+    // Cache em memória por slideId (evita gravar 500 linhas brutas no banco; salva apenas a série resultante)
+    const tabelasImportadasPorSlide = {};
+
+    function parseNumeroBrLocal(valor) {
+        if (typeof valor === "number") return isNaN(valor) ? 0 : valor;
+        let s = String(valor || "").trim().replace(/[R$\s%]/g, "");
+        if (!s) return 0;
+        if (s.includes(",") && s.includes(".")) {
+            s = s.lastIndexOf(",") > s.lastIndexOf(".")
+                ? s.replace(/\./g, "").replace(",", ".")
+                : s.replace(/,/g, "");
+        } else if (s.includes(",")) {
+            s = (s.match(/,/g) || []).length === 1 ? s.replace(",", ".") : s.replace(/,/g, "");
+        } else if ((s.match(/\./g) || []).length > 1) {
+            s = s.replace(/\./g, "");
+        }
+        const n = parseFloat(s);
+        return isNaN(n) ? 0 : n;
+    }
+
+    function aplicarColunasTabelaNoGrafico(slide, tabela) {
+        if (!slide || !tabela || !selectChartColX || !selectChartColY) return;
+        const colX = selectChartColX.value;
+        const colY = selectChartColY.value;
+        const agregacao = (selectChartAgregacao && selectChartAgregacao.value) || "nenhuma";
+        if (!colX || !colY) return;
+
+        tabela.colX = colX;
+        tabela.colY = colY;
+        tabela.agregacao = agregacao;
+
+        let itens = [];
+        if (agregacao === "nenhuma") {
+            itens = (tabela.linhas || [])
+                .map(row => ({
+                    label: String(row[colX] ?? "").trim() || "-",
+                    valor: parseNumeroBrLocal(row[colY])
+                }))
+                .slice(0, 60);
+        } else {
+            const grupos = new Map();
+            (tabela.linhas || []).forEach(row => {
+                const chave = String(row[colX] ?? "").trim() || "-";
+                const val = parseNumeroBrLocal(row[colY]);
+                if (!grupos.has(chave)) grupos.set(chave, { soma: 0, qtd: 0 });
+                const g = grupos.get(chave);
+                g.soma += val;
+                g.qtd += 1;
+            });
+            grupos.forEach((g, chave) => {
+                const v = agregacao === "media" ? (g.soma / Math.max(1, g.qtd)) : g.soma;
+                itens.push({ label: chave, valor: Math.round(v * 100) / 100 });
+            });
+            itens = itens.slice(0, 60);
+        }
+
+        if (!itens.length) return;
+
+        slide.chartFonte = "manual";
+        slide.chartDadosManuais = {
+            serie: colY,
+            itens: itens
+        };
+        renderChart(slide);
+        updateActiveThumbnail();
+        if (typeof window.__cbCaptureHistory === "function") {
+            window.__cbCaptureHistory(true);
+        }
+    }
+
+    function renderTabelaMapperParaSlide(slide) {
+        if (!boxTabelaImportada) return;
+        const tabela = slide ? tabelasImportadasPorSlide[slide.id] : null;
+        if (!tabela) {
+            boxTabelaImportada.style.display = "none";
+            return;
+        }
+        boxTabelaImportada.style.display = "block";
+        if (lblTabelaArquivo) {
+            lblTabelaArquivo.textContent = `${tabela.nome_arquivo} • ${tabela.total_linhas} linha(s)`;
+            lblTabelaArquivo.title = tabela.nome_arquivo;
+        }
+        const optsHtml = (tabela.colunas || [])
+            .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+            .join("");
+        if (selectChartColX) {
+            selectChartColX.innerHTML = optsHtml;
+            selectChartColX.value = tabela.colX || tabela.sugestao_x || (tabela.colunas[0] || "");
+        }
+        if (selectChartColY) {
+            selectChartColY.innerHTML = optsHtml;
+            selectChartColY.value = tabela.colY || tabela.sugestao_y || (tabela.colunas[1] || tabela.colunas[0] || "");
+        }
+        if (selectChartAgregacao) {
+            selectChartAgregacao.value = tabela.agregacao || "nenhuma";
+        }
+    }
+
+    if (btnImportarTabela && inputImportarTabela) {
+        btnImportarTabela.addEventListener("click", () => {
+            inputImportarTabela.value = "";
+            inputImportarTabela.click();
+        });
+
+        inputImportarTabela.addEventListener("change", async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+
+            const origHtml = btnImportarTabela.innerHTML;
+            btnImportarTabela.disabled = true;
+            btnImportarTabela.innerHTML = `<i class="bi bi-hourglass-split"></i><span>Lendo planilha...</span>`;
+
+            try {
+                const fd = new FormData();
+                fd.append("arquivo", file);
+                const resp = await fetch(importarTabelaUrl, {
+                    method: "POST",
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                    body: fd
+                });
+                const data = await resp.json();
+                if (!resp.ok || data.status !== "sucesso") {
+                    await window.cbAlert(data.mensagem || "Não foi possível ler a planilha.", { tipo: "error" });
+                    return;
+                }
+
+                const tabela = {
+                    nome_arquivo: data.nome_arquivo,
+                    colunas: data.colunas || [],
+                    linhas: data.linhas || [],
+                    total_linhas: data.total_linhas || (data.linhas || []).length,
+                    sugestao_x: data.sugestao_x,
+                    sugestao_y: data.sugestao_y,
+                    colX: data.sugestao_x,
+                    colY: data.sugestao_y,
+                    agregacao: "nenhuma"
+                };
+                tabelasImportadasPorSlide[slide.id] = tabela;
+                renderTabelaMapperParaSlide(slide);
+                aplicarColunasTabelaNoGrafico(slide, tabela);
+
+                if (typeof window.cbToast === "function") {
+                    window.cbToast(`Planilha "${tabela.nome_arquivo}" importada! Escolha as colunas X e Y abaixo.`, "success");
+                }
+            } catch (err) {
+                console.error("Erro ao importar tabela:", err);
+                await window.cbAlert("Erro de comunicação ao importar a planilha.", { tipo: "error" });
+            } finally {
+                btnImportarTabela.disabled = false;
+                btnImportarTabela.innerHTML = origHtml;
+            }
+        });
+    }
+
+    [selectChartColX, selectChartColY, selectChartAgregacao].forEach(sel => {
+        if (!sel) return;
+        sel.addEventListener("change", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            const tabela = slide ? tabelasImportadasPorSlide[slide.id] : null;
+            if (slide && tabela) aplicarColunasTabelaNoGrafico(slide, tabela);
+        });
+    });
+
+    if (btnFecharTabela) {
+        btnFecharTabela.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (slide) delete tabelasImportadasPorSlide[slide.id];
+            if (boxTabelaImportada) boxTabelaImportada.style.display = "none";
+        });
+    }
+
     const btnAddChartPonto = document.getElementById("btnAddChartPonto");
     if (btnAddChartPonto) {
         btnAddChartPonto.addEventListener("click", () => {
@@ -3908,11 +5168,25 @@ document.addEventListener("DOMContentLoaded", function() {
 
             // Atualiza o gráfico preservando o foco no input atual
             if (slideChartInstance) {
-                slideChartInstance.data.labels = dados.itens.map(i => String(i.label || "Item"));
-                slideChartInstance.data.datasets[0].data = dados.itens.map(i => {
+                const newLabels = dados.itens.map(i => String(i.label || "Item"));
+                const newVals = dados.itens.map(i => {
                     const n = parseFloat(String(i.valor).replace(",", "."));
                     return isNaN(n) ? 0 : n;
                 });
+                slideChartInstance.data.labels = newLabels;
+                slideChartInstance.data.datasets[0].data = newVals;
+                if (slide.chartMulticor === true || slide.chartMulticor === "true") {
+                    const pal = newVals.map((_, i) => CHART_PALETA_SIT[i % CHART_PALETA_SIT.length]);
+                    if (slideChartInstance.config.type === "bar") {
+                        slideChartInstance.data.datasets[0].backgroundColor = pal;
+                        slideChartInstance.data.datasets[0].borderColor = pal;
+                    } else {
+                        slideChartInstance.data.datasets[0].pointBackgroundColor = pal;
+                    }
+                }
+                if (slideChartInstance.options?.plugins?.cbValueLabels) {
+                    slideChartInstance.options.plugins.cbValueLabels.unit = String(slide.chartUnidade || "").trim();
+                }
                 slideChartInstance.update("none");
             }
         });
@@ -3951,11 +5225,19 @@ document.addEventListener("DOMContentLoaded", function() {
             if (!newRules.posImagem.includes(slide.posImagem)) slide.posImagem = "";
             if (!newRules.posLogos.includes(slide.posLogos)) slide.posLogos = newRules.defaultLogos;
             if (!newRules.posOds.includes(slide.posOds)) slide.posOds = newRules.defaultOds;
+            if (!slide.posQr || !newRules.posQr.includes(slide.posQr) || slide.template === "apresentador") {
+                if (slide.template === "apresentador" && (!slide.posQr || slide.posQr === "bottom-right")) {
+                    slide.posQr = "top-right";
+                } else if (!newRules.posQr.includes(slide.posQr)) {
+                    slide.posQr = newRules.defaultQr;
+                }
+            }
             switchTemplate();
             updatePreviewMedia();
             updateSlotsVisibility();
             syncPosicaoGridUI(slide);
             if(slide.template === "capa") syncCapaExtras(slide);
+            if(slide.template === "imagem_texto") updatePreviewTexts();
             if(slide.template === "grafico") {
                 renderChart(slide);
                 syncGraficoExtras(slide);
@@ -3966,7 +5248,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 slide.titulo = "Prêmios e Reconhecimentos Oficiais";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
+            if (slide.subtitulo === undefined || slide.subtitulo === null || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Secretário Municipal")) {
                 slide.subtitulo = "Premiações nacionais e internacionais que validam a liderança de Barueri em inovação e gestão inteligente.";
                 inputSubtitulo.value = slide.subtitulo;
             }
@@ -3987,12 +5269,12 @@ document.addEventListener("DOMContentLoaded", function() {
         }
         if(slide.template === "encerramento") {
             if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide") {
-                slide.titulo = "Obrigado!";
+                slide.titulo = "OBRIGADO";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide") {
-                slide.subtitulo = "Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.";
-                inputSubtitulo.value = slide.subtitulo;
+            if (slide.subtitulo && (slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide")) {
+                slide.subtitulo = "";
+                inputSubtitulo.value = "";
             }
             updatePreviewTexts();
             slide.encEmail = slide.encEmail || "contato@barueri.sp.gov.br";
@@ -4154,56 +5436,138 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // Fundo do Slide
+    if (inputQrTexto) {
+        inputQrTexto.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (slide) {
+                slide.qrTexto = e.target.value;
+                updateSlotsVisibility();
+                updateActiveThumbnail();
+            }
+        });
+    }
+
+    // Fundo do Slide (com suporte a zonas independentes: Faixa Superior/Lateral vs Corpo)
     const btnUploadBgGeral = document.getElementById("btnUploadBgGeral");
     const inputUploadBgGeral = document.getElementById("inputUploadBgGeral");
     const btnRemoveBgGeral = document.getElementById("btnRemoveBgGeral");
     const inputCorFundo = document.getElementById("inputCorFundo");
+    const btnResetBgZone = document.getElementById("btnResetBgZone");
 
-    if(btnUploadBgGeral) {
+    function aplicarBgZonaCor(slide, corHex) {
+        if (activeBgZone === "topo" && SPLIT_BG_TEMPLATES[slide.template]) {
+            if (slide.template === "premios_marcos") {
+                slide.premiosHeaderCor = corHex;
+                slide.premiosHeaderImg = null;
+            } else if (slide.template === "mapa") {
+                slide.mapaHeaderCor = corHex;
+                slide.mapaHeaderImg = null;
+            } else if (slide.template === "modulos_pilares") {
+                slide.mpLateralCor = corHex;
+            } else if (slide.template === "imagem_texto") {
+                slide.itFaixaCor = corHex;
+            }
+        } else {
+            slide.corFundo = corHex;
+        }
+        updatePreviewMedia();
+        updatePreviewTexts();
+        updateSlotsVisibility();
+        updateActiveThumbnail();
+    }
+
+    function aplicarBgZonaImagem(slide, imgUrl) {
+        if (activeBgZone === "topo" && SPLIT_BG_TEMPLATES[slide.template]) {
+            if (slide.template === "premios_marcos") {
+                slide.premiosHeaderImg = imgUrl;
+            } else if (slide.template === "mapa") {
+                slide.mapaHeaderImg = imgUrl;
+            } else if (slide.template === "modulos_pilares") {
+                slide.mp_imagem = imgUrl || "";
+            } else if (slide.template === "imagem_texto") {
+                slide.itFaixaImg = imgUrl || "";
+            }
+        } else {
+            slide.bgGeral = imgUrl;
+            slide.bgCapa = imgUrl;
+        }
+        updatePreviewMedia();
+        updatePreviewTexts();
+        updateSlotsVisibility();
+        updateActiveThumbnail();
+    }
+
+    document.querySelectorAll(".bg-zone-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            activeBgZone = btn.dataset.bgZone || "corpo";
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (slide) syncBgZoneUI(slide);
+        });
+    });
+
+    if (btnResetBgZone) {
+        btnResetBgZone.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            if (activeBgZone === "topo" && SPLIT_BG_TEMPLATES[slide.template]) {
+                if (slide.template === "premios_marcos") {
+                    slide.premiosHeaderCor = null;
+                    slide.premiosHeaderImg = null;
+                } else if (slide.template === "mapa") {
+                    slide.mapaHeaderCor = null;
+                    slide.mapaHeaderImg = null;
+                } else if (slide.template === "modulos_pilares") {
+                    slide.mpLateralCor = null;
+                    slide.mp_imagem = "";
+                } else if (slide.template === "imagem_texto") {
+                    slide.itFaixaCor = null;
+                    slide.itFaixaImg = "";
+                }
+            } else {
+                slide.corFundo = "#ffffff";
+                slide.bgGeral = null;
+                slide.bgCapa = null;
+            }
+            updatePreviewMedia();
+            updatePreviewTexts();
+            updateSlotsVisibility();
+            updateActiveThumbnail();
+        });
+    }
+
+    if (btnUploadBgGeral) {
         btnUploadBgGeral.addEventListener("click", () => inputUploadBgGeral.click());
     }
-    if(inputUploadBgGeral) {
+    if (inputUploadBgGeral) {
         inputUploadBgGeral.addEventListener("change", (e) => {
             const file = e.target.files[0];
-            if (file) {
+            if (!file) return;
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            if (activeBgZone === "topo" && SPLIT_BG_TEMPLATES[slide.template]) {
+                lerImagemRedimensionada(file, 1400, (data) => {
+                    aplicarBgZonaImagem(slide, data);
+                });
+            } else {
                 const reader = new FileReader();
                 reader.onload = function(event) {
-                    const slide = slides.find(s => s.id === activeSlideId);
-                    if (slide) {
-                        slide.bgGeral = event.target.result;
-                        slide.bgCapa = event.target.result;
-                        updatePreviewMedia();
-                        updateSlotsVisibility();
-                        updateActiveThumbnail();
-                    }
+                    aplicarBgZonaImagem(slide, event.target.result);
                 };
                 reader.readAsDataURL(file);
             }
+            e.target.value = "";
         });
     }
-    if(btnRemoveBgGeral) {
+    if (btnRemoveBgGeral) {
         btnRemoveBgGeral.addEventListener("click", () => {
             const slide = slides.find(s => s.id === activeSlideId);
-            if(slide) {
-                slide.bgGeral = null;
-                slide.bgCapa = null;
-                updatePreviewMedia();
-                updateSlotsVisibility();
-                updateActiveThumbnail();
-            }
+            if (slide) aplicarBgZonaImagem(slide, null);
         });
     }
-    if(inputCorFundo) {
+    if (inputCorFundo) {
         inputCorFundo.addEventListener("input", (e) => {
             const slide = slides.find(s => s.id === activeSlideId);
-            if(slide) {
-                slide.corFundo = e.target.value;
-                updatePreviewMedia();
-                if (slide.template === "modulos_pilares") syncPilaresSlide(slide);
-                updateSlotsVisibility();
-                updateActiveThumbnail();
-            }
+            if (slide) aplicarBgZonaCor(slide, e.target.value);
         });
     }
 
@@ -4331,8 +5695,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // --- INDICADORES OFICIAIS DO BANCO DE DADOS (apresentacao.indicador) ---
     let INDICADORES_PREDEFINIDOS = [
-        { id: 1, id_padrao: 1, secretaria: "Inovação e Tecnologia (CIT)", nome: "Processos 100% Digitais (Barueri Sem Papel)", nome_metrica: "Processos 100% Digitais (Barueri Sem Papel)", valor: "98.4 %", valor_numerico: 98.4, unidade_medida: "%", icone: "bi-cpu", cor: "#0052ff", historico: [{"periodo": "2020", "valor": 34.0}, {"periodo": "2021", "valor": 61.5}, {"periodo": "2022", "valor": 82.0}, {"periodo": "2023", "valor": 94.2}, {"periodo": "2024", "valor": 98.4}] },
-        { id: 2, id_padrao: 2, secretaria: "Inovação e Tecnologia (CIT)", nome: "Pontos de Conexão Wi-Fi Gratuita nos Bairros", nome_metrica: "Pontos de Conexão Wi-Fi Gratuita nos Bairros", valor: "185 pontos", valor_numerico: 185, unidade_medida: "pontos", icone: "bi-wifi", cor: "#10b981", historico: [{"periodo": "2020", "valor": 45}, {"periodo": "2021", "valor": 80}, {"periodo": "2022", "valor": 120}, {"periodo": "2023", "valor": 160}, {"periodo": "2024", "valor": 185}] },
+        { id: 1, id_padrao: 1, secretaria: "Inovação e Tecnologia (SIT)", nome: "Processos 100% Digitais (Barueri Sem Papel)", nome_metrica: "Processos 100% Digitais (Barueri Sem Papel)", valor: "98.4 %", valor_numerico: 98.4, unidade_medida: "%", icone: "bi-cpu", cor: "#0052ff", historico: [{"periodo": "2020", "valor": 34.0}, {"periodo": "2021", "valor": 61.5}, {"periodo": "2022", "valor": 82.0}, {"periodo": "2023", "valor": 94.2}, {"periodo": "2024", "valor": 98.4}] },
+        { id: 2, id_padrao: 2, secretaria: "Inovação e Tecnologia (SIT)", nome: "Pontos de Conexão Wi-Fi Gratuita nos Bairros", nome_metrica: "Pontos de Conexão Wi-Fi Gratuita nos Bairros", valor: "185 pontos", valor_numerico: 185, unidade_medida: "pontos", icone: "bi-wifi", cor: "#10b981", historico: [{"periodo": "2020", "valor": 45}, {"periodo": "2021", "valor": 80}, {"periodo": "2022", "valor": 120}, {"periodo": "2023", "valor": 160}, {"periodo": "2024", "valor": 185}] },
         { id: 3, id_padrao: 3, secretaria: "Saúde", nome: "Consultas Médicas Realizadas na Rede Básica", nome_metrica: "Consultas Médicas Realizadas na Rede Básica", valor: "2.45 milhões", valor_numerico: 2.45, unidade_medida: "milhões", icone: "bi-heart-pulse", cor: "#3b82f6", historico: [{"periodo": "2020", "valor": 1.8}, {"periodo": "2021", "valor": 1.95}, {"periodo": "2022", "valor": 2.15}, {"periodo": "2023", "valor": 2.38}, {"periodo": "2024", "valor": 2.45}] },
         { id: 4, id_padrao: 4, secretaria: "Saúde", nome: "Índice de Cobertura Vacinal Pediátrica", nome_metrica: "Índice de Cobertura Vacinal Pediátrica", valor: "96.8 %", valor_numerico: 96.8, unidade_medida: "%", icone: "bi-shield-check", cor: "#a855f7", historico: [{"periodo": "2020", "valor": 88.5}, {"periodo": "2021", "valor": 91.2}, {"periodo": "2022", "valor": 93.7}, {"periodo": "2023", "valor": 95.4}, {"periodo": "2024", "valor": 96.8}] },
         { id: 5, id_padrao: 5, secretaria: "Educação", nome: "Alunos Matriculados na Rede Municipal", nome_metrica: "Alunos Matriculados na Rede Municipal", valor: "68.2 mil alunos", valor_numerico: 68.2, unidade_medida: "mil alunos", icone: "bi-book", cor: "#f59e0b", historico: [{"periodo": "2020", "valor": 61.0}, {"periodo": "2021", "valor": 62.8}, {"periodo": "2022", "valor": 65.4}, {"periodo": "2023", "valor": 67.1}, {"periodo": "2024", "valor": 68.2}] },
@@ -4466,6 +5830,11 @@ document.addEventListener("DOMContentLoaded", function() {
         slides.push({
             id: slideCounter,
             template: "capa",
+            capaTipo: "geral",
+            capaBandeiras: false,
+            capaKicker: "",
+            capaDestaque: "",
+            capaDivisorIcone: "bi-lightbulb",
             titulo: "Novo Slide",
             subtitulo: "Subtítulo do novo slide",
             logos: currentSlide.logos ? [...currentSlide.logos] : ["barueri"],
@@ -4474,14 +5843,33 @@ document.addEventListener("DOMContentLoaded", function() {
             odsNums: [],
             qr: false,
             qrLink: "",
+            qrTexto: "",
             bgCapa: null,
             imgTexto: null,
+            itLayout: "topo",
+            itFaixaCor: null,
+            itFaixaImg: "",
             chartType: "line",
+            chartIndicador: 1,
+            chartFonte: "manual",
+            chartCor: null,
+            chartNota: "",
+            chartUnidade: "",
+            chartMostrarValores: true,
+            chartMulticor: false,
+            chartDadosManuais: null,
             periodo: "Últimos 12 meses",
             indicadores: [],
             mapaTipo: "barueri",
+            mapaModo: "imagem",
+            mapaImagem: "",
+            mapaTelaCheia: false,
             mapaPins: [],
             videoUrl: "",
+            videoLayout: "fullscreen",
+            premiosGrid: "3x2",
+            apresPrefixo: "",
+            mpFaixaNitida: false,
             pilar_1_titulo: "Pilar 1",
             pilar_1_texto: "Descrição do pilar 1",
             pilar_2_titulo: "Pilar 2",
@@ -4540,12 +5928,13 @@ document.addEventListener("DOMContentLoaded", function() {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         projeto_kit_id: projetoKitId,
-                        titulo: currentTitle || (slides[0]?.titulo || "Projeto CIT"),
+                        titulo: currentTitle || (slides[0]?.titulo || "Projeto SIT"),
                         slides: slides
                     })
                 });
                 const data = await response.json();
                 if (response.ok && data.status === "sucesso") {
+                    if (typeof window.__cbMarkSaved === "function") window.__cbMarkSaved();
                     if (saveToast) {
                         const msgSpan = saveToast.querySelector("span");
                         if (msgSpan) msgSpan.textContent = data.mensagem || "Kit de slides do projeto salvo com sucesso!";
@@ -4628,6 +6017,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
 
                     fecharSaveModal();
+                    if (typeof window.__cbMarkSaved === "function") window.__cbMarkSaved();
 
                     if (saveToast) {
                         const msgSpan = saveToast.querySelector('span');
@@ -5076,7 +6466,7 @@ document.addEventListener("DOMContentLoaded", function() {
             gridKitsCit.innerHTML = `
                 <div style="grid-column: 1/-1; text-align:center; padding: 40px; color: #64748b;">
                     <i class="bi bi-arrow-repeat spin" style="font-size: 2rem; color: #0052ff; display:block; margin-bottom: 8px;"></i>
-                    Carregando 114 projetos oficiais do CIT de Barueri...
+                    Carregando 114 projetos oficiais da SIT de Barueri...
                 </div>
             `;
             try {
@@ -5087,12 +6477,12 @@ document.addEventListener("DOMContentLoaded", function() {
                     if (countKitsCit) countKitsCit.textContent = kitsCitCache.length;
                     popularFiltroSecretarias(kitsCitCache);
                 } else {
-                    gridKitsCit.innerHTML = '<p class="text-danger text-center w-100">Falha ao carregar projetos do CIT.</p>';
+                    gridKitsCit.innerHTML = '<p class="text-danger text-center w-100">Falha ao carregar projetos da SIT.</p>';
                     return;
                 }
             } catch (err) {
                 console.error("Erro ao buscar projetos do CIT:", err);
-                gridKitsCit.innerHTML = '<p class="text-danger text-center w-100">Erro de rede ao buscar projetos do CIT.</p>';
+                gridKitsCit.innerHTML = '<p class="text-danger text-center w-100">Erro de rede ao buscar projetos da SIT.</p>';
                 return;
             }
         }
@@ -5150,7 +6540,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     <div style="height: 110px; ${fotoEstilo} position: relative; padding: 10px; display: flex; flex-direction: column; justify-content: space-between;">
                         <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,23,42,0.2) 0%, rgba(15,23,42,0.75) 100%); z-index: 1;"></div>
                         <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;">
-                            <span style="font-size: 0.68rem; font-weight: 700; background: rgba(255,255,255,0.92); color: #0052ff; padding: 2px 8px; border-radius: 12px; text-transform: uppercase;">CIT Oficial</span>
+                            <span style="font-size: 0.68rem; font-weight: 700; background: rgba(255,255,255,0.92); color: #0052ff; padding: 2px 8px; border-radius: 12px; text-transform: uppercase;">SIT Oficial</span>
                             <span style="font-size: 0.68rem; font-weight: 600; background: rgba(16,185,129,0.9); color: #fff; padding: 2px 8px; border-radius: 12px;">${escapeHtml(p.status_operacional || 'Ativo')}</span>
                         </div>
                         <div style="position: relative; z-index: 2; color: #fff;">
@@ -5216,22 +6606,31 @@ document.addEventListener("DOMContentLoaded", function() {
                     posImagem: sMestre.posImagem || '',
                     posLogos: sMestre.posLogos || 'top-left',
                     posOds: sMestre.posOds || 'top-right',
+                    posQr: sMestre.posQr || (sMestre.template === 'apresentador' ? 'top-right' : 'bottom-right'),
                     logos: Array.isArray(sMestre.logos) ? [...sMestre.logos] : ['barueri'],
                     customLogoImg: sMestre.customLogoImg || null,
                     ods: !!sMestre.ods,
                     odsNums: Array.isArray(sMestre.odsNums) ? [...sMestre.odsNums] : [],
                     qr: !!sMestre.qr,
                     qrLink: sMestre.qrLink || '',
+                    qrTexto: sMestre.qrTexto || '',
                     bgCapa: sMestre.bgCapa || null,
                     bgGeral: sMestre.bgGeral || sMestre.bgCapa || null,
                     imgTexto: sMestre.imgTexto || null,
                     chartType: sMestre.chartType || 'line',
                     chartIndicador: sMestre.chartIndicador || 1,
+                    chartFonte: sMestre.chartFonte || 'manual',
+                    chartCor: sMestre.chartCor || null,
+                    chartDadosManuais: sMestre.chartDadosManuais ? JSON.parse(JSON.stringify(sMestre.chartDadosManuais)) : null,
+                    chartUnidade: sMestre.chartUnidade || '',
+                    chartMostrarValores: (sMestre.chartMostrarValores !== undefined) ? (sMestre.chartMostrarValores === true || sMestre.chartMostrarValores === 'true') : true,
+                    chartMulticor: (sMestre.chartMulticor === true || sMestre.chartMulticor === 'true'),
                     periodo: sMestre.periodo || 'Últimos 12 meses',
                     indicadores: Array.isArray(sMestre.indicadores) ? JSON.parse(JSON.stringify(sMestre.indicadores)) : [],
                     mapaTipo: sMestre.mapaTipo || 'barueri',
-                    mapaModo: sMestre.mapaModo || 'interativo',
+                    mapaModo: sMestre.mapaModo || 'imagem',
                     mapaImagem: sMestre.mapaImagem || '',
+                    mapaTelaCheia: (sMestre.mapaTelaCheia === true || sMestre.mapaTelaCheia === 'true'),
                     mapaPins: Array.isArray(sMestre.mapaPins) ? JSON.parse(JSON.stringify(sMestre.mapaPins)) : [],
                     videoUrl: sMestre.videoUrl || '',
                     videoLayout: sMestre.videoLayout || 'fullscreen',
@@ -5239,7 +6638,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     filtroFundo: sMestre.filtroFundo || 'nenhum',
                     capaTipo: sMestre.capaTipo || 'geral',
                     capaBandeiras: !!sMestre.capaBandeiras,
+                    capaKicker: sMestre.capaKicker || '',
+                    capaDestaque: sMestre.capaDestaque || '',
+                    capaDivisorIcone: sMestre.capaDivisorIcone || 'bi-lightbulb',
+                    itLayout: sMestre.itLayout || 'topo',
+                    itFaixaCor: sMestre.itFaixaCor || null,
+                    itFaixaImg: sMestre.itFaixaImg || '',
                     itImgRadius: sMestre.itImgRadius || '8px',
+                    itMidiaTipo: sMestre.itMidiaTipo || 'imagem',
+                    itVideoUrl: sMestre.itVideoUrl || '',
                     chartNota: sMestre.chartNota || '',
                     indFonte: sMestre.indFonte || '',
                     encNome: sMestre.encNome || '',
@@ -5247,12 +6654,35 @@ document.addEventListener("DOMContentLoaded", function() {
                     encEmail: sMestre.encEmail || 'contato@barueri.sp.gov.br',
                     encTelefone: sMestre.encTelefone || '(11) 4199-8000',
                     encSite: sMestre.encSite || 'www.barueri.sp.gov.br',
+                    encContatoCor: sMestre.encContatoCor || '#0C2E4E',
+                    encMostrarIcones: (sMestre.encMostrarIcones !== undefined) ? !!sMestre.encMostrarIcones : true,
+                    indMostrarIcones: (sMestre.indMostrarIcones !== undefined) ? !!sMestre.indMostrarIcones : true,
+                    mp_estilo: sMestre.mp_estilo || 'linha_tempo',
+                    mp_qtd_itens: sMestre.mp_qtd_itens || 3,
+                    mp_fonte: sMestre.mp_fonte || '',
+                    mp_imagem: sMestre.mp_imagem || '',
+                    mpLateralCor: sMestre.mpLateralCor || null,
+                    mp_icones: Array.isArray(sMestre.mp_icones) ? [...sMestre.mp_icones] : ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+                    mpFaixaNitida: (sMestre.mpFaixaNitida === true || sMestre.mpFaixaNitida === 'true'),
                     pilar_1_titulo: sMestre.pilar_1_titulo || '',
                     pilar_1_texto: sMestre.pilar_1_texto || '',
                     pilar_2_titulo: sMestre.pilar_2_titulo || '',
                     pilar_2_texto: sMestre.pilar_2_texto || '',
                     pilar_3_titulo: sMestre.pilar_3_titulo || '',
                     pilar_3_texto: sMestre.pilar_3_texto || '',
+                    pilar_4_titulo: sMestre.pilar_4_titulo || '',
+                    pilar_4_texto: sMestre.pilar_4_texto || '',
+                    pilar_5_titulo: sMestre.pilar_5_titulo || '',
+                    pilar_5_texto: sMestre.pilar_5_texto || '',
+                    apresPrefixo: sMestre.apresPrefixo || '',
+                    apresCargo: sMestre.apresCargo || 'Secretário Municipal',
+                    apresSecretaria: sMestre.apresSecretaria || 'Secretaria de Inovação e Tecnologia (SIT)',
+                    apresFoto: sMestre.apresFoto || null,
+                    apresConquistas: Array.isArray(sMestre.apresConquistas) ? [...sMestre.apresConquistas].slice(0, MAX_CONQUISTAS) : [],
+                    premiosMarcos: Array.isArray(sMestre.premiosMarcos) ? JSON.parse(JSON.stringify(sMestre.premiosMarcos)).slice(0, MAX_PREMIOS) : [],
+                    premiosHeaderCor: sMestre.premiosHeaderCor || null,
+                    premiosHeaderImg: sMestre.premiosHeaderImg || null,
+                    premiosGrid: PREMIOS_GRID_VALIDOS.includes(String(sMestre.premiosGrid || '')) ? String(sMestre.premiosGrid) : '3x2',
                     projeto_origem_id: Number(projetoId),
                     projeto_origem_nome: data.projeto?.nome || sMestre.projeto_origem_nome || '',
                     projeto_origem_ordem: sMestre.projeto_origem_ordem || (idx + 1),
@@ -5412,33 +6842,87 @@ document.addEventListener("DOMContentLoaded", function() {
             corTitulo: sOrigem.corTitulo || '#0f172a',
             corSubtitulo: sOrigem.corSubtitulo || '#64748b',
             corFundo: sOrigem.corFundo || '#ffffff',
+            filtroFundo: sOrigem.filtroFundo || 'nenhum',
             posTitulo: sOrigem.posTitulo || '',
             posTexto: sOrigem.posTexto || '',
             posImagem: sOrigem.posImagem || '',
             posLogos: sOrigem.posLogos || 'top-left',
             posOds: sOrigem.posOds || 'top-right',
+            posQr: sOrigem.posQr || (sOrigem.template === 'apresentador' ? 'top-right' : 'bottom-right'),
             logos: Array.isArray(sOrigem.logos) ? [...sOrigem.logos] : ['barueri'],
             customLogoImg: sOrigem.customLogoImg || null,
-            ods: !!sOrigem.ods,
+            ods: (sOrigem.ods === true || sOrigem.ods === 'true'),
             odsNums: Array.isArray(sOrigem.odsNums) ? [...sOrigem.odsNums] : [],
-            qr: !!sOrigem.qr,
+            qr: (sOrigem.qr === true || sOrigem.qr === 'true'),
             qrLink: sOrigem.qrLink || '',
+            qrTexto: sOrigem.qrTexto || '',
             bgCapa: sOrigem.bgCapa || null,
             bgGeral: sOrigem.bgGeral || sOrigem.bgCapa || null,
             imgTexto: sOrigem.imgTexto || null,
+            capaTipo: sOrigem.capaTipo || 'geral',
+            capaBandeiras: (sOrigem.capaBandeiras !== undefined) ? (sOrigem.capaBandeiras === true || sOrigem.capaBandeiras === 'true') : false,
+            capaKicker: sOrigem.capaKicker || '',
+            capaDestaque: sOrigem.capaDestaque || '',
+            capaDivisorIcone: sOrigem.capaDivisorIcone || 'bi-lightbulb',
+            itLayout: sOrigem.itLayout || 'topo',
+            itFaixaCor: sOrigem.itFaixaCor || null,
+            itFaixaImg: sOrigem.itFaixaImg || '',
+            itImgRadius: sOrigem.itImgRadius || '8px',
+            itMidiaTipo: sOrigem.itMidiaTipo || 'imagem',
+            itVideoUrl: sOrigem.itVideoUrl || '',
+            alinhamentoTexto: sOrigem.alinhamentoTexto || 'left',
+            encNome: sOrigem.encNome || '',
+            encCargo: sOrigem.encCargo || '',
+            encEmail: sOrigem.encEmail || 'contato@barueri.sp.gov.br',
+            encTelefone: sOrigem.encTelefone || '(11) 4199-8000',
+            encSite: sOrigem.encSite || 'www.barueri.sp.gov.br',
+            encContatoCor: sOrigem.encContatoCor || '#0C2E4E',
+            encMostrarIcones: (sOrigem.encMostrarIcones !== undefined) ? (sOrigem.encMostrarIcones === true || sOrigem.encMostrarIcones === 'true') : true,
+            indMostrarIcones: (sOrigem.indMostrarIcones !== undefined) ? (sOrigem.indMostrarIcones === true || sOrigem.indMostrarIcones === 'true') : true,
             chartType: sOrigem.chartType || 'line',
             chartIndicador: sOrigem.chartIndicador || 1,
+            chartFonte: sOrigem.chartFonte || 'manual',
+            chartCor: sOrigem.chartCor || null,
+            chartNota: sOrigem.chartNota || '',
+            chartUnidade: sOrigem.chartUnidade || '',
+            chartDadosManuais: sOrigem.chartDadosManuais ? JSON.parse(JSON.stringify(sOrigem.chartDadosManuais)) : null,
+            chartMostrarValores: (sOrigem.chartMostrarValores !== undefined) ? (sOrigem.chartMostrarValores === true || sOrigem.chartMostrarValores === 'true') : true,
+            chartMulticor: (sOrigem.chartMulticor === true || sOrigem.chartMulticor === 'true'),
             periodo: sOrigem.periodo || 'Últimos 12 meses',
             indicadores: Array.isArray(sOrigem.indicadores) ? JSON.parse(JSON.stringify(sOrigem.indicadores)) : [],
             mapaTipo: sOrigem.mapaTipo || 'barueri',
+            mapaModo: sOrigem.mapaModo || 'imagem',
+            mapaImagem: sOrigem.mapaImagem || '',
+            mapaTelaCheia: (sOrigem.mapaTelaCheia === true || sOrigem.mapaTelaCheia === 'true'),
             mapaPins: Array.isArray(sOrigem.mapaPins) ? JSON.parse(JSON.stringify(sOrigem.mapaPins)) : [],
             videoUrl: sOrigem.videoUrl || '',
+            videoLayout: sOrigem.videoLayout || 'fullscreen',
+            mp_estilo: sOrigem.mp_estilo || 'linha_tempo',
+            mp_qtd_itens: sOrigem.mp_qtd_itens || 3,
+            mp_fonte: sOrigem.mp_fonte || '',
+            mp_imagem: sOrigem.mp_imagem || '',
+            mpLateralCor: sOrigem.mpLateralCor || null,
+            mp_icones: Array.isArray(sOrigem.mp_icones) ? [...sOrigem.mp_icones] : ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+            mpFaixaNitida: (sOrigem.mpFaixaNitida === true || sOrigem.mpFaixaNitida === 'true'),
             pilar_1_titulo: sOrigem.pilar_1_titulo || '',
             pilar_1_texto: sOrigem.pilar_1_texto || '',
             pilar_2_titulo: sOrigem.pilar_2_titulo || '',
             pilar_2_texto: sOrigem.pilar_2_texto || '',
             pilar_3_titulo: sOrigem.pilar_3_titulo || '',
             pilar_3_texto: sOrigem.pilar_3_texto || '',
+            pilar_4_titulo: sOrigem.pilar_4_titulo || '',
+            pilar_4_texto: sOrigem.pilar_4_texto || '',
+            pilar_5_titulo: sOrigem.pilar_5_titulo || '',
+            pilar_5_texto: sOrigem.pilar_5_texto || '',
+            apresPrefixo: sOrigem.apresPrefixo || '',
+            apresCargo: sOrigem.apresCargo || 'Secretário Municipal',
+            apresSecretaria: sOrigem.apresSecretaria || 'Secretaria de Inovação e Tecnologia (SIT)',
+            apresFoto: sOrigem.apresFoto || null,
+            apresConquistas: Array.isArray(sOrigem.apresConquistas) ? [...sOrigem.apresConquistas].slice(0, MAX_CONQUISTAS) : [],
+            premiosMarcos: Array.isArray(sOrigem.premiosMarcos) ? JSON.parse(JSON.stringify(sOrigem.premiosMarcos)).slice(0, MAX_PREMIOS) : [],
+            premiosHeaderCor: sOrigem.premiosHeaderCor || null,
+            premiosHeaderImg: sOrigem.premiosHeaderImg || null,
+            premiosGrid: PREMIOS_GRID_VALIDOS.includes(String(sOrigem.premiosGrid || '')) ? String(sOrigem.premiosGrid) : '3x2',
             origens_campos: {}
         };
 
@@ -5588,8 +7072,15 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!slide) return;
         const target = acervoTargetField || item.tipo;
         if (target === 'bgCapa' || target === 'bgGeral') {
-            slide.bgCapa = item.valor;
-            slide.bgGeral = item.valor;
+            if (activeBgZone === "topo" && SPLIT_BG_TEMPLATES[slide.template]) {
+                if (slide.template === "premios_marcos") slide.premiosHeaderImg = item.valor;
+                else if (slide.template === "mapa") slide.mapaHeaderImg = item.valor;
+                else if (slide.template === "modulos_pilares") slide.mp_imagem = item.valor;
+                else if (slide.template === "imagem_texto") slide.itFaixaImg = item.valor;
+            } else {
+                slide.bgCapa = item.valor;
+                slide.bgGeral = item.valor;
+            }
         } else if (target === 'imgTexto') {
             slide.imgTexto = item.valor;
         } else if (target === 'mapaImagem') {
@@ -5606,6 +7097,8 @@ document.addEventListener("DOMContentLoaded", function() {
         slide.origens_campos = slide.origens_campos || {};
         slide.origens_campos[target] = item.campo_id;
         updatePreviewMedia();
+        updatePreviewTexts();
+        updateSlotsVisibility();
         updateActiveThumbnail();
         fecharAcervoModal();
         mostrarToastNotificacao(`Mídia aplicada com sucesso ao slide!`);
@@ -5643,6 +7136,7 @@ document.addEventListener("DOMContentLoaded", function() {
             nome: item.nome,
             valor: item.valor,
             icone: item.icone || 'bi-graph-up',
+            imagem: item.imagem || '',
             cor: item.cor || '#0284c7'
         });
         renderIndicadores(slide);
@@ -5713,9 +7207,12 @@ document.addEventListener("DOMContentLoaded", function() {
         const boxInterativo = document.getElementById("boxMapaModoInterativo");
         const boxImagem = document.getElementById("boxMapaModoImagem");
         const inputMapaImgUrl = document.getElementById("inputMapaImagemUrl");
-        if (boxInterativo) boxInterativo.style.display = (modo === "imagem") ? "none" : "block";
-        if (boxImagem) boxImagem.style.display = (modo === "imagem") ? "block" : "none";
+        const chkTelaCheia = document.getElementById("chkMapaTelaCheia");
+        slide.mapaModo = "imagem";
+        if (boxInterativo) boxInterativo.style.display = "none";
+        if (boxImagem) boxImagem.style.display = "block";
         if (inputMapaImgUrl) inputMapaImgUrl.value = slide.mapaImagem || "";
+        if (chkTelaCheia) chkTelaCheia.checked = (slide.mapaTelaCheia === true || slide.mapaTelaCheia === "true");
 
         mapaTipoRadios.forEach(r => {
             r.checked = (r.value === regiao);
@@ -5832,8 +7329,15 @@ document.addEventListener("DOMContentLoaded", function() {
         const cardPontosMap = document.getElementById("mapaPontosInteresseCard");
         const scaleBadge = document.querySelector(".mapa-scale-badge");
 
-        // Modo Infográfico / Imagem Oficial Estática (100% fiel em PDF)
-        if (slide.mapaModo === "imagem") {
+        // Modo único: Infográfico / Imagem Oficial Estática (100% fiel em PDF)
+        const layoutMapaEl = document.querySelector(".layout-mapa");
+        const mapaBannerEl = document.getElementById("mapaHeaderBanner");
+        const isTelaCheia = (slide.mapaTelaCheia === true || slide.mapaTelaCheia === "true");
+        if (layoutMapaEl) layoutMapaEl.classList.toggle("mapa-tela-cheia", isTelaCheia);
+        if (mapaBannerEl) mapaBannerEl.style.display = isTelaCheia ? "none" : "flex";
+        if (!isTelaCheia) aplicarMapaHeader(slide);
+        slide.mapaModo = "imagem";
+        if (true) {
             if (slideMapInstance) {
                 try { slideMapInstance.remove(); } catch (e) {}
                 slideMapInstance = null;
@@ -5898,8 +7402,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
         const currentBounds = isBrasil ? brasilBounds : barueriBounds;
         const centerCoord = isBrasil ? brasilCenter : barueriCenter;
-        const zoomLevel = isBrasil ? 4 : 13;
-        const minZ = isBrasil ? 4 : 12;
+        const zoomLevel = isBrasil ? 4 : 12;
+        const minZ = isBrasil ? 3 : 11;
         const maxZ = isBrasil ? 8 : 16;
 
         slideMapInstance = L.map('slideMapContainer', {
@@ -5907,6 +7411,7 @@ document.addEventListener("DOMContentLoaded", function() {
             zoom: zoomLevel,
             minZoom: minZ,
             maxZoom: maxZ,
+            zoomSnap: 0.25,
             maxBounds: currentBounds,
             maxBoundsViscosity: 1.0,
             zoomControl: false,
@@ -5954,7 +7459,8 @@ document.addEventListener("DOMContentLoaded", function() {
                     });
                 }
 
-                L.geoJSON(geoData, {
+                const geoLayer = L.geoJSON(geoData, {
+                    filter: (feat) => feat && feat.geometry && feat.geometry.type !== 'Point',
                     style: {
                         color: '#0052ff',
                         weight: 3,
@@ -5964,6 +7470,13 @@ document.addEventListener("DOMContentLoaded", function() {
                     },
                     interactive: false
                 }).addTo(slideMapInstance);
+                try {
+                    const gb = geoLayer.getBounds();
+                    if (gb && gb.isValid()) {
+                        slideMapInstance.invalidateSize();
+                        slideMapInstance.fitBounds(gb, { padding: [18, 18], maxZoom: isBrasil ? 4 : 13 });
+                    }
+                } catch (e) {}
             })
             .catch(err => console.warn('Erro ao carregar GeoJSON de limites:', err));
 
@@ -5978,16 +7491,18 @@ document.addEventListener("DOMContentLoaded", function() {
 
         pins.forEach((pin, idx) => {
             const col = pinColors[pin.tipoPopup] || pinColors.texto;
+            const nomePin = pin.localNome || pin.nome || pin.titulo || pin.label || 'Ponto';
+            const textoPin = pin.popupTexto || pin.desc || pin.descricao || 'Nenhuma descrição detalhada informada para esta região.';
 
             // Ícone original do bairro com ícone colorido + nome do bairro
             const pinIcon = L.divIcon({
                 className: 'map-pin-div-wrapper',
                 html: `
-                    <div class="map-pin-badge" style="border-color: ${col.bg};" title="${escapeHtml(pin.localNome)}">
+                    <div class="map-pin-badge" style="border-color: ${col.bg};" title="${escapeHtml(nomePin)}">
                         <div class="map-pin-icon-circle" style="background: ${col.bg};">
                             <i class="bi ${col.icon}"></i>
                         </div>
-                        <span class="map-pin-text">${escapeHtml(pin.localNome)}</span>
+                        <span class="map-pin-text">${escapeHtml(nomePin)}</span>
                     </div>
                 `,
                 iconSize: [120, 32],
@@ -6098,10 +7613,10 @@ document.addEventListener("DOMContentLoaded", function() {
                     <div class="popup-box-inner">
                         <div class="popup-box-header">
                             <i class="bi bi-geo-alt-fill text-danger" style="font-size:1.05rem;"></i>
-                            <h5>${escapeHtml(pin.popupTitulo || pin.localNome)}</h5>
+                            <h5>${escapeHtml(pin.popupTitulo || nomePin)}</h5>
                         </div>
                         <div class="popup-box-body">
-                            <p>${escapeHtml(pin.popupTexto || 'Nenhuma descrição detalhada informada para esta região.')}</p>
+                            <p>${escapeHtml(textoPin)}</p>
                         </div>
                     </div>
                 `;
@@ -6124,7 +7639,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             <div style="width:1.6cqw; height:1.6cqw; min-width:1.6cqw; border-radius:50%; background:${col.bg}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:0.85cqw;">
                                 <i class="bi ${col.icon}"></i>
                             </div>
-                            <span style="font-size:1.05cqw; font-weight:700; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.localNome)}</span>
+                            <span style="font-size:1.05cqw; font-weight:700; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.localNome || p.nome || p.titulo || p.label || 'Ponto')}</span>
                         </div>
                     `;
                 }).join("");
@@ -6268,9 +7783,10 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!slide) return;
         const tipo = slide.capaTipo || "geral";
         const bandeiras = !!slide.capaBandeiras;
+        const isDivisor = (tipo === "divisor");
 
         if (layoutCapa) {
-            layoutCapa.classList.toggle("capa-modo-divisor", tipo === "divisor");
+            layoutCapa.classList.toggle("capa-modo-divisor", isDivisor);
         }
         const bandeirasEl = document.getElementById("capaBandeirasTop");
         if (bandeirasEl) {
@@ -6281,12 +7797,71 @@ document.addEventListener("DOMContentLoaded", function() {
         });
         const chkBandeiras = document.getElementById("chkCapaBandeiras");
         if (chkBandeiras) chkBandeiras.checked = bandeiras;
+
+        const boxGeralExtras = document.getElementById("boxCapaGeralExtras");
+        const boxDivisorExtras = document.getElementById("boxCapaDivisorExtras");
+        if (boxGeralExtras) boxGeralExtras.style.display = isDivisor ? "none" : "block";
+        if (boxDivisorExtras) boxDivisorExtras.style.display = isDivisor ? "block" : "none";
+
+        const inputKicker = document.getElementById("inputCapaKicker");
+        const inputDestaque = document.getElementById("inputCapaDestaque");
+        const kickerTxt = (slide.capaKicker || "").trim();
+        const destaqueTxt = (slide.capaDestaque || "").trim();
+        if (inputKicker && document.activeElement !== inputKicker) inputKicker.value = slide.capaKicker || "";
+        if (inputDestaque && document.activeElement !== inputDestaque) inputDestaque.value = slide.capaDestaque || "";
+
+        const kickerPreview = document.getElementById("capaKickerPreview");
+        if (kickerPreview) {
+            kickerPreview.textContent = kickerTxt;
+            kickerPreview.style.display = (!isDivisor && kickerTxt) ? "block" : "none";
+        }
+        const destaqueBox = document.getElementById("capaDestaqueBox");
+        if (destaqueBox) {
+            destaqueBox.textContent = destaqueTxt;
+            destaqueBox.style.display = (!isDivisor && destaqueTxt) ? "block" : "none";
+            destaqueBox.dataset.align = slide.alinhamentoTexto || "left";
+        }
+
+        const iconeVal = (slide.capaDivisorIcone || "bi-lightbulb").trim();
+        const selDivIcone = document.getElementById("selectCapaDivisorIcone");
+        if (selDivIcone) {
+            const isImgVal = iconeVal.startsWith("img::") || iconeVal.startsWith("http") || iconeVal.startsWith("/") || iconeVal.startsWith("data:");
+            const rawImg = iconeVal.startsWith("img::") ? iconeVal.slice(5) : (isImgVal ? iconeVal : "");
+            const rawCls = iconeVal.startsWith("cls::") ? iconeVal.slice(5) : (!isImgVal ? iconeVal : "");
+            const libOpts = buildIconLibraryOptionsHtml({ imagem: rawImg, icone: rawCls }, "bi-lightbulb", "#ffffff");
+            const isDefaultBulb = !rawImg && (!rawCls || rawCls === "bi-lightbulb");
+            selDivIcone.innerHTML = `<option value="cls::bi-lightbulb" ${isDefaultBulb ? "selected" : ""}>Lâmpada (Padrão Divisor)</option>` +
+                libOpts.replace('<option value="" >-- Escolher da Biblioteca --</option>', '').replace('<option value="" selected>-- Escolher da Biblioteca --</option>', '');
+        }
+
+        const barIcon = document.getElementById("capaDivisorBarIcon");
+        const barImg = document.getElementById("capaDivisorBarImg");
+        if (barIcon && barImg) {
+            const cleanVal = iconeVal.startsWith("img::")
+                ? iconeVal.slice(5)
+                : (iconeVal.startsWith("cls::") ? iconeVal.slice(5) : iconeVal);
+            const isImg = cleanVal.startsWith("http") || cleanVal.startsWith("/") || cleanVal.startsWith("data:");
+            if (isImg && cleanVal) {
+                barImg.src = cleanVal;
+                barImg.style.display = "block";
+                barIcon.style.display = "none";
+            } else {
+                barImg.src = "";
+                barImg.style.display = "none";
+                barIcon.className = `bi ${cleanVal || "bi-lightbulb"}`;
+                barIcon.style.display = "inline-block";
+            }
+        }
     }
 
     function syncGraficoExtras(slide) {
         if (!slide) return;
         const inputNota = document.getElementById("inputChartNota");
         const previewNota = document.getElementById("previewChartNota");
+        const chkMostrarValores = document.getElementById("chkChartMostrarValores");
+        const chkMulticor = document.getElementById("chkChartMulticor");
+        const inputUnidade = document.getElementById("inputChartUnidade");
+
         const nota = (slide.chartNota || "").trim();
         if (inputNota) inputNota.value = slide.chartNota || "";
         if (previewNota) {
@@ -6296,6 +7871,15 @@ document.addEventListener("DOMContentLoaded", function() {
             } else {
                 previewNota.style.display = "none";
             }
+        }
+        if (chkMostrarValores) {
+            chkMostrarValores.checked = (slide.chartMostrarValores !== false && slide.chartMostrarValores !== "false");
+        }
+        if (chkMulticor) {
+            chkMulticor.checked = (slide.chartMulticor === true || slide.chartMulticor === "true");
+        }
+        if (inputUnidade && document.activeElement !== inputUnidade) {
+            inputUnidade.value = slide.chartUnidade || "";
         }
     }
 
@@ -6518,7 +8102,7 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // 2. Capa: Capa Geral vs Divisor de Projeto + Bandeiras Brasil/SP
+    // 2. Capa: Capa Geral vs Divisor de Projeto + Bandeiras Brasil/SP + Kicker/Destaque/Ícone
     document.querySelectorAll(".capa-tipo-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const slide = slides.find(s => s.id === activeSlideId);
@@ -6526,9 +8110,44 @@ document.addEventListener("DOMContentLoaded", function() {
             slide.capaTipo = btn.dataset.capaTipo || "geral";
             syncCapaExtras(slide);
             updatePreviewTexts();
+            updateSlotsVisibility();
             updateActiveThumbnail();
         });
     });
+
+    const inputCapaKicker = document.getElementById("inputCapaKicker");
+    if (inputCapaKicker) {
+        inputCapaKicker.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.capaKicker = e.target.value;
+            syncCapaExtras(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const inputCapaDestaque = document.getElementById("inputCapaDestaque");
+    if (inputCapaDestaque) {
+        inputCapaDestaque.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.capaDestaque = e.target.value;
+            syncCapaExtras(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const selectCapaDivisorIcone = document.getElementById("selectCapaDivisorIcone");
+    if (selectCapaDivisorIcone) {
+        selectCapaDivisorIcone.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            const val = e.target.value || "cls::bi-lightbulb";
+            slide.capaDivisorIcone = val.startsWith("img::") ? val.slice(5) : (val.startsWith("cls::") ? val.slice(5) : val);
+            syncCapaExtras(slide);
+            updateActiveThumbnail();
+        });
+    }
 
     const chkCapaBandeiras = document.getElementById("chkCapaBandeiras");
     if (chkCapaBandeiras) {
@@ -6541,7 +8160,31 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // 3. Imagem+Texto: Arredondamento da imagem
+    // 3. Imagem+Texto: Layout do Slide (Título no Topo vs Título ao Lado) e Arredondamento
+    document.querySelectorAll(".it-layout-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            const prevLayout = (slide.itLayout === "lado") ? "lado" : "topo";
+            const nextLayout = (btn.dataset.itLayout === "lado") ? "lado" : "topo";
+            slide.itLayout = nextLayout;
+            if (prevLayout !== nextLayout) {
+                if (nextLayout === "topo") {
+                    if (!slide.posLogos || slide.posLogos === "top-left") slide.posLogos = "top-right";
+                    if (!slide.posOds || slide.posOds === "top-right") slide.posOds = "bottom-right";
+                } else {
+                    if (!slide.posLogos || slide.posLogos === "top-right") slide.posLogos = "top-left";
+                    if (!slide.posOds || slide.posOds === "bottom-right") slide.posOds = "top-right";
+                }
+            }
+            syncImagemTextoUI(slide);
+            updatePreviewTexts();
+            updateSlotsVisibility();
+            syncPosicaoGridUI(slide);
+            updateActiveThumbnail();
+        });
+    });
+
     const selectItImgRadius = document.getElementById("selectItImgRadius");
     if (selectItImgRadius) {
         selectItImgRadius.addEventListener("change", (e) => {
@@ -6553,7 +8196,7 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // 4. Indicadores: Carimbo de Auditoria / Fonte
+    // 4. Indicadores: Carimbo de Auditoria / Fonte e Ícones Opcionais
     const inputIndFonte = document.getElementById("inputIndFonte");
     if (inputIndFonte) {
         inputIndFonte.addEventListener("input", (e) => {
@@ -6563,8 +8206,18 @@ document.addEventListener("DOMContentLoaded", function() {
             renderIndicadores(slide);
         });
     }
+    const chkIndMostrarIcones = document.getElementById("chkIndMostrarIcones");
+    if (chkIndMostrarIcones) {
+        chkIndMostrarIcones.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.indMostrarIcones = e.target.checked;
+            renderIndicadores(slide);
+            updateActiveThumbnail();
+        });
+    }
 
-    // 5. Gráfico: Nota Metodológica
+    // 5. Gráfico: Nota Metodológica, Rótulos em Canvas, Multicor e Unidade
     const inputChartNota = document.getElementById("inputChartNota");
     if (inputChartNota) {
         inputChartNota.addEventListener("input", (e) => {
@@ -6572,6 +8225,44 @@ document.addEventListener("DOMContentLoaded", function() {
             if (!slide) return;
             slide.chartNota = e.target.value;
             syncGraficoExtras(slide);
+        });
+    }
+
+    const chkChartMostrarValores = document.getElementById("chkChartMostrarValores");
+    if (chkChartMostrarValores) {
+        chkChartMostrarValores.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.chartMostrarValores = !!e.target.checked;
+            renderChart(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const chkChartMulticor = document.getElementById("chkChartMulticor");
+    if (chkChartMulticor) {
+        chkChartMulticor.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.chartMulticor = !!e.target.checked;
+            renderChart(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const inputChartUnidade = document.getElementById("inputChartUnidade");
+    if (inputChartUnidade) {
+        inputChartUnidade.addEventListener("input", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.chartUnidade = e.target.value;
+            if (slideChartInstance && slideChartInstance.options && slideChartInstance.options.plugins && slideChartInstance.options.plugins.cbValueLabels) {
+                slideChartInstance.options.plugins.cbValueLabels.unit = String(e.target.value || "").trim();
+                slideChartInstance.update("none");
+            } else {
+                renderChart(slide);
+            }
+            updateActiveThumbnail();
         });
     }
 
@@ -6637,13 +8328,41 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // 7. Vídeo: Tela Cheia 16:9 vs Depoimento Vertical Smartphone 9:16
+    const btnUsarMapaBarueri = document.getElementById("btnUsarMapaBarueriPadrao");
+    if (btnUsarMapaBarueri) {
+        btnUsarMapaBarueri.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.mapaModo = "imagem";
+            slide.mapaImagem = "/static/img/mapa-barueri.jpeg";
+            if (inputMapaImagemUrl) inputMapaImagemUrl.value = slide.mapaImagem;
+            renderSlideMap(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    const chkMapaTelaCheia = document.getElementById("chkMapaTelaCheia");
+    if (chkMapaTelaCheia) {
+        chkMapaTelaCheia.addEventListener("change", (e) => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.mapaTelaCheia = !!e.target.checked;
+            renderSlideMap(slide);
+            applySlideGridPositions(slide);
+            updateActiveThumbnail();
+        });
+    }
+
+    // 7. Vídeo: Tela Cheia 16:9 vs Depoimento Vertical Smartphone 9:16 vs Com Rodapé Institucional
     document.querySelectorAll(".video-layout-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const slide = slides.find(s => s.id === activeSlideId);
             if (!slide) return;
             slide.videoLayout = btn.dataset.videoLayout || "fullscreen";
             renderSlideVideo(slide);
+            updatePreviewMedia();
+            updatePreviewTexts();
+            updateSlotsVisibility();
             updateActiveThumbnail();
         });
     });
@@ -6698,6 +8417,7 @@ document.addEventListener("DOMContentLoaded", function() {
             slide.alinhamentoTexto = btn.dataset.align || "left";
             syncGlobalAlignAndFilterUI(slide);
             updatePreviewTexts();
+            if (slide.template === "capa") syncCapaExtras(slide);
             updateActiveThumbnail();
         });
     });
@@ -6709,6 +8429,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if (!slide) return;
             slide.filtroFundo = e.target.value || "nenhum";
             updatePreviewMedia();
+            updatePreviewTexts();
             updateSlotsVisibility();
             updateActiveThumbnail();
         });
@@ -6726,16 +8447,16 @@ document.addEventListener("DOMContentLoaded", function() {
 
             if (projetoIds.length === 0) {
                 await window.cbAlert(
-                    "Nenhum slide desta apresentação está vinculado a um Projeto oficial do CIT. Utilize o botão 'Banco de Slides & Kits CIT' para importar slides sincronizáveis.",
-                    { titulo: "Sincronizar Projetos CIT", tipo: "info" }
+                    "Nenhum slide desta apresentação está vinculado a um Projeto oficial da SIT. Utilize o botão 'Banco de Slides & Kits SIT' para importar slides sincronizáveis.",
+                    { titulo: "Sincronizar Projetos SIT", tipo: "info" }
                 );
                 return;
             }
 
             const confirmado = await window.cbConfirm(
-                `Deseja sincronizar os slides vinculados a ${projetoIds.length} projeto(s) oficial(is) do CIT com a versão mais recente do catálogo?`,
+                `Deseja sincronizar os slides vinculados a ${projetoIds.length} projeto(s) oficial(is) da SIT com a versão mais recente do catálogo?`,
                 {
-                    titulo: "Sincronizar Projetos CIT",
+                    titulo: "Sincronizar Projetos SIT",
                     confirmarTexto: "Sincronizar Agora",
                     cancelarTexto: "Cancelar"
                 }
@@ -6790,8 +8511,17 @@ document.addEventListener("DOMContentLoaded", function() {
 
                 renderThumbnails();
                 renderActiveSlide();
+                if (typeof window.__cbCaptureHistory === "function") {
+                    window.__cbCaptureHistory(true);
+                }
+                const syncBadgeDone = document.getElementById("syncPendingBadge");
+                if (syncBadgeDone) {
+                    syncBadgeDone.style.display = "none";
+                    syncBadgeDone.textContent = "";
+                }
+                btnSincronizarProjetos.classList.remove("has-updates");
                 if (typeof window.cbToast === "function") {
-                    window.cbToast(`${atualizados} slide(s) sincronizado(s) com o catálogo oficial do CIT!`, "success");
+                    window.cbToast(`${atualizados} slide(s) sincronizado(s) com o catálogo oficial da SIT!`, "success");
                 } else {
                     mostrarToastNotificacao(`${atualizados} slide(s) sincronizado(s) com sucesso!`);
                 }
@@ -6815,4 +8545,379 @@ document.addEventListener("DOMContentLoaded", function() {
 
     renderThumbnails();
     renderActiveSlide();
+
+    // =========================================================================
+    // FLUXO PROFISSIONAL DO EDITOR: UNDO/REDO, CTRL+S, ESTADO SUJO (BEFOREUNLOAD)
+    // =========================================================================
+    const MAX_HISTORY = 40;
+    const btnUndo = document.getElementById("btnUndo");
+    const btnRedo = document.getElementById("btnRedo");
+    const editorDirtyBadge = document.getElementById("editorDirtyBadge");
+    let historyStack = [];
+    let historyIndex = -1;
+    let isRestoringHistory = false;
+    let historyDebounceTimer = null;
+    let lastSavedSnapshot = "";
+    let isEditorDirty = false;
+
+    function buildEditorSnapshot() {
+        const titleEl = document.getElementById("displayApresentacaoTitulo");
+        return JSON.stringify({
+            titulo: titleEl ? (titleEl.value || "") : "",
+            activeSlideId: activeSlideId,
+            slides: slides
+        });
+    }
+
+    function setEditorDirty(dirty) {
+        isEditorDirty = Boolean(dirty);
+        if (editorDirtyBadge) {
+            editorDirtyBadge.style.display = isEditorDirty ? "inline-flex" : "none";
+        }
+    }
+
+    function updateHistoryButtons() {
+        if (btnUndo) btnUndo.disabled = historyIndex <= 0;
+        if (btnRedo) btnRedo.disabled = historyIndex < 0 || historyIndex >= historyStack.length - 1;
+    }
+
+    function captureHistorySnapshot(immediate = false) {
+        if (isRestoringHistory) return;
+        const doCapture = () => {
+            if (isRestoringHistory) return;
+            const snap = buildEditorSnapshot();
+            if (historyIndex >= 0 && historyStack[historyIndex] === snap) {
+                setEditorDirty(snap !== lastSavedSnapshot);
+                return;
+            }
+            if (historyIndex < historyStack.length - 1) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+            }
+            historyStack.push(snap);
+            if (historyStack.length > MAX_HISTORY) {
+                historyStack.shift();
+            }
+            historyIndex = historyStack.length - 1;
+            updateHistoryButtons();
+            setEditorDirty(snap !== lastSavedSnapshot);
+        };
+
+        if (historyDebounceTimer) clearTimeout(historyDebounceTimer);
+        if (immediate) {
+            doCapture();
+        } else {
+            historyDebounceTimer = setTimeout(doCapture, 350);
+        }
+    }
+
+    function restoreHistoryIndex(targetIndex) {
+        if (targetIndex < 0 || targetIndex >= historyStack.length) return;
+        isRestoringHistory = true;
+        try {
+            const parsed = JSON.parse(historyStack[targetIndex]);
+            historyIndex = targetIndex;
+            slides.length = 0;
+            (parsed.slides || []).forEach(s => slides.push(s));
+            activeSlideId = parsed.activeSlideId || (slides[0] ? slides[0].id : 1);
+            const titleEl = document.getElementById("displayApresentacaoTitulo");
+            if (titleEl && typeof parsed.titulo === "string") {
+                titleEl.value = parsed.titulo;
+                if (inputSaveNome) inputSaveNome.value = parsed.titulo;
+            }
+            renderThumbnails();
+            renderActiveSlide();
+            updateHistoryButtons();
+            setEditorDirty(historyStack[historyIndex] !== lastSavedSnapshot);
+        } catch (err) {
+            console.error("Erro ao restaurar histórico do editor:", err);
+        } finally {
+            isRestoringHistory = false;
+        }
+    }
+
+    window.__cbCaptureHistory = captureHistorySnapshot;
+    window.__cbMarkSaved = () => {
+        const snap = buildEditorSnapshot();
+        lastSavedSnapshot = snap;
+        if (historyIndex < 0 || historyStack[historyIndex] !== snap) {
+            captureHistorySnapshot(true);
+        }
+        setEditorDirty(false);
+    };
+
+    // Snapshot inicial limpo após renderização inicial
+    lastSavedSnapshot = buildEditorSnapshot();
+    historyStack = [lastSavedSnapshot];
+    historyIndex = 0;
+    updateHistoryButtons();
+    setEditorDirty(false);
+
+    // Captura alterações de formulário e cliques estruturais no editor
+    const configPanelEl = document.querySelector(".slide-config-panel");
+    if (configPanelEl) {
+        configPanelEl.addEventListener("input", () => captureHistorySnapshot(false));
+        configPanelEl.addEventListener("change", () => captureHistorySnapshot(true));
+        configPanelEl.addEventListener("click", (e) => {
+            if (e.target.closest("button:not(.config-accordion-trigger)")) {
+                setTimeout(() => captureHistorySnapshot(true), 60);
+            }
+        });
+    }
+    const navPanelEl = document.querySelector(".slides-nav-panel");
+    if (navPanelEl) {
+        navPanelEl.addEventListener("click", (e) => {
+            if (e.target.closest("#btnNovoSlide")) {
+                setTimeout(() => captureHistorySnapshot(true), 60);
+            }
+        });
+    }
+    const ctxMenuEl = document.getElementById("slideContextMenu");
+    if (ctxMenuEl) {
+        ctxMenuEl.addEventListener("click", () => {
+            setTimeout(() => captureHistorySnapshot(true), 80);
+        });
+    }
+    if (displayTituloInput) {
+        displayTituloInput.addEventListener("input", () => captureHistorySnapshot(false));
+    }
+
+    if (btnUndo) {
+        btnUndo.addEventListener("click", () => {
+            if (historyIndex > 0) restoreHistoryIndex(historyIndex - 1);
+        });
+    }
+    if (btnRedo) {
+        btnRedo.addEventListener("click", () => {
+            if (historyIndex < historyStack.length - 1) restoreHistoryIndex(historyIndex + 1);
+        });
+    }
+
+    // Salvamento rápido via Ctrl+S / Cmd+S (sem abrir modal se já tiver ID salvo)
+    async function executarSalvamentoRapido() {
+        if (modoEditor === "projeto_kit") {
+            if (btnSalvar) btnSalvar.click();
+            return;
+        }
+        if (window.apresentacaoId && btnConfirmSave) {
+            const titleEl = document.getElementById("displayApresentacaoTitulo");
+            const currentTitle = titleEl ? (titleEl.value || "").trim() : "";
+            if (inputSaveNome) inputSaveNome.value = currentTitle || (slides[0]?.titulo || "Apresentação sem título");
+            if (window.projetoId && selectSaveProjeto) selectSaveProjeto.value = window.projetoId;
+            btnConfirmSave.click();
+        } else if (btnSalvar) {
+            btnSalvar.click();
+        }
+    }
+
+    // Atalhos globais do editor: Ctrl+S, Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z
+    document.addEventListener("keydown", (e) => {
+        if (previewModal && previewModal.style.display === "flex") return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (!mod) return;
+
+        const key = (e.key || "").toLowerCase();
+        if (key === "s") {
+            e.preventDefault();
+            executarSalvamentoRapido();
+            return;
+        }
+
+        const tag = (document.activeElement?.tagName || "").toLowerCase();
+        const isTypingField = tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable;
+        if (key === "z" && !e.shiftKey) {
+            if (isTypingField) return;
+            e.preventDefault();
+            if (historyIndex > 0) restoreHistoryIndex(historyIndex - 1);
+        } else if (key === "y" || (key === "z" && e.shiftKey)) {
+            if (isTypingField) return;
+            e.preventDefault();
+            if (historyIndex < historyStack.length - 1) restoreHistoryIndex(historyIndex + 1);
+        }
+    });
+
+    // Aviso de proteção ao tentar sair da página com alterações não salvas
+    window.addEventListener("beforeunload", (e) => {
+        if (isEditorDirty) {
+            e.preventDefault();
+            e.returnValue = "";
+        }
+    });
+
+    // =========================================================================
+    // SELO AUTOMÁTICO DE PROJETO CIT DESATUALIZADO NO EDITOR
+    // =========================================================================
+    async function verificarAtualizacoesProjetosCit() {
+        if (modoEditor === "projeto_kit" || !btnSincronizarProjetos) return;
+        const syncBadge = document.getElementById("syncPendingBadge");
+        const projetoIds = [...new Set(
+            slides
+                .map(s => Number(s.projeto_origem_id || 0))
+                .filter(id => id > 0)
+        )];
+        if (!projetoIds.length) {
+            btnSincronizarProjetos.classList.remove("has-updates");
+            if (syncBadge) syncBadge.style.display = "none";
+            return;
+        }
+
+        try {
+            const resp = await fetch(syncUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+                body: JSON.stringify({ projeto_ids: projetoIds })
+            });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (data.status !== "sucesso" || !data.kits) return;
+
+            const projetosDesatualizados = new Set();
+            const normTxt = (v) => String(v || "").trim().replace(/\s+/g, " ");
+
+            slides.forEach(sl => {
+                const pid = String(sl.projeto_origem_id || "");
+                const kit = pid ? data.kits[pid] : null;
+                if (!kit || !Array.isArray(kit.slides) || !kit.slides.length) return;
+                const ordemAlvo = Number(sl.projeto_origem_ordem || 0);
+                const mestre = (ordemAlvo > 0 && kit.slides[ordemAlvo - 1])
+                    ? kit.slides[ordemAlvo - 1]
+                    : (kit.slides.find(m => m.template === sl.template) || kit.slides[0]);
+                if (!mestre) return;
+
+                const camposComparar = [
+                    "titulo", "subtitulo", "capaKicker", "capaDestaque", "capaDivisorIcone",
+                    "itLayout", "itFaixaCor", "itFaixaImg", "pilar_1_titulo", "pilar_2_titulo",
+                    "pilar_3_titulo", "bgCapa", "imgTexto",
+                    "chartNota", "chartUnidade", "chartCor", "chartType", "chartFonte",
+                    "mapaImagem", "videoLayout"
+                ];
+                const mudouTexto = camposComparar.some(k => normTxt(sl[k]) !== normTxt(mestre[k]));
+                const mudouBoolM4 = ((sl.chartMostrarValores !== false) !== (mestre.chartMostrarValores !== false))
+                    || (Boolean(sl.chartMulticor) !== Boolean(mestre.chartMulticor))
+                    || (Boolean(sl.mapaTelaCheia) !== Boolean(mestre.mapaTelaCheia));
+                const mudouChartMan = JSON.stringify(sl.chartDadosManuais || null) !== JSON.stringify(mestre.chartDadosManuais || null);
+                const mudouInd = JSON.stringify(sl.indicadores || []) !== JSON.stringify(mestre.indicadores || []);
+                if (mudouTexto || mudouBoolM4 || mudouChartMan || mudouInd) {
+                    projetosDesatualizados.add(kit.nome || `Projeto #${pid}`);
+                }
+            });
+
+            if (projetosDesatualizados.size > 0) {
+                btnSincronizarProjetos.classList.add("has-updates");
+                const listaNomes = Array.from(projetosDesatualizados).join(", ");
+                btnSincronizarProjetos.title = `${projetosDesatualizados.size} projeto(s) SIT com versão mais recente no catálogo (${listaNomes}) — clique para sincronizar`;
+                if (syncBadge) {
+                    syncBadge.textContent = String(projetosDesatualizados.size);
+                    syncBadge.style.display = "inline-flex";
+                }
+            } else {
+                btnSincronizarProjetos.classList.remove("has-updates");
+                if (syncBadge) syncBadge.style.display = "none";
+            }
+        } catch (err) {
+            // Silencioso para não incomodar na abertura do editor
+            console.debug("Verificação de atualizações CIT ignorada:", err);
+        }
+    }
+
+    setTimeout(verificarAtualizacoesProjetosCit, 600);
+
+    // =========================================================================
+    // EXPORTAÇÃO DIRETA PARA PDF 16:9 FIEL (TODOS OS SLIDES + CHART.JS HD)
+    // =========================================================================
+    const btnExportarPdf = document.getElementById("btnExportarPdf");
+    if (btnExportarPdf) {
+        const aguardarMs = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        btnExportarPdf.addEventListener("click", async () => {
+            if (!slides.length || !activeSlideSurface) return;
+            const origHtml = btnExportarPdf.innerHTML;
+            btnExportarPdf.disabled = true;
+            btnExportarPdf.innerHTML = `<i class="bi bi-hourglass-split"></i><span>Preparando...</span>`;
+
+            const originalActiveId = activeSlideId;
+            let printDeck = document.getElementById("pdfPrintDeck");
+            if (!printDeck) {
+                printDeck = document.createElement("div");
+                printDeck.id = "pdfPrintDeck";
+                document.body.appendChild(printDeck);
+            }
+            printDeck.innerHTML = "";
+
+            try {
+                for (let i = 0; i < slides.length; i++) {
+                    const s = slides[i];
+                    activeSlideId = s.id;
+                    renderActiveSlide();
+
+                    // Aguarda renderização de Chart.js / Leaflet / imagens
+                    const delay = s.template === "grafico" ? 320 : (s.template === "mapa" ? 380 : 70);
+                    await aguardarMs(delay);
+
+                    const origCanvases = Array.from(activeSlideSurface.querySelectorAll("canvas"));
+                    const canvasSnapshots = origCanvases.map(c => {
+                        try {
+                            return c.width > 0 && c.height > 0 ? c.toDataURL("image/png", 1.0) : null;
+                        } catch (e) {
+                            return null;
+                        }
+                    });
+
+                    const clone = activeSlideSurface.cloneNode(true);
+                    const cloneCanvases = Array.from(clone.querySelectorAll("canvas"));
+                    cloneCanvases.forEach((cc, idx) => {
+                        const dataUrl = canvasSnapshots[idx];
+                        if (dataUrl) {
+                            const img = document.createElement("img");
+                            img.src = dataUrl;
+                            img.alt = "Gráfico do Slide";
+                            img.style.width = "100%";
+                            img.style.height = "100%";
+                            img.style.objectFit = "contain";
+                            img.style.display = "block";
+                            cc.replaceWith(img);
+                        }
+                    });
+
+                    // Evita colisão de IDs no documento durante a impressão
+                    clone.removeAttribute("id");
+                    clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+
+                    const page = document.createElement("div");
+                    page.className = "pdf-print-page";
+                    page.appendChild(clone);
+                    printDeck.appendChild(page);
+                }
+
+                // Restaura o slide que o usuário estava editando
+                activeSlideId = originalActiveId;
+                renderActiveSlide();
+
+                const limparPosImpressao = () => {
+                    document.body.classList.remove("cb-printing-pdf");
+                    if (printDeck) printDeck.innerHTML = "";
+                    window.removeEventListener("afterprint", limparPosImpressao);
+                };
+                window.addEventListener("afterprint", limparPosImpressao);
+
+                document.body.classList.add("cb-printing-pdf");
+                await aguardarMs(120);
+                window.print();
+                // Fallback caso o navegador não dispare afterprint (ex: headless)
+                setTimeout(() => {
+                    if (document.body.classList.contains("cb-printing-pdf")) {
+                        limparPosImpressao();
+                    }
+                }, 4000);
+            } catch (err) {
+                console.error("Erro ao preparar exportação PDF:", err);
+                document.body.classList.remove("cb-printing-pdf");
+                if (typeof window.cbAlert === "function") {
+                    await window.cbAlert("Não foi possível preparar a exportação em PDF.", { tipo: "error" });
+                }
+            } finally {
+                btnExportarPdf.disabled = false;
+                btnExportarPdf.innerHTML = origHtml;
+            }
+        });
+    }
 });

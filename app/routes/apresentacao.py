@@ -11,7 +11,11 @@ from app.services.slides_service import (
     persistir_lista_slides,
     excluir_slides_fisicamente,
     serializar_slides_kit_projeto,
+    VALID_PREMIOS_GRIDS,
+    MAX_PREMIOS_MARCOS,
+    MAX_APRES_CONQUISTAS,
 )
+from app.services.tabular_service import extrair_tabela_arquivo
 from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
@@ -417,9 +421,10 @@ def carregar_slides_apresentacao(apresentacao):
     slides_iniciais = []
 
     for slide in slides_query:
+        tpl_cod = slide.template_usado.codigo if slide.template_usado else 'capa'
         slide_dict = {
             'id': slide.ordem,
-            'template': slide.template_usado.codigo if slide.template_usado else 'capa',
+            'template': tpl_cod,
             'titulo': '',
             'subtitulo': '',
             'tamanhoTitulo': 4.0,
@@ -427,24 +432,32 @@ def carregar_slides_apresentacao(apresentacao):
             'corTitulo': '#0f172a',
             'corSubtitulo': '#64748b',
             'corFundo': '#ffffff',
-            'alinhamentoTexto': slide.alinhamento_texto or 'left',
+            'alinhamentoTexto': slide.alinhamento_texto or ('center' if tpl_cod == 'grafico' else 'left'),
             'filtroFundo': slide.filtro_fundo or 'nenhum',
             'capaTipo': 'geral',
             'capaBandeiras': False,
+            'capaKicker': '',
+            'capaDestaque': '',
+            'capaDivisorIcone': 'bi-lightbulb',
             'posTitulo': '',
             'posTexto': '',
             'posImagem': '',
-            'posLogos': 'top-left',
-            'posOds': 'top-right',
+            'posLogos': 'bottom-right' if tpl_cod == 'video' else ('bottom-center' if tpl_cod == 'encerramento' else ('top-right' if tpl_cod == 'imagem_texto' else 'top-left')),
+            'posOds': 'bottom-right' if tpl_cod == 'imagem_texto' else 'top-right',
+            'posQr': 'top-right' if tpl_cod == 'apresentador' else 'bottom-right',
             'logos': ['barueri'],
             'customLogoImg': None,
             'ods': False,
             'odsNums': [],
             'qr': False,
             'qrLink': '',
+            'qrTexto': '',
             'bgCapa': None,
             'bgGeral': None,
             'imgTexto': None,
+            'itLayout': 'topo',
+            'itFaixaCor': None,
+            'itFaixaImg': None,
             'itImgRadius': '12px',
             'itMidiaTipo': 'imagem',
             'itVideoUrl': '',
@@ -455,19 +468,27 @@ def carregar_slides_apresentacao(apresentacao):
             'chartFonte': 'manual',
             'chartCor': None,
             'chartNota': '',
+            'chartUnidade': '',
+            'chartMostrarValores': True,
+            'chartMulticor': False,
             'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'indFonte': '',
             'mapaTipo': 'barueri',
-            'mapaModo': 'interativo',
+            'mapaModo': 'imagem',
             'mapaImagem': '',
+            'mapaTelaCheia': False,
+            'mapaHeaderCor': None,
+            'mapaHeaderImg': None,
             'mapaPins': [],
             'mp_estilo': 'linha_tempo',
             'mp_qtd_itens': 3,
             'mp_fonte': 'Fonte: Prefeitura Municipal de Barueri',
             'mp_imagem': '',
+            'mpLateralCor': None,
             'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+            'mpFaixaNitida': False,
             'pilar_1_titulo': 'Ponto 1',
             'pilar_1_texto': 'Descrição do ponto 1',
             'pilar_2_titulo': 'Ponto 2',
@@ -485,15 +506,18 @@ def carregar_slides_apresentacao(apresentacao):
             'encSite': 'www.barueri.sp.gov.br',
             'encContatoCor': '#0C2E4E',
             'encMostrarIcones': True,
+            'indMostrarIcones': True,
             'fonteTitulo': 'Montserrat',
             'fonteSubtitulo': 'Inter',
             'apresCargo': 'Secretário Municipal',
             'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
             'apresFoto': None,
+            'apresPrefixo': '',
             'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
             'premiosMarcos': [],
             'premiosHeaderCor': None,
             'premiosHeaderImg': None,
+            'premiosGrid': '3x2',
             'projeto_origem_id': None,
             'projeto_origem_nome': '',
             'projeto_origem_ordem': None,
@@ -504,8 +528,15 @@ def carregar_slides_apresentacao(apresentacao):
             val = campo.valor_manual
             if campo.campo_origem_id:
                 slide_dict['origens_campos'][campo.chave_campo] = campo.campo_origem_id
-            if campo.chave_campo in ('ods', 'qr', 'capaBandeiras', 'encMostrarIcones'):
-                slide_dict[campo.chave_campo] = (val == 'true')
+            if campo.chave_campo in ('ods', 'qr', 'capaBandeiras', 'encMostrarIcones', 'indMostrarIcones', 'chartMostrarValores', 'chartMulticor', 'mapaTelaCheia', 'mpFaixaNitida'):
+                if val is None:
+                    slide_dict[campo.chave_campo] = campo.chave_campo in ('encMostrarIcones', 'indMostrarIcones', 'chartMostrarValores')
+                else:
+                    slide_dict[campo.chave_campo] = str(val).strip().lower() in ('true', '1')
+            elif campo.chave_campo == 'videoLayout':
+                slide_dict['videoLayout'] = val if val in ('fullscreen', 'smartphone', 'rodape_branco') else 'fullscreen'
+            elif campo.chave_campo == 'premiosGrid':
+                slide_dict['premiosGrid'] = val if val in VALID_PREMIOS_GRIDS else '3x2'
             elif campo.chave_campo in ('projeto_origem_id', 'projeto_origem_ordem'):
                 try:
                     slide_dict[campo.chave_campo] = int(val) if val else None
@@ -521,7 +552,15 @@ def carregar_slides_apresentacao(apresentacao):
                     slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
             elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos', 'mp_icones'):
                 try:
-                    slide_dict[campo.chave_campo] = json.loads(val) if val else []
+                    parsed = json.loads(val) if val else []
+                    if isinstance(parsed, list):
+                        if campo.chave_campo == 'premiosMarcos':
+                            parsed = parsed[:MAX_PREMIOS_MARCOS]
+                        elif campo.chave_campo == 'apresConquistas':
+                            parsed = parsed[:MAX_APRES_CONQUISTAS]
+                        slide_dict[campo.chave_campo] = parsed
+                    else:
+                        slide_dict[campo.chave_campo] = []
                 except Exception:
                     slide_dict[campo.chave_campo] = []
             elif campo.chave_campo == 'mp_qtd_itens':
@@ -555,22 +594,38 @@ def carregar_slides_apresentacao(apresentacao):
             'tamanhoSubtitulo': 1.8,
             'corTitulo': '#0f172a',
             'corSubtitulo': '#64748b',
+            'filtroFundo': 'nenhum',
+            'capaTipo': 'geral',
+            'capaBandeiras': False,
+            'capaKicker': '',
+            'capaDestaque': '',
+            'capaDivisorIcone': 'bi-lightbulb',
             'logos': ['barueri'],
             'customLogoImg': None,
             'ods': True,
             'odsNums': ['11'],
             'qr': False,
             'qrLink': '',
+            'qrTexto': '',
             'bgCapa': None,
             'imgTexto': None,
+            'videoUrl': '',
+            'videoLayout': 'fullscreen',
             'chartType': 'line',
             'chartIndicador': 1,
             'chartFonte': 'manual',
             'chartCor': None,
+            'chartNota': '',
+            'chartUnidade': '',
+            'chartMostrarValores': True,
+            'chartMulticor': False,
             'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',
+            'mapaModo': 'imagem',
+            'mapaImagem': '',
+            'mapaTelaCheia': False,
             'mapaPins': []
         }]
 
@@ -637,22 +692,38 @@ def editar_apresentacao(id):
             'tamanhoSubtitulo': 1.8,
             'corTitulo': '#0f172a',
             'corSubtitulo': '#64748b',
+            'filtroFundo': 'nenhum',
+            'capaTipo': 'geral',
+            'capaBandeiras': False,
+            'capaKicker': '',
+            'capaDestaque': '',
+            'capaDivisorIcone': 'bi-lightbulb',
             'logos': ['barueri'],
             'customLogoImg': None,
             'ods': True,
             'odsNums': ['11'],
             'qr': False,
             'qrLink': '',
+            'qrTexto': '',
             'bgCapa': None,
             'imgTexto': None,
+            'videoUrl': '',
+            'videoLayout': 'fullscreen',
             'chartType': 'line',
             'chartIndicador': 1,
             'chartFonte': 'manual',
             'chartCor': None,
+            'chartNota': '',
+            'chartUnidade': '',
+            'chartMostrarValores': True,
+            'chartMulticor': False,
             'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',
+            'mapaModo': 'imagem',
+            'mapaImagem': '',
+            'mapaTelaCheia': False,
             'mapaPins': []
         }]
 
@@ -706,7 +777,7 @@ def api_sincronizar_projetos_editor():
     if not projeto_ids:
         return jsonify({
             'status': 'erro',
-            'mensagem': 'Nenhum slide desta apresentação está vinculado a um Projeto oficial do CIT.'
+            'mensagem': 'Nenhum slide desta apresentação está vinculado a um Projeto oficial da SIT.'
         }), 400
 
     projetos_db = Projeto.query.filter(Projeto.id.in_(projeto_ids)).all()
@@ -738,6 +809,26 @@ def api_sincronizar_projetos_editor():
         'total_projetos': len(kits_atualizados),
         'kits': kits_atualizados
     })
+
+
+@apresentacao_bp.route('/apresentacao/api/importar-tabela', methods=['POST'])
+@login_required
+def api_importar_tabela_grafico():
+    """
+    Recebe uma planilha/arquivo tabular (.csv, .xlsx, .tsv, .txt ou .json) e retorna
+    as colunas e linhas normalizadas para o usuário escolher Eixo X e Eixo Y no gráfico.
+    """
+    arquivo = request.files.get('arquivo')
+    if not arquivo:
+        return jsonify({'status': 'erro', 'mensagem': 'Nenhum arquivo enviado.'}), 400
+    try:
+        resultado = extrair_tabela_arquivo(arquivo)
+        return jsonify({'status': 'sucesso', **resultado})
+    except ValueError as err:
+        return jsonify({'status': 'erro', 'mensagem': str(err)}), 400
+    except Exception as err:
+        current_app.logger.exception("Erro ao importar tabela para gráfico")
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao processar arquivo: {str(err)}'}), 500
 
 
 @apresentacao_bp.route('/apresentacao/api/apresentadores', methods=['GET', 'POST'])

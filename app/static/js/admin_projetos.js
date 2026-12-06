@@ -479,7 +479,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const projCor = btnEditProj.getAttribute('data-proj-cor');
 
             if (formEditarProjeto) {
-                formEditarProjeto.action = `/projetos/editar/${projId}`;
+                formEditarProjeto.action = `/pastas/editar/${projId}`;
             }
             if (inputEditNomeProjeto) inputEditNomeProjeto.value = projNome;
             if (inputEditDescProjeto) inputEditDescProjeto.value = projDesc;

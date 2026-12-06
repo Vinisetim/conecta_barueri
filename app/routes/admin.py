@@ -17,6 +17,8 @@ from app.services.cache_service import (
     limpar_cache_logos_institucionais,
     obter_padroes_visuais_cacheados,
     limpar_cache_padroes_visuais,
+    obter_icones_padrao_cacheados,
+    limpar_cache_icones_padrao,
 )
 from app.models import (
     Usuario,
@@ -31,6 +33,7 @@ from app.models import (
     LogoInstitucional,
     CorPadrao,
     FontePadrao,
+    IconePadrao,
     CampoPreenchido,
     Indicador,
     Equipe,
@@ -71,9 +74,9 @@ LOGOS_INSTITUCIONAIS = [
     },
     {
         'codigo': 'sit',
-        'nome': 'Secretaria de Inovação e Tecnologia (SIT / CIT)',
+        'nome': 'Secretaria de Inovação e Tecnologia (SIT)',
         'categoria': 'Identidade Setorial',
-        'uso': 'Slides de iniciativas digitais, projetos do CIT e relatórios executivos.',
+        'uso': 'Slides de iniciativas digitais, projetos da SIT e relatórios executivos.',
         'arquivo': None,
         'icone': 'bi-cpu',
         'cor': '#0052FF',
@@ -175,7 +178,7 @@ def _serializar_equipe(eq):
     return {
         'id': eq.id,
         'nome': eq.nome,
-        'secretaria': eq.secretaria or 'Secretaria de Inovação e Tecnologia (CIT)',
+        'secretaria': eq.secretaria or 'Secretaria de Inovação e Tecnologia (SIT)',
         'descricao': eq.descricao or '',
         'cor': eq.cor or '#0052ff',
         'capa_url': eq.capa_url or '',
@@ -260,7 +263,7 @@ def visao_geral():
         ultimos_projetos_sit.append({
             'id': p.id,
             'nome': p.nome,
-            'secretaria': p.secretaria_principal or 'Secretaria de Inovação e Tecnologia (CIT)',
+            'secretaria': p.secretaria_principal or 'Secretaria de Inovação e Tecnologia (SIT)',
             'ods_vinculados': p.ods_vinculados or [],
             'qtd_slides': int(qtd_slides or 0),
             'criado_em': p.criado_em.strftime('%d/%m/%Y, %H:%M') if p.criado_em else '—',
@@ -634,7 +637,7 @@ def api_equipes():
 
     data = request.get_json(silent=True) or {}
     nome = (data.get('nome') or '').strip()
-    secretaria = (data.get('secretaria') or 'Secretaria de Inovação e Tecnologia (CIT)').strip()
+    secretaria = (data.get('secretaria') or 'Secretaria de Inovação e Tecnologia (SIT)').strip()
     descricao = (data.get('descricao') or '').strip()
     cor = (data.get('cor') or '#0052ff').strip()
     capa_url = (data.get('capa_url') or '').strip() or None
@@ -863,6 +866,7 @@ def fonte_dados():
 
     logos_institucionais = obter_logos_institucionais_cacheados(apenas_ativos=False)
     padroes_visuais = obter_padroes_visuais_cacheados()
+    icones_padrao = obter_icones_padrao_cacheados(apenas_ativos=False)
 
     total_projetos_cit = Projeto.query.count()
     total_slides_kit = Slide.query.filter(Slide.projeto_id.isnot(None)).count()
@@ -880,6 +884,7 @@ def fonte_dados():
         logos_institucionais=logos_institucionais,
         cores_padrao=padroes_visuais['cores'],
         fontes_padrao=padroes_visuais['fontes'],
+        icones_padrao=icones_padrao,
         total_projetos_cit=total_projetos_cit,
         total_slides_kit=total_slides_kit,
         historico_sit=historico_sit,
@@ -1171,6 +1176,122 @@ def api_excluir_fonte_padrao(fonte_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'status': 'erro', 'mensagem': f'Erro ao remover fonte: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/icones', methods=['POST'])
+@login_required
+@admin_required
+def api_criar_icone_padrao():
+    """Cadastra um novo ícone ou selo (por URL de imagem ou classe bi-*) na biblioteca do sistema."""
+    data = request.get_json(silent=True) or {}
+    nome = (data.get('nome') or '').strip()
+    categoria = (data.get('categoria') or 'Prêmios e Selos').strip()
+    classe_css = (data.get('classe_css') or '').strip()
+    imagem_url = (data.get('imagem_url') or '').strip()
+    cor = (data.get('cor') or '#0C2E4E').strip()
+
+    if not nome:
+        return jsonify({'status': 'erro', 'mensagem': 'Informe o nome do ícone.'}), 400
+    if not imagem_url and not classe_css:
+        return jsonify({'status': 'erro', 'mensagem': 'Informe a URL da imagem ou uma classe de ícone (ex: bi-trophy-fill).'}), 400
+    if imagem_url and not (imagem_url.startswith('http://') or imagem_url.startswith('https://') or imagem_url.startswith('/')):
+        return jsonify({'status': 'erro', 'mensagem': 'Informe uma URL válida iniciando com https:// ou /static/.'}), 400
+
+    try:
+        max_ordem = db.session.query(db.func.max(IconePadrao.ordem)).scalar() or 0
+        novo = IconePadrao(
+            nome=nome[:100],
+            categoria=categoria[:60],
+            classe_css=classe_css[:80] if classe_css else None,
+            imagem_url=imagem_url if imagem_url else None,
+            cor=cor[:20] if cor else '#0C2E4E',
+            ativo=True,
+            ordem=max_ordem + 1,
+        )
+        db.session.add(novo)
+        db.session.commit()
+        limpar_cache_icones_padrao()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Ícone "{nome}" adicionado à biblioteca do sistema!',
+            'icone': {
+                'id': novo.id,
+                'nome': novo.nome,
+                'categoria': novo.categoria,
+                'classe_css': novo.classe_css or '',
+                'imagem_url': novo.imagem_url or '',
+                'cor': novo.cor or '#0C2E4E',
+                'ativo': bool(novo.ativo),
+                'ordem': novo.ordem,
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao cadastrar ícone: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/icones/<int:icone_id>/editar', methods=['POST'])
+@login_required
+@admin_required
+def api_editar_icone_padrao(icone_id):
+    """Edita um ícone/selo existente na biblioteca do sistema."""
+    icone_obj = db.get_or_404(IconePadrao, icone_id)
+    data = request.get_json(silent=True) or {}
+    nome = (data.get('nome') or '').strip()
+    categoria = (data.get('categoria') or icone_obj.categoria or 'Prêmios e Selos').strip()
+    classe_css = (data.get('classe_css') or '').strip()
+    imagem_url = (data.get('imagem_url') or '').strip()
+    cor = (data.get('cor') or icone_obj.cor or '#0C2E4E').strip()
+
+    if not nome:
+        return jsonify({'status': 'erro', 'mensagem': 'O nome do ícone é obrigatório.'}), 400
+    if not imagem_url and not classe_css:
+        return jsonify({'status': 'erro', 'mensagem': 'Informe a URL da imagem ou uma classe de ícone (ex: bi-trophy-fill).'}), 400
+    if imagem_url and not (imagem_url.startswith('http://') or imagem_url.startswith('https://') or imagem_url.startswith('/')):
+        return jsonify({'status': 'erro', 'mensagem': 'Informe uma URL válida iniciando com https:// ou /static/.'}), 400
+
+    try:
+        icone_obj.nome = nome[:100]
+        icone_obj.categoria = categoria[:60]
+        icone_obj.classe_css = classe_css[:80] if classe_css else None
+        icone_obj.imagem_url = imagem_url if imagem_url else None
+        icone_obj.cor = cor[:20] if cor else '#0C2E4E'
+        db.session.commit()
+        limpar_cache_icones_padrao()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Ícone "{icone_obj.nome}" atualizado!',
+            'icone': {
+                'id': icone_obj.id,
+                'nome': icone_obj.nome,
+                'categoria': icone_obj.categoria,
+                'classe_css': icone_obj.classe_css or '',
+                'imagem_url': icone_obj.imagem_url or '',
+                'cor': icone_obj.cor or '#0C2E4E',
+                'ativo': bool(icone_obj.ativo),
+                'ordem': icone_obj.ordem,
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao atualizar ícone: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/icones/<int:icone_id>/excluir', methods=['POST', 'DELETE'])
+@login_required
+@admin_required
+def api_excluir_icone_padrao(icone_id):
+    """Remove fisicamente um ícone da biblioteca do sistema."""
+    icone_obj = db.get_or_404(IconePadrao, icone_id)
+    try:
+        nome = icone_obj.nome
+        db.session.delete(icone_obj)
+        db.session.commit()
+        limpar_cache_icones_padrao()
+        return jsonify({'status': 'sucesso', 'mensagem': f'Ícone "{nome}" excluído da biblioteca!'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao excluir ícone: {str(e)}'}), 500
 
 
 @admin_bp.route('/api/sit/sincronizar', methods=['POST'])

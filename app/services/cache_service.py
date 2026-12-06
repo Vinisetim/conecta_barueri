@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 from app import db, cache
 from app.models import (
     Pasta, Projeto, Apresentacao, Slide, Templates, Indicador, Usuario, Ods,
-    LogoInstitucional, CorPadrao, FontePadrao
+    LogoInstitucional, CorPadrao, FontePadrao, IconePadrao
 )
 
 
@@ -34,9 +34,16 @@ class CachedUser(UserMixin):
         """Retorna as iniciais do nome do usuário (ex: 'Equipe de DEV' -> 'ED')."""
         if not self.nome or not self.nome.strip():
             return "US"
-        partes = [p for p in self.nome.strip().split() if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
+        import re
+        sem_parenteses = re.sub(r'\([^)]*\)', ' ', self.nome)
+        palavras = re.findall(r'[^\W\d_]+', sem_parenteses, flags=re.UNICODE)
+        if not palavras:
+            palavras = re.findall(r'[^\W\d_]+', self.nome, flags=re.UNICODE)
+        if not palavras:
+            return "US"
+        partes = [p for p in palavras if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
         if not partes:
-            partes = self.nome.strip().split()
+            partes = palavras
         if len(partes) >= 2:
             return (partes[0][0] + partes[-1][0]).upper()
         return partes[0][:2].upper()
@@ -387,7 +394,7 @@ def obter_projetos_cit_cacheados():
             'id': p.id,
             'nome': p.nome,
             'slug': p.slug,
-            'secretaria': p.secretaria_principal or 'Secretaria de Inovação e Tecnologia (CIT)',
+            'secretaria': p.secretaria_principal or 'Secretaria de Inovação e Tecnologia (SIT)',
             'resumo': p.resumo or '',
             'descricao_completa': p.descricao_completa or '',
             'foto_url': p.foto_url or '',
@@ -553,14 +560,52 @@ def limpar_cache_padroes_visuais():
     cache.delete(get_padroes_visuais_cache_key())
 
 
+def get_icones_padrao_cache_key():
+    return "icones_padrao_catalogo"
+
+
+def obter_icones_padrao_cacheados(apenas_ativos=False):
+    """Retorna os ícones e selos cadastrados em apresentacao.icone_padrao."""
+    cache_key = get_icones_padrao_cache_key()
+    cached = cache.get(cache_key)
+    if cached is None:
+        try:
+            registros = IconePadrao.query.order_by(
+                IconePadrao.ordem.asc(), IconePadrao.id.asc()
+            ).all()
+            cached = [{
+                'id': r.id,
+                'nome': r.nome,
+                'categoria': r.categoria or 'Prêmios e Selos',
+                'classe_css': r.classe_css or '',
+                'imagem_url': r.imagem_url or '',
+                'cor': r.cor or '#0C2E4E',
+                'ativo': bool(r.ativo),
+                'ordem': r.ordem or 0,
+            } for r in registros]
+        except Exception:
+            cached = []
+        cache.set(cache_key, cached, timeout=1800)
+
+    if apenas_ativos:
+        return [i for i in cached if i.get('ativo', True)]
+    return cached
+
+
+def limpar_cache_icones_padrao():
+    """Limpa o cache da biblioteca de ícones padrão."""
+    cache.delete(get_icones_padrao_cache_key())
+
+
 def obter_pacote_identidade_visual():
-    """Agrega ODS, Logos ativos, Cores e Tipografias para injeção direta no Editor e Player Público."""
+    """Agrega ODS, Logos ativos, Cores, Tipografias e Ícones para injeção direta no Editor e Player Público."""
     padroes = obter_padroes_visuais_cacheados()
     return {
         'ods': obter_ods_cacheados(),
         'logos': obter_logos_institucionais_cacheados(apenas_ativos=True),
         'cores': padroes['cores'],
         'fontes': padroes['fontes'],
+        'icones': obter_icones_padrao_cacheados(apenas_ativos=True),
     }
 
 

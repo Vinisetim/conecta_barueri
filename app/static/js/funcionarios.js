@@ -40,11 +40,15 @@ function obterClasseStatus(status) {
 
 function obterIniciais(nome) {
     if (!nome || !nome.trim()) return "US";
-    const partes = nome
-        .trim()
-        .split(/\s+/)
-        .filter(p => !["de", "da", "do", "dos", "das", "e"].includes(p.toLowerCase()));
-    const lista = partes.length ? partes : nome.trim().split(/\s+/);
+    const semParenteses = nome.replace(/\([^)]*\)/g, " ");
+    const extrairPalavras = (txt) => (txt.match(/\p{L}+/gu) || []);
+    let palavras = extrairPalavras(semParenteses);
+    if (!palavras.length) {
+        palavras = extrairPalavras(nome);
+    }
+    if (!palavras.length) return "US";
+    const partes = palavras.filter(p => !["de", "da", "do", "dos", "das", "e"].includes(p.toLowerCase()));
+    const lista = partes.length ? partes : palavras;
     if (lista.length >= 2) {
         return (lista[0][0] + lista[lista.length - 1][0]).toUpperCase();
     }

@@ -474,4 +474,149 @@ document.addEventListener("DOMContentLoaded", () => {
             btnSincronizar.innerHTML = originalHtml;
         }
     });
+
+    // =========================================================================
+    // 4. BIBLIOTECA DE ÍCONES E SELOS (CRUD EM apresentacao.icone_padrao)
+    // =========================================================================
+    const iconesGrid = document.getElementById("iconesGrid");
+    const countIconesTab = document.getElementById("countIconesTab");
+    const modalIcone = document.getElementById("modalIconePadrao");
+    const modalIconeTitulo = document.getElementById("modalIconeTitulo");
+    const editIconeId = document.getElementById("editIconeId");
+    const editIconeNome = document.getElementById("editIconeNome");
+    const editIconeCategoria = document.getElementById("editIconeCategoria");
+    const editIconeCor = document.getElementById("editIconeCor");
+    const editIconeUrl = document.getElementById("editIconeUrl");
+    const editIconeClasse = document.getElementById("editIconeClasse");
+
+    function atualizarContadorIcones() {
+        if (countIconesTab && iconesGrid) {
+            countIconesTab.textContent = String(iconesGrid.querySelectorAll(".icone-card").length);
+        }
+    }
+
+    function criarCardIconeHtml(ic) {
+        const previewHtml = ic.imagem_url
+            ? `<img src="${escapeHtml(ic.imagem_url)}" alt="${escapeHtml(ic.nome)}" style="max-height:56px; max-width:90%; object-fit:contain;">`
+            : `<i class="bi ${escapeHtml(ic.classe_css || 'bi-award-fill')}" style="font-size:2.1rem; color:${escapeHtml(ic.cor || '#0C2E4E')};"></i>`;
+        const sub = ic.imagem_url ? ic.imagem_url : `Ícone vetorial: ${ic.classe_css || ''}`;
+        return `
+            <article class="logo-card icone-card" data-icone-id="${ic.id}">
+                <div class="logo-preview-box" style="background:#f8fafc; min-height:76px;">${previewHtml}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong style="font-size:0.92rem; color:#0C2E4E;">${escapeHtml(ic.nome)}</strong>
+                    <span style="font-size:0.7rem; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:999px;">${escapeHtml(ic.categoria || 'Prêmios e Selos')}</span>
+                </div>
+                <div style="font-size:0.74rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(sub)}">${escapeHtml(sub)}</div>
+                <div style="display:flex; gap:8px; margin-top:auto;">
+                    <button type="button" class="gov-card-action-btn btn-editar-icone"
+                        data-icone-id="${ic.id}"
+                        data-icone-nome="${escapeHtml(ic.nome)}"
+                        data-icone-categoria="${escapeHtml(ic.categoria || 'Prêmios e Selos')}"
+                        data-icone-classe="${escapeHtml(ic.classe_css || '')}"
+                        data-icone-url="${escapeHtml(ic.imagem_url || '')}"
+                        data-icone-cor="${escapeHtml(ic.cor || '#0C2E4E')}"
+                        style="flex:1; justify-content:center;">
+                        <i class="bi bi-pencil-square"></i> Editar
+                    </button>
+                    <button type="button" class="gov-card-action-btn danger btn-excluir-icone" data-icone-id="${ic.id}" data-icone-nome="${escapeHtml(ic.nome)}" title="Excluir ícone">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </article>
+        `;
+    }
+
+    document.getElementById("btnNovoIconePadrao")?.addEventListener("click", () => {
+        if (modalIconeTitulo) modalIconeTitulo.textContent = "Novo Ícone / Selo";
+        if (editIconeId) editIconeId.value = "";
+        if (editIconeNome) editIconeNome.value = "";
+        if (editIconeCategoria) editIconeCategoria.value = "Prêmios e Selos";
+        if (editIconeCor) editIconeCor.value = "#0C2E4E";
+        if (editIconeUrl) editIconeUrl.value = "";
+        if (editIconeClasse) editIconeClasse.value = "";
+        if (modalIcone) modalIcone.style.display = "flex";
+    });
+
+    iconesGrid?.addEventListener("click", async (e) => {
+        const btnEdit = e.target.closest(".btn-editar-icone");
+        if (btnEdit) {
+            if (modalIconeTitulo) modalIconeTitulo.textContent = "Editar Ícone / Selo";
+            if (editIconeId) editIconeId.value = btnEdit.dataset.iconeId || "";
+            if (editIconeNome) editIconeNome.value = btnEdit.dataset.iconeNome || "";
+            if (editIconeCategoria) editIconeCategoria.value = btnEdit.dataset.iconeCategoria || "Prêmios e Selos";
+            if (editIconeCor) editIconeCor.value = btnEdit.dataset.iconeCor || "#0C2E4E";
+            if (editIconeUrl) editIconeUrl.value = btnEdit.dataset.iconeUrl || "";
+            if (editIconeClasse) editIconeClasse.value = btnEdit.dataset.iconeClasse || "";
+            if (modalIcone) modalIcone.style.display = "flex";
+            return;
+        }
+
+        const btnDel = e.target.closest(".btn-excluir-icone");
+        if (btnDel) {
+            const id = btnDel.dataset.iconeId;
+            const nome = btnDel.dataset.iconeNome || "ícone";
+            const ok = window.cbConfirm
+                ? await window.cbConfirm(`Excluir permanentemente o ícone "${nome}" da biblioteca do sistema?`, { titulo: "Excluir Ícone", textoConfirmar: "Excluir", perigoso: true })
+                : false;
+            if (!ok) return;
+            try {
+                const resp = await fetch(`/admin/api/icones/${id}/excluir`, { method: "DELETE" });
+                const data = await resp.json();
+                if (!resp.ok || data.status !== "sucesso") {
+                    window.cbToast?.(data.mensagem || "Erro ao excluir ícone.", "error");
+                    return;
+                }
+                iconesGrid.querySelector(`.icone-card[data-icone-id="${id}"]`)?.remove();
+                atualizarContadorIcones();
+                window.cbToast?.(data.mensagem || "Ícone excluído!", "success");
+            } catch (err) {
+                window.cbToast?.("Erro de comunicação ao excluir ícone.", "error");
+            }
+        }
+    });
+
+    document.getElementById("btnSalvarIconePadrao")?.addEventListener("click", async () => {
+        const id = (editIconeId?.value || "").trim();
+        const payload = {
+            nome: (editIconeNome?.value || "").trim(),
+            categoria: (editIconeCategoria?.value || "Prêmios e Selos").trim(),
+            cor: (editIconeCor?.value || "#0C2E4E").trim(),
+            imagem_url: (editIconeUrl?.value || "").trim(),
+            classe_css: (editIconeClasse?.value || "").trim()
+        };
+        if (!payload.nome) {
+            window.cbToast?.("Informe o nome do ícone.", "warning");
+            return;
+        }
+        if (!payload.imagem_url && !payload.classe_css) {
+            window.cbToast?.("Informe a URL da imagem ou uma classe Bootstrap Icon (ex: bi-trophy-fill).", "warning");
+            return;
+        }
+        const url = id ? `/admin/api/icones/${id}/editar` : "/admin/api/icones";
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "sucesso") {
+                window.cbToast?.(data.mensagem || "Erro ao salvar ícone.", "error");
+                return;
+            }
+            const ic = data.icone;
+            const existente = iconesGrid?.querySelector(`.icone-card[data-icone-id="${ic.id}"]`);
+            if (existente) {
+                existente.outerHTML = criarCardIconeHtml(ic);
+            } else if (iconesGrid) {
+                iconesGrid.insertAdjacentHTML("beforeend", criarCardIconeHtml(ic));
+            }
+            atualizarContadorIcones();
+            if (modalIcone) modalIcone.style.display = "none";
+            window.cbToast?.(data.mensagem || "Ícone salvo!", "success");
+        } catch (err) {
+            window.cbToast?.("Erro de comunicação ao salvar ícone.", "error");
+        }
+    });
 });

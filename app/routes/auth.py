@@ -91,15 +91,3 @@ def logout():
     logout_user()
     flash('Você encerrou sua sessão com segurança.', 'info')
     return redirect(url_for('auth.login'))
-
-
-# ============================================================
-# ROTA DE DESENVOLVIMENTO (AMBIENTE LOCAL)
-# ============================================================
-@auth_bp.route('/dev-login')
-def dev_login():
-    """
-    Rota auxiliar de desenvolvimento local.
-    Redireciona para o endpoint correto da área logada ('app.home').
-    """
-    return redirect(url_for('app.home'))

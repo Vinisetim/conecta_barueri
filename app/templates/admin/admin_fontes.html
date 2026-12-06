@@ -337,9 +337,13 @@ Fontes de Dados e Governança | Conecta Barueri
             <i class="bi bi-palette-fill"></i>
             <span>3. Padrões Visuais</span>
         </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-icones">
+            <i class="bi bi-stars"></i>
+            <span>4. Ícones (<span id="countIconesTab">{{ icones_padrao|length }}</span>)</span>
+        </button>
         <button type="button" class="gov-tab-btn" data-tab="tab-automacao">
             <i class="bi bi-cpu-fill"></i>
-            <span>4. Automação SIT ({{ total_projetos_cit }})</span>
+            <span>5. Automação SIT ({{ total_projetos_cit }})</span>
         </button>
     </div>
 
@@ -547,7 +551,62 @@ Fontes de Dados e Governança | Conecta Barueri
         </div>
     </div>
 
-    <!-- ABA 4: AUTOMAÇÃO E INGESTÃO DE PROJETOS (PORTAL SIT) -->
+    <!-- ABA 4: BIBLIOTECA DE ÍCONES E SELOS DO SISTEMA -->
+    <div id="tab-icones" class="gov-tab-panel">
+        <section class="fontes-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+                <div>
+                    <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                        Biblioteca de Ícones e Selos do Sistema
+                    </h2>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                        Gerencie ícones vetoriais ou selos/troféus por URL de imagem. Eles ficam disponíveis no Editor de Slides (ex: Prêmios e Reconhecimentos).
+                    </p>
+                </div>
+                <button type="button" id="btnNovoIconePadrao" class="fontes-new-btn" style="padding: 9px 16px; font-size: 0.86rem;">
+                    <i class="bi bi-plus-lg"></i> Adicionar Ícone
+                </button>
+            </div>
+
+            <div class="logos-grid" id="iconesGrid">
+                {% for ic in icones_padrao %}
+                <article class="logo-card icone-card" data-icone-id="{{ ic.id }}">
+                    <div class="logo-preview-box" style="background: #f8fafc; min-height: 76px;">
+                        {% if ic.imagem_url %}
+                        <img src="{{ ic.imagem_url }}" alt="{{ ic.nome }}" style="max-height:56px; max-width:90%; object-fit:contain;">
+                        {% else %}
+                        <i class="bi {{ ic.classe_css or 'bi-award-fill' }}" style="font-size:2.1rem; color: {{ ic.cor or '#0C2E4E' }};"></i>
+                        {% endif %}
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <strong style="font-size:0.92rem; color:#0C2E4E;">{{ ic.nome }}</strong>
+                        <span style="font-size:0.7rem; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:999px;">{{ ic.categoria }}</span>
+                    </div>
+                    <div style="font-size:0.74rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ ic.imagem_url or ic.classe_css }}">
+                        {{ ic.imagem_url if ic.imagem_url else ('Ícone vetorial: ' ~ (ic.classe_css or '')) }}
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:auto;">
+                        <button type="button" class="gov-card-action-btn btn-editar-icone"
+                            data-icone-id="{{ ic.id }}"
+                            data-icone-nome="{{ ic.nome }}"
+                            data-icone-categoria="{{ ic.categoria }}"
+                            data-icone-classe="{{ ic.classe_css or '' }}"
+                            data-icone-url="{{ ic.imagem_url or '' }}"
+                            data-icone-cor="{{ ic.cor or '#0C2E4E' }}"
+                            style="flex:1; justify-content:center;">
+                            <i class="bi bi-pencil-square"></i> Editar
+                        </button>
+                        <button type="button" class="gov-card-action-btn danger btn-excluir-icone" data-icone-id="{{ ic.id }}" data-icone-nome="{{ ic.nome }}" title="Excluir ícone">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- ABA 5: AUTOMAÇÃO E INGESTÃO DE PROJETOS (PORTAL SIT) -->
     <div id="tab-automacao" class="gov-tab-panel">
         <section class="fontes-card">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
@@ -697,6 +756,43 @@ Fontes de Dados e Governança | Conecta Barueri
     </div>
 </div>
 
-<script src="{{ url_for('static', filename='js/fontes.js') }}?v=3.0"></script>
+<!-- MODAL CRIAR / EDITAR ÍCONE DA BIBLIOTECA -->
+<div id="modalIconePadrao" class="gov-modal-backdrop">
+    <div class="gov-modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 id="modalIconeTitulo" style="margin:0; font-size:1.08rem; font-weight:800; color:#0C2E4E;">Ícone / Selo da Biblioteca</h3>
+            <button type="button" class="btn-close-gov-modal" style="border:none; background:transparent; color:#64748b; font-size:1.2rem; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <input type="hidden" id="editIconeId">
+        <div style="margin-bottom:12px;">
+            <label for="editIconeNome" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Nome do Ícone / Selo</label>
+            <input type="text" id="editIconeNome" class="form-control" placeholder="Ex: Troféu Smart Cities" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 110px; gap:10px; margin-bottom:12px;">
+            <div>
+                <label for="editIconeCategoria" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Categoria</label>
+                <input type="text" id="editIconeCategoria" class="form-control" placeholder="Prêmios e Selos" value="Prêmios e Selos" style="border-radius:10px; font-size:0.86rem;">
+            </div>
+            <div>
+                <label for="editIconeCor" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Cor Padrão</label>
+                <input type="color" id="editIconeCor" class="form-control form-control-color w-100" value="#0C2E4E" style="border-radius:10px; height:38px;">
+            </div>
+        </div>
+        <div style="margin-bottom:12px;">
+            <label for="editIconeUrl" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">URL da Imagem / SVG / PNG (Prioritário)</label>
+            <input type="text" id="editIconeUrl" class="form-control" placeholder="https://... ou /static/img/..." style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="margin-bottom:16px;">
+            <label for="editIconeClasse" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Ou Classe Bootstrap Icon (Opcional)</label>
+            <input type="text" id="editIconeClasse" class="form-control" placeholder="Ex: bi-trophy-fill, bi-award-fill, bi-star-fill" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn-close-gov-modal gov-card-action-btn" style="padding:8px 14px;">Cancelar</button>
+            <button type="button" id="btnSalvarIconePadrao" class="fontes-new-btn" style="padding:8px 18px; font-size:0.86rem;">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/fontes.js') }}?v=3.1"></script>
 
 {% endblock %}

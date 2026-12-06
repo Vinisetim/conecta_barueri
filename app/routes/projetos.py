@@ -12,6 +12,9 @@ from app.services.slides_service import (
     persistir_lista_slides,
     serializar_slides_kit_projeto,
     excluir_slides_fisicamente,
+    VALID_PREMIOS_GRIDS,
+    MAX_PREMIOS_MARCOS,
+    MAX_APRES_CONQUISTAS,
 )
 from app.services.cache_service import (
     DictObject,
@@ -104,7 +107,7 @@ def salvar_kit_projeto(projeto_id):
     """
     projeto = db.session.get(Projeto, projeto_id)
     if not projeto:
-        return jsonify({'status': 'erro', 'mensagem': 'Projeto do CIT não encontrado.'}), 404
+        return jsonify({'status': 'erro', 'mensagem': 'Projeto da SIT não encontrado.'}), 404
 
     data = request.get_json(silent=True) or {}
     slides_data = data.get('slides')
@@ -226,7 +229,7 @@ def visualizar_kit_projeto(projeto_id):
 
     return render_template(
         'apresentacao/visualizar_publico.html',
-        apresentacao=DictObject({'id': projeto.id, 'nome': f'{projeto.nome} — Kit Oficial CIT'}),
+        apresentacao=DictObject({'id': projeto.id, 'nome': f'{projeto.nome} — Kit Oficial SIT'}),
         slides_iniciais=slides_data,
         identidade_visual=obter_pacote_identidade_visual(),
     )
@@ -292,7 +295,6 @@ def api_pastas_usuario():
 
 
 @projetos_bp.route('/pastas/criar', methods=['POST'])
-@projetos_bp.route('/projetos/criar', methods=['POST'])
 @login_required
 def criar_projeto():
     """Cria uma nova Pasta para o usuário autenticado."""
@@ -324,7 +326,6 @@ def criar_projeto():
 
 
 @projetos_bp.route('/pastas/editar/<int:id>', methods=['POST'])
-@projetos_bp.route('/projetos/editar/<int:id>', methods=['POST'])
 @login_required
 def editar_projeto(id):
     """Atualiza dados de uma Pasta validando propriedade."""
@@ -352,7 +353,6 @@ def editar_projeto(id):
 
 
 @projetos_bp.route('/pastas/deletar/<int:id>', methods=['POST', 'DELETE'])
-@projetos_bp.route('/projetos/deletar/<int:id>', methods=['POST', 'DELETE'])
 @login_required
 def deletar_projeto(id):
     """Exclui fisicamente uma Pasta e todas as suas apresentações, slides, campos e slots no PostgreSQL."""
@@ -478,14 +478,15 @@ def _extrair_dados_slide(s, ap=None):
         pasta_nome = ap.pasta.nome
         pasta_id = ap.pasta.id
 
+    tpl_cod_acervo = s.template_usado.codigo if s.template_usado else 'capa'
     slide_dict = {
         'slide_id': s.id,
         'apresentacao_id': ap.id if ap else None,
-        'apresentacao_nome': ap.nome if ap else 'Kit CIT',
+        'apresentacao_nome': ap.nome if ap else 'Kit SIT',
         'pasta_id': pasta_id,
         'pasta_nome': pasta_nome,
         'ordem': s.ordem,
-        'template': s.template_usado.codigo if s.template_usado else 'capa',
+        'template': tpl_cod_acervo,
         'template_nome': s.template_usado.nome if s.template_usado else 'Slide',
         'titulo': '',
         'subtitulo': '',
@@ -494,34 +495,90 @@ def _extrair_dados_slide(s, ap=None):
         'corTitulo': '#0f172a',
         'corSubtitulo': '#64748b',
         'corFundo': '#ffffff',
+        'alinhamentoTexto': s.alinhamento_texto or ('center' if tpl_cod_acervo == 'grafico' else 'left'),
+        'filtroFundo': s.filtro_fundo or 'nenhum',
+        'capaTipo': 'geral',
+        'capaBandeiras': False,
+        'capaKicker': '',
+        'capaDestaque': '',
+        'capaDivisorIcone': 'bi-lightbulb',
+        'posQr': 'top-right' if tpl_cod_acervo == 'apresentador' else 'bottom-right',
         'logos': ['barueri'],
         'customLogoImg': None,
         'ods': False,
         'odsNums': [],
         'qr': False,
         'qrLink': '',
+        'qrTexto': '',
         'bgCapa': None,
         'bgGeral': None,
         'imgTexto': None,
+        'itLayout': 'topo',
+        'itFaixaCor': None,
+        'itFaixaImg': None,
+        'itImgRadius': '12px',
+        'itMidiaTipo': 'imagem',
+        'itVideoUrl': '',
+        'videoUrl': '',
+        'videoLayout': 'fullscreen',
         'chartType': 'line',
         'chartIndicador': 1,
+        'chartFonte': 'manual',
+        'chartCor': None,
+        'chartNota': '',
+        'chartUnidade': '',
+        'chartMostrarValores': True,
+        'chartMulticor': False,
+        'chartDadosManuais': None,
         'periodo': 'Últimos 12 meses',
         'indicadores': [],
         'mapaTipo': 'barueri',
+        'mapaModo': 'imagem',
+        'mapaImagem': '',
+        'mapaTelaCheia': False,
         'mapaPins': [],
+        'mp_estilo': 'linha_tempo',
+        'mp_qtd_itens': 3,
+        'mp_fonte': '',
+        'mp_imagem': '',
+        'mpLateralCor': None,
+        'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+        'mpFaixaNitida': False,
         'pilar_1_titulo': '',
         'pilar_1_texto': '',
         'pilar_2_titulo': '',
         'pilar_2_texto': '',
         'pilar_3_titulo': '',
-        'pilar_3_texto': ''
+        'pilar_3_texto': '',
+        'pilar_4_titulo': '',
+        'pilar_4_texto': '',
+        'pilar_5_titulo': '',
+        'pilar_5_texto': '',
+        'apresCargo': 'Secretário Municipal',
+        'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
+        'apresFoto': None,
+        'apresPrefixo': '',
+        'apresConquistas': [],
+        'premiosMarcos': [],
+        'premiosHeaderCor': None,
+        'premiosHeaderImg': None,
+        'premiosGrid': '3x2',
+        'encMostrarIcones': True,
+        'indMostrarIcones': True
     }
 
     for campo in s.campos:
         val = campo.valor_manual
         k = campo.chave_campo
-        if k in ('ods', 'qr'):
-            slide_dict[k] = (val == 'true')
+        if k in ('ods', 'qr', 'capaBandeiras', 'encMostrarIcones', 'indMostrarIcones', 'chartMostrarValores', 'chartMulticor', 'mapaTelaCheia', 'mpFaixaNitida'):
+            if val is None:
+                slide_dict[k] = k in ('encMostrarIcones', 'indMostrarIcones', 'chartMostrarValores')
+            else:
+                slide_dict[k] = str(val).strip().lower() in ('true', '1')
+        elif k == 'videoLayout':
+            slide_dict['videoLayout'] = val if val in ('fullscreen', 'smartphone', 'rodape_branco') else 'fullscreen'
+        elif k == 'premiosGrid':
+            slide_dict['premiosGrid'] = val if val in VALID_PREMIOS_GRIDS else '3x2'
         elif k in ('bgCapa', 'bgGeral'):
             slide_dict['bgCapa'] = val
             slide_dict['bgGeral'] = val
@@ -534,11 +591,29 @@ def _extrair_dados_slide(s, ap=None):
                 slide_dict[k] = float(val) if val else 4.0
             except (ValueError, TypeError):
                 slide_dict[k] = 4.0
-        elif k in ('logos', 'odsNums', 'indicadores', 'mapaPins'):
+        elif k in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos', 'mp_icones'):
             try:
-                slide_dict[k] = json.loads(val) if val else []
+                parsed = json.loads(val) if val else []
+                if isinstance(parsed, list):
+                    if k == 'premiosMarcos':
+                        parsed = parsed[:MAX_PREMIOS_MARCOS]
+                    elif k == 'apresConquistas':
+                        parsed = parsed[:MAX_APRES_CONQUISTAS]
+                    slide_dict[k] = parsed
+                else:
+                    slide_dict[k] = []
             except Exception:
                 slide_dict[k] = []
+        elif k == 'mp_qtd_itens':
+            try:
+                slide_dict['mp_qtd_itens'] = max(1, min(5, int(val)))
+            except (ValueError, TypeError):
+                slide_dict['mp_qtd_itens'] = 3
+        elif k == 'chartDadosManuais':
+            try:
+                slide_dict['chartDadosManuais'] = json.loads(val) if val else None
+            except Exception:
+                slide_dict['chartDadosManuais'] = None
         elif k == 'chartIndicador':
             try:
                 slide_dict[k] = int(val) if val else 1
@@ -623,10 +698,10 @@ def acervo_global():
             for campo in s.campos:
                 k = campo.chave_campo
                 val = campo.valor_manual
-                if k in ('bgCapa', 'bgGeral', 'imgTexto', 'customLogoImg', 'imagem_fundo') and val and val.strip():
+                if k in ('bgCapa', 'bgGeral', 'imgTexto', 'itFaixaImg', 'customLogoImg', 'imagem_fundo') and val and val.strip():
                     if val not in urls_vistas:
                         urls_vistas.add(val)
-                        tipo_chave = 'bgCapa' if k in ('bgCapa', 'bgGeral', 'imagem_fundo') else k
+                        tipo_chave = 'bgCapa' if k in ('bgCapa', 'bgGeral', 'itFaixaImg', 'imagem_fundo') else k
                         midias_coletadas.append({
                             'tipo': tipo_chave,
                             'tipo_rotulo': 'Fundo' if tipo_chave == 'bgCapa' else ('Imagem' if tipo_chave == 'imgTexto' else 'Logotipo'),
@@ -667,6 +742,7 @@ def acervo_global():
                                         'nome': nome_ind,
                                         'valor': ind.get('valor', ''),
                                         'icone': ind.get('icone', 'bi-graph-up'),
+                                        'imagem': ind.get('imagem', ''),
                                         'cor': ind.get('cor', '#0284c7'),
                                         'campo_id': campo.id,
                                         'apresentacao_nome': ap.nome,
@@ -733,10 +809,10 @@ def acervo_projeto(id):
             for campo in s.campos:
                 k = campo.chave_campo
                 val = campo.valor_manual
-                if k in ('bgCapa', 'bgGeral', 'imgTexto', 'customLogoImg', 'imagem_fundo') and val and val.strip():
+                if k in ('bgCapa', 'bgGeral', 'imgTexto', 'itFaixaImg', 'customLogoImg', 'imagem_fundo') and val and val.strip():
                     if val not in urls_vistas:
                         urls_vistas.add(val)
-                        tipo_chave = 'bgCapa' if k in ('bgCapa', 'bgGeral', 'imagem_fundo') else k
+                        tipo_chave = 'bgCapa' if k in ('bgCapa', 'bgGeral', 'itFaixaImg', 'imagem_fundo') else k
                         midias_coletadas.append({
                             'tipo': tipo_chave,
                             'tipo_rotulo': 'Fundo' if tipo_chave == 'bgCapa' else ('Imagem' if tipo_chave == 'imgTexto' else 'Logotipo'),
@@ -767,6 +843,7 @@ def acervo_projeto(id):
                                         'nome': nome_ind,
                                         'valor': ind.get('valor', ''),
                                         'icone': ind.get('icone', 'bi-graph-up'),
+                                        'imagem': ind.get('imagem', ''),
                                         'cor': ind.get('cor', '#0284c7'),
                                         'campo_id': campo.id,
                                         'apresentacao_nome': ap.nome

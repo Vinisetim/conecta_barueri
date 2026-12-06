@@ -43,12 +43,20 @@ class Usuario(UserMixin, db.Model):
     def iniciais(self):
         """
         Retorna as iniciais do nome do usuário (ex: 'Equipe de DEV' -> 'ED') para o avatar.
+        Ignora trechos entre parênteses (ex: '(SIT)') e tokens não alfabéticos.
         """
         if not self.nome or not self.nome.strip():
             return "US"
-        partes = [p for p in self.nome.strip().split() if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
+        import re
+        sem_parenteses = re.sub(r'\([^)]*\)', ' ', self.nome)
+        palavras = re.findall(r'[^\W\d_]+', sem_parenteses, flags=re.UNICODE)
+        if not palavras:
+            palavras = re.findall(r'[^\W\d_]+', self.nome, flags=re.UNICODE)
+        if not palavras:
+            return "US"
+        partes = [p for p in palavras if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
         if not partes:
-            partes = self.nome.strip().split()
+            partes = palavras
         if len(partes) >= 2:
             return (partes[0][0] + partes[-1][0]).upper()
         return partes[0][:2].upper()
@@ -319,6 +327,25 @@ class FontePadrao(db.Model):
     nome = db.Column(db.String(80), unique=True, nullable=False)
     familia_css = db.Column(db.String(150), nullable=False)
     url_stylesheet = db.Column(db.Text, nullable=True)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
+
+
+class IconePadrao(db.Model):
+    """
+    Mapeia apresentacao.icone_padrao.
+    Biblioteca institucional de ícones e selos/troféus (por URL de imagem ou classe Bootstrap Icons)
+    gerenciada em Admin > Fontes de Dados e consumida pelo Editor e Player Público.
+    """
+    __tablename__ = 'icone_padrao'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(100), nullable=False)
+    categoria = db.Column(db.String(60), default='Prêmios e Selos', nullable=False)
+    classe_css = db.Column(db.String(80), nullable=True)
+    imagem_url = db.Column(db.Text, nullable=True)
+    cor = db.Column(db.String(20), default='#0C2E4E')
+    ativo = db.Column(db.Boolean, default=True, nullable=False)
     ordem = db.Column(db.Integer, default=0, nullable=False)
 
 class Apresentador(db.Model):
