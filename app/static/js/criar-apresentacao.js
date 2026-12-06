@@ -108,6 +108,82 @@ document.addEventListener("DOMContentLoaded", function() {
     const salvarUrl = initData.salvarUrl || "/apresentacao/salvar";
     const syncUrl = initData.syncUrl || "/apresentacao/api/sincronizar-projetos";
     const usuarioAtual = initData.usuarioAtual || { nome: "", email: "", cargo: "" };
+    const identidadeVisual = initData.identidadeVisual || { ods: [], logos: [], cores: [], fontes: [] };
+
+    function obterOdsCatalogo(num) {
+        const nStr = String(num || "").trim();
+        const dbOds = (identidadeVisual.ods || []).find(o => String(o.numero) === nStr);
+        if (dbOds) {
+            return {
+                num: String(dbOds.numero),
+                label: dbOds.titulo || `ODS ${dbOds.numero}`,
+                color: dbOds.cor_hex || "#00689D",
+                icone_url: (dbOds.icone_url || "").trim()
+            };
+        }
+        const fallback = (typeof ODS_OPTIONS !== "undefined" && ODS_OPTIONS[nStr]) ? ODS_OPTIONS[nStr] : null;
+        if (fallback) {
+            return {
+                num: String(fallback.num || nStr),
+                label: fallback.label || `ODS ${nStr}`,
+                color: fallback.color || "#00689D",
+                icone_url: (fallback.icone_url || "").trim()
+            };
+        }
+        return { num: nStr, label: `ODS ${nStr}`, color: "#00689D", icone_url: "" };
+    }
+
+    function obterUrlImagemOds(num) {
+        const item = obterOdsCatalogo(num);
+        return item.icone_url || `/static/img/ods/${item.num}.svg`;
+    }
+
+    function obterLogoCatalogo(codigo) {
+        return (identidadeVisual.logos || []).find(l => String(l.codigo) === String(codigo)) || null;
+    }
+
+    function obterFamiliaFonte(nomeFonte, padrao = "'Inter', sans-serif") {
+        if (!nomeFonte) return padrao;
+        const found = (identidadeVisual.fontes || []).find(
+            f => String(f.nome || "").toLowerCase() === String(nomeFonte).toLowerCase()
+        );
+        return found ? found.familia_css : `'${nomeFonte}', sans-serif`;
+    }
+
+    function normalizarTextoConquista(valor) {
+        if (valor === null || valor === undefined) return "";
+        if (typeof valor === "object") {
+            const d = String(valor.destaque || valor.titulo || "").trim();
+            const r = String(valor.rotulo || valor.subtitulo || valor.texto || "").trim();
+            if (d && r) return `${d} | ${r}`;
+            return d || r || "";
+        }
+        return String(valor).trim();
+    }
+
+    function separarConquistaApresentador(texto) {
+        const clean = normalizarTextoConquista(texto);
+        if (!clean) return { head: "", sub: "" };
+        if (clean.includes("|")) {
+            const [h, ...rest] = clean.split("|");
+            return { head: h.trim(), sub: rest.join("|").trim() };
+        }
+        const criadorMatch = clean.match(/^criador(?:a)?\s+(?:do|da|de)\s+(.+)$/i);
+        if (criadorMatch) {
+            return { head: criadorMatch[1].trim(), sub: "Criador do projeto" };
+        }
+        const partes = clean.split(/\s+/);
+        if (partes.length >= 3) {
+            return { head: partes.slice(0, 2).join(" "), sub: partes.slice(2).join(" ") };
+        }
+        return { head: clean, sub: "Destaque" };
+    }
+
+    // Recolhe automaticamente a sidebar global ao abrir o Editor para maximizar o palco em telas 1280x800
+    const globalSidebarEl = document.getElementById("sidebar");
+    if (globalSidebarEl && !globalSidebarEl.classList.contains("collapsed")) {
+        globalSidebarEl.classList.add("collapsed");
+    }
 
     let activeSlideId = (slides && slides.length > 0) ? slides[0].id : 1;
     let slideCounter = (slides && slides.length > 0) ? slides.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0) : 1;
@@ -720,11 +796,13 @@ document.addEventListener("DOMContentLoaded", function() {
             </div>
         `;
         nums.forEach(num => {
-            const opt = ODS_OPTIONS[num];
-            if (!opt) return;
+            const opt = obterOdsCatalogo(num);
+            if (!opt || !opt.num) return;
+            const imgSrc = obterUrlImagemOds(opt.num);
+            const fallbackSvg = `/static/img/ods/${opt.num}.svg`;
             html += `
                 <div class="ods-official-tile" style="width: 2.5cqw; height: 2.5cqw; background: ${opt.color};" title="ODS ${opt.num} — ${escapeHtml(opt.label)}">
-                    <img src="/static/img/ods/${opt.num}.svg" alt="ODS ${opt.num}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:0.95cqw;font-weight:900;color:#fff;&quot;>${opt.num}</span>';">
+                    <img src="${escapeHtml(imgSrc)}" alt="ODS ${opt.num}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackSvg}';}else{this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:0.95cqw;font-weight:900;color:#fff;&quot;>${opt.num}</span>';}">
                 </div>
             `;
         });
@@ -900,62 +978,80 @@ document.addEventListener("DOMContentLoaded", function() {
 
         let html = `<div class="slide-logos-row" data-logo-count="${activeCount}" style="display:flex; align-items:center; gap:${isMini ? '5px' : sz(1.6)}; flex-wrap:nowrap; white-space:nowrap; margin-bottom:${isMini ? '2px' : '0'};">`;
 
-        if (logos.includes('barueri')) {
+        const renderLogoImgTile = (imgUrl, altNome) => {
             if (isMini) {
+                return `<div style="display:flex; align-items:center; flex-shrink:0;"><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(altNome)}" style="height:8px; max-width:22px; object-fit:contain; border-radius:1px;"></div>`;
+            }
+            return `<div style="display:flex; align-items:center; flex-shrink:0;"><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(altNome)}" style="height:${sz(3.5)}; max-width:${sz(11.5)}; object-fit:contain; border-radius:0.35cqw;"></div>`;
+        };
+
+        logos.forEach(cod => {
+            if (cod === 'custom') return;
+            const cat = obterLogoCatalogo(cod);
+            const imgCadastrada = cat && cat.imagem_url ? cat.imagem_url.trim() : "";
+
+            if (cod === 'barueri') {
+                const srcBarueri = imgCadastrada || "/static/img/logo-barueri.jpeg";
+                if (isMini) {
+                    html += `
+                    <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
+                        <img src="${escapeHtml(srcBarueri)}" style="width:6px; height:6px; object-fit:contain; border-radius:1px;">
+                        <div style="display:flex; flex-direction:column; line-height:1;">
+                            <span style="font-size:2px; font-weight:600; color:${textColor};">Prefeitura de</span>
+                            <span style="font-size:3.5px; font-weight:700; color:${barueriColor};">Barueri</span>
+                        </div>
+                    </div>`;
+                } else {
+                    html += `
+                    <div style="display:flex; align-items:center; gap:${sz(0.7)}; flex-shrink:0;">
+                        <img src="${escapeHtml(srcBarueri)}" style="width:${sz(3.6)}; height:${sz(3.6)}; object-fit:contain; border-radius:0.4cqw;">
+                        <div style="display:flex; flex-direction:column; line-height:1.05;">
+                            <span style="font-size:${sz(1.05)}; font-weight:600; color:${textColor}; text-transform:uppercase; letter-spacing:0.02em;">Prefeitura de</span>
+                            <span style="font-size:${sz(1.85)}; font-weight:800; color:${barueriColor}; text-transform:uppercase;">Barueri</span>
+                        </div>
+                    </div>`;
+                }
+            } else if (imgCadastrada) {
+                html += renderLogoImgTile(imgCadastrada, cat.nome || cod);
+            } else if (cod === 'sit') {
                 html += `
-                <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
-                    <img src="/static/img/logo-barueri.jpeg" style="width:6px; height:6px; object-fit:contain; border-radius:1px;">
-                    <div style="display:flex; flex-direction:column; line-height:1;">
-                        <span style="font-size:2px; font-weight:600; color:${textColor};">Prefeitura de</span>
-                        <span style="font-size:3.5px; font-weight:700; color:${barueriColor};">Barueri</span>
+                <div style="display:flex; flex-direction:column; line-height:1.05; text-align:right; flex-shrink:0;">
+                    <span style="font-size:${isMini ? '2px' : sz(0.95)}; font-weight:700; color:${textColor}; opacity:0.9;">SECRETARIA DE</span>
+                    <span style="font-size:${isMini ? '2.5px' : sz(1.25)}; font-weight:900; color:${textColor};">INOVAÇÃO E</span>
+                    <span style="font-size:${isMini ? '2px' : sz(1.1)}; font-weight:800; color:${textColor};">TECNOLOGIA</span>
+                </div>`;
+            } else if (cod === 'inovacao') {
+                html += `
+                <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
+                    <i class="bi bi-cpu" style="font-size:${isMini ? '5px' : sz(2.5)}; color:${textColor};"></i>
+                    <div style="display:flex; flex-direction:column; line-height:1.02;">
+                        <span style="font-size:${isMini ? '3px' : sz(1.55)}; font-weight:900; color:${textColor};">INOVAÇÃO</span>
+                        <span style="font-size:${isMini ? '2px' : sz(0.92)}; font-weight:600; color:${textColor}; letter-spacing:0.06em;">BARUERI</span>
                     </div>
                 </div>`;
-            } else {
+            } else if (cod === 'tv') {
                 html += `
-                <div style="display:flex; align-items:center; gap:${sz(0.7)}; flex-shrink:0;">
-                    <img src="/static/img/logo-barueri.jpeg" style="width:${sz(3.6)}; height:${sz(3.6)}; object-fit:contain; border-radius:0.4cqw;">
+                <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
+                    <i class="bi bi-play-btn" style="font-size:${isMini ? '5px' : sz(2.5)}; color:${textColor};"></i>
+                    <span style="font-size:${isMini ? '3px' : sz(1.45)}; font-weight:900; color:${textColor}; line-height:1;">TV INOVAÇÃO</span>
+                </div>`;
+            } else if (cod === 'onu') {
+                html += `
+                <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
+                    <i class="bi bi-globe-americas" style="font-size:${isMini ? '5px' : sz(2.5)}; color:${textColor};"></i>
                     <div style="display:flex; flex-direction:column; line-height:1.05;">
-                        <span style="font-size:${sz(1.05)}; font-weight:600; color:${textColor}; text-transform:uppercase; letter-spacing:0.02em;">Prefeitura de</span>
-                        <span style="font-size:${sz(1.85)}; font-weight:800; color:${barueriColor}; text-transform:uppercase;">Barueri</span>
+                        <span style="font-size:${isMini ? '2px' : sz(0.9)}; font-weight:600; color:${textColor};">Projetos alinhados</span>
+                        <span style="font-size:${isMini ? '3px' : sz(1.45)}; font-weight:900; color:${textColor};">ONU BR</span>
                     </div>
+                </div>`;
+            } else if (cat) {
+                html += `
+                <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
+                    <i class="bi ${escapeHtml(cat.icone || 'bi-patch-check-fill')}" style="font-size:${isMini ? '5px' : sz(2.2)}; color:${textColor};"></i>
+                    <span style="font-size:${isMini ? '2.5px' : sz(1.2)}; font-weight:800; color:${textColor}; line-height:1;">${escapeHtml(cat.nome)}</span>
                 </div>`;
             }
-        }
-        if (logos.includes('sit')) {
-            html += `
-            <div style="display:flex; flex-direction:column; line-height:1.05; text-align:right; flex-shrink:0;">
-                <span style="font-size:${isMini ? '2px' : sz(0.95)}; font-weight:700; color:${textColor}; opacity:0.9;">SECRETARIA DE</span>
-                <span style="font-size:${isMini ? '2.5px' : sz(1.25)}; font-weight:900; color:${textColor};">INOVAÇÃO E</span>
-                <span style="font-size:${isMini ? '2px' : sz(1.1)}; font-weight:800; color:${textColor};">TECNOLOGIA</span>
-            </div>`;
-        }
-        if (logos.includes('inovacao')) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
-                <i class="bi bi-cpu" style="font-size:${isMini ? '5px' : sz(2.5)}; color:${textColor};"></i>
-                <div style="display:flex; flex-direction:column; line-height:1.02;">
-                    <span style="font-size:${isMini ? '3px' : sz(1.55)}; font-weight:900; color:${textColor};">INOVAÇÃO</span>
-                    <span style="font-size:${isMini ? '2px' : sz(0.92)}; font-weight:600; color:${textColor}; letter-spacing:0.06em;">BARUERI</span>
-                </div>
-            </div>`;
-        }
-        if (logos.includes('tv')) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
-                <i class="bi bi-play-btn" style="font-size:${isMini ? '5px' : sz(2.5)}; color:${textColor};"></i>
-                <span style="font-size:${isMini ? '3px' : sz(1.45)}; font-weight:900; color:${textColor}; line-height:1;">TV INOVAÇÃO</span>
-            </div>`;
-        }
-        if (logos.includes('onu')) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${isMini ? '1px' : sz(0.45)}; flex-shrink:0;">
-                <i class="bi bi-globe-americas" style="font-size:${isMini ? '5px' : sz(2.5)}; color:${textColor};"></i>
-                <div style="display:flex; flex-direction:column; line-height:1.05;">
-                    <span style="font-size:${isMini ? '2px' : sz(0.9)}; font-weight:600; color:${textColor};">Projetos alinhados</span>
-                    <span style="font-size:${isMini ? '3px' : sz(1.45)}; font-weight:900; color:${textColor};">ONU BR</span>
-                </div>
-            </div>`;
-        }
+        });
         if (logos.includes('custom') && slide.customLogoImg) {
             html += `
             <div style="display:flex; align-items:center; flex-shrink:0;">
@@ -976,9 +1072,11 @@ document.addEventListener("DOMContentLoaded", function() {
         if (slide.ods && slide.odsNums && slide.odsNums.length > 0) {
             odsBadge = `<div style="position:absolute; top:4px; right:6px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; z-index: 2;">`;
             odsBadge += slide.odsNums.map(num => {
-                const opt = ODS_OPTIONS[num];
-                if(!opt) return '';
-                return `<div style="width:9px; height:9px; background:${opt.color}; border-radius:1.5px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img src="/static/img/ods/${opt.num}.svg" alt="ODS ${opt.num}" style="width:100%; height:100%; object-fit:cover; display:block;"></div>`;
+                const opt = obterOdsCatalogo(num);
+                if(!opt || !opt.num) return '';
+                const imgSrc = obterUrlImagemOds(opt.num);
+                const fallbackSvg = `/static/img/ods/${opt.num}.svg`;
+                return `<div style="width:9px; height:9px; background:${opt.color}; border-radius:1.5px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img src="${escapeHtml(imgSrc)}" alt="ODS ${opt.num}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackSvg}';}else{this.remove();}"></div>`;
             }).join('');
             odsBadge += `</div>`;
         }
@@ -1389,16 +1487,14 @@ document.addEventListener("DOMContentLoaded", function() {
             div.className = `slide-thumb-item ${slide.id === activeSlideId ? 'active' : ''}`;
             div.setAttribute("data-slide-id", slide.id);
 
-            const deleteBtnHtml = slides.length > 1 ? `<button class="btn-delete-slide" data-id="${slide.id}" style="position:absolute; top:-6px; right:-6px; width:22px; height:22px; background:#ef4444; color:#fff; border:none; border-radius:50%; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.2); z-index:10;"><i class="bi bi-x-lg"></i></button>` : '';
-
             const syncBadgeHtml = slide.projeto_origem_id
                 ? `<span class="thumb-sync-badge" title="Vinculado ao Kit CIT${slide.projeto_origem_nome ? ': ' + escapeHtml(slide.projeto_origem_nome) : ''}"><i class="bi bi-link-45deg"></i>CIT</span>`
                 : '';
 
+            div.title = "Botão direito: duplicar, mover ou apagar";
             div.innerHTML = `
                 <span class="slide-index">${index + 1}</span>
                 <div class="thumb-card" style="position:relative;">
-                    ${deleteBtnHtml}
                     <div class="thumb-canvas-mini" style="height:62px; aspect-ratio:16/9; width:100%; padding:0; overflow:hidden; border-radius:4px; border:1px solid #e2e8f0; background:#fff;">
                         ${renderMiniSlidePreview(slide)}
                     </div>
@@ -1406,27 +1502,20 @@ document.addEventListener("DOMContentLoaded", function() {
                 </div>
             `;
 
-            div.addEventListener("click", (e) => {
-                if(e.target.closest('.btn-delete-slide')) return;
+            div.addEventListener("click", () => {
                 activeSlideId = slide.id;
                 renderThumbnails();
                 renderActiveSlide();
             });
 
-            slidesThumbsList.appendChild(div);
+            div.addEventListener("contextmenu", (e) => {
+                e.preventDefault();
+                if (typeof abrirMenuContextoSlide === "function") {
+                    abrirMenuContextoSlide(slide.id, e.clientX, e.clientY);
+                }
+            });
 
-            const deleteBtn = div.querySelector('.btn-delete-slide');
-            if (deleteBtn) {
-                deleteBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    slides = slides.filter(s => s.id !== slide.id);
-                    if (activeSlideId === slide.id) {
-                        activeSlideId = slides[0].id;
-                    }
-                    renderThumbnails();
-                    renderActiveSlide();
-                });
-            }
+            slidesThumbsList.appendChild(div);
         });
     }
 
@@ -1698,7 +1787,10 @@ document.addEventListener("DOMContentLoaded", function() {
             videoTitleOverlay.style.display = (slide.template === "video" && rawTitulo) ? "flex" : "none";
         }
         const alinhamento = slide.alinhamentoTexto || "";
+        const famTitulo = obterFamiliaFonte(slide.fonteTitulo || "Montserrat", "'Montserrat', sans-serif");
+        const famSubtitulo = obterFamiliaFonte(slide.fonteSubtitulo || "Inter", "'Inter', sans-serif");
         document.querySelectorAll(".preview-titulo").forEach(el => {
+            el.style.setProperty('font-family', famTitulo, 'important');
             if (el.classList.contains("video-title-text")) {
                 el.textContent = rawTitulo;
                 const corPadraoEscura = !slide.corTitulo || ["#0f172a", "#0f2454"].includes(slide.corTitulo.toLowerCase());
@@ -1720,6 +1812,7 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
         document.querySelectorAll(".preview-subtitulo").forEach(el => {
+            el.style.setProperty('font-family', famSubtitulo, 'important');
             el.textContent = slide.subtitulo || "Subtítulo";
             const isPrem = slide.template === "premios_marcos";
             const corSub = (isPrem && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#cbd5e1" : slide.corSubtitulo;
@@ -1770,11 +1863,13 @@ document.addEventListener("DOMContentLoaded", function() {
             const tileGap = nums.length <= 8 ? "0.45cqw" : "0.3cqw";
             odsHtml = `<div style="display: grid; grid-template-columns: repeat(${cols}, auto); gap: ${tileGap}; z-index: 1000; align-items: center;">`;
             nums.forEach(num => {
-                const opt = ODS_OPTIONS[num];
-                if(opt) {
+                const opt = obterOdsCatalogo(num);
+                if (opt && opt.num) {
+                    const imgSrc = obterUrlImagemOds(opt.num);
+                    const fallbackSvg = `/static/img/ods/${opt.num}.svg`;
                     odsHtml += `
                     <div class="ods-official-tile" style="background-color: ${opt.color}; width: ${tileSize}; height: ${tileSize};" title="ODS ${opt.num} — ${escapeHtml(opt.label)}">
-                        <img src="/static/img/ods/${opt.num}.svg" alt="ODS ${opt.num}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:1.5cqw;font-weight:900;color:#fff;&quot;>${opt.num}</span>';">
+                        <img src="${escapeHtml(imgSrc)}" alt="ODS ${opt.num}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackSvg}';}else{this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:1.5cqw;font-weight:900;color:#fff;&quot;>${opt.num}</span>';}">
                     </div>`;
                 }
             });
@@ -2983,7 +3078,7 @@ document.addEventListener("DOMContentLoaded", function() {
         document.getElementById("activeSlideSurface").className = "slide-surface template-" + val;
 
         if(val === "capa") {
-            layoutCapa.style.display = "block";
+            layoutCapa.style.display = "flex";
             tplCapa.forEach(el => el.style.display = "flex");
             labelTitulo.textContent = "Título";
             labelSubtitulo.textContent = "Subtítulo";
@@ -3350,11 +3445,13 @@ document.addEventListener("DOMContentLoaded", function() {
         slide.apresFoto = slide.apresFoto || DEFAULT_APRES_FOTO;
         if (!Array.isArray(slide.apresConquistas) || slide.apresConquistas.length === 0) {
             slide.apresConquistas = [
-                "+27 anos na política",
+                "+27 anos | Na política",
                 "Criador do Barueri sem Papel",
-                "+20 prêmios",
-                "1º Secretário do Metaverso"
+                "+20 prêmios | Reconhecimentos",
+                "1º Secretário | do Metaverso"
             ];
+        } else {
+            slide.apresConquistas = slide.apresConquistas.map(item => normalizarTextoConquista(item));
         }
         while (slide.apresConquistas.length < 4) {
             slide.apresConquistas.push("");
@@ -3372,10 +3469,16 @@ document.addEventListener("DOMContentLoaded", function() {
         if (inputApresConq3) inputApresConq3.value = slide.apresConquistas[2] || "";
         if (inputApresConq4) inputApresConq4.value = slide.apresConquistas[3] || "";
 
-        if (previewApresConq1) previewApresConq1.textContent = slide.apresConquistas[0] || "Destaque 1";
-        if (previewApresConq2) previewApresConq2.textContent = slide.apresConquistas[1] || "Destaque 2";
-        if (previewApresConq3) previewApresConq3.textContent = slide.apresConquistas[2] || "Destaque 3";
-        if (previewApresConq4) previewApresConq4.textContent = slide.apresConquistas[3] || "Destaque 4";
+        [0, 1, 2, 3].forEach(i => {
+            const val = normalizarTextoConquista(slide.apresConquistas[i]);
+            const sep = separarConquistaApresentador(val);
+            const headEl = document.getElementById(`previewApresConq${i + 1}Head`);
+            const subEl = document.getElementById(`previewApresConq${i + 1}`);
+            const itemWrap = headEl ? headEl.closest(".apres-milestone-item") : null;
+            if (itemWrap) itemWrap.style.display = val ? "flex" : "none";
+            if (headEl) headEl.textContent = sep.head;
+            if (subEl) subEl.textContent = sep.sub;
+        });
     }
 
     function popularSelectAutoridades() {
@@ -3506,8 +3609,13 @@ document.addEventListener("DOMContentLoaded", function() {
                 s.apresConquistas = ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
             }
             s.apresConquistas[idx] = e.target.value;
-            const previews = [previewApresConq1, previewApresConq2, previewApresConq3, previewApresConq4];
-            if (previews[idx]) previews[idx].textContent = e.target.value || `Destaque ${idx + 1}`;
+            const sep = separarConquistaApresentador(e.target.value);
+            const headEl = document.getElementById(`previewApresConq${idx + 1}Head`);
+            const subEl = document.getElementById(`previewApresConq${idx + 1}`);
+            const itemWrap = headEl ? headEl.closest(".apres-milestone-item") : null;
+            if (itemWrap) itemWrap.style.display = e.target.value.trim() ? "flex" : "none";
+            if (headEl) headEl.textContent = sep.head;
+            if (subEl) subEl.textContent = sep.sub;
             updateActiveThumbnail();
         });
     });
@@ -4292,6 +4400,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const resp = await fetch('/api/ods');
             const data = await resp.json();
             if (resp.ok && data.status === 'sucesso' && Array.isArray(data.ods) && data.ods.length > 0) {
+                identidadeVisual.ods = data.ods;
                 data.ods.forEach(o => {
                     const numKey = String(o.numero);
                     ODS_OPTIONS[numKey] = {
@@ -6197,16 +6306,35 @@ document.addEventListener("DOMContentLoaded", function() {
         const speakerBlock = document.getElementById("previewEncSpeaker");
         const nomeEl = document.getElementById("previewEncNome");
         const cargoEl = document.getElementById("previewEncCargo");
+        const linesWrap = document.getElementById("previewEncContactLines");
+        const inputCor = document.getElementById("inputEncContatoCor");
+        const chkIcones = document.getElementById("chkEncMostrarIcones");
 
         const nome = (slide.encNome || "").trim();
         const cargo = (slide.encCargo || "").trim();
+        const corContatos = slide.encContatoCor || "#0C2E4E";
+        const mostrarIcones = (slide.encMostrarIcones !== undefined) ? !!slide.encMostrarIcones : true;
+
         if (inputNome) inputNome.value = slide.encNome || "";
         if (inputCargo) inputCargo.value = slide.encCargo || "";
-        if (nomeEl) nomeEl.textContent = nome;
-        if (cargoEl) cargoEl.textContent = cargo;
+        if (inputCor) inputCor.value = corContatos;
+        if (chkIcones) chkIcones.checked = mostrarIcones;
+
+        if (nomeEl) { nomeEl.textContent = nome; nomeEl.style.color = corContatos; }
+        if (cargoEl) { cargoEl.textContent = cargo; cargoEl.style.color = corContatos; }
         if (speakerBlock) {
             speakerBlock.style.display = (nome || cargo) ? "flex" : "none";
         }
+        if (linesWrap) {
+            linesWrap.style.setProperty("--enc-contact-color", corContatos);
+            linesWrap.classList.toggle("hide-icons", !mostrarIcones);
+        }
+        const lineTel = document.getElementById("lineEncTelefone");
+        const lineEmail = document.getElementById("lineEncEmail");
+        const lineSite = document.getElementById("lineEncSite");
+        if (lineTel) lineTel.style.display = (slide.encTelefone || "").trim() ? "inline-flex" : "none";
+        if (lineEmail) lineEmail.style.display = (slide.encEmail || "").trim() ? "inline-flex" : "none";
+        if (lineSite) lineSite.style.display = (slide.encSite || "").trim() ? "inline-flex" : "none";
     }
 
     function syncGlobalAlignAndFilterUI(slide) {
@@ -6219,9 +6347,161 @@ document.addEventListener("DOMContentLoaded", function() {
         if (selectFiltro) {
             selectFiltro.value = slide.filtroFundo || "nenhum";
         }
+        const selFonteTit = document.getElementById("selectFonteTitulo");
+        const selFonteSub = document.getElementById("selectFonteSubtitulo");
+        if (selFonteTit) selFonteTit.value = slide.fonteTitulo || "Montserrat";
+        if (selFonteSub) selFonteSub.value = slide.fonteSubtitulo || "Inter";
     }
 
-    // 1. Expandir / Recolher Canvas
+    // =========================================================================
+    // MENU DE CONTEXTO DO NAVEGADOR DE SLIDES (DUPLICAR / MOVER / APAGAR)
+    // =========================================================================
+    const slideContextMenu = document.getElementById("slideContextMenu");
+    const ctxBtnDuplicar = document.getElementById("ctxSlideDuplicar");
+    const ctxBtnCima = document.getElementById("ctxSlideMoverCima");
+    const ctxBtnBaixo = document.getElementById("ctxSlideMoverBaixo");
+    const ctxBtnApagar = document.getElementById("ctxSlideApagar");
+    let ctxTargetSlideId = null;
+
+    function fecharMenuContextoSlide() {
+        if (slideContextMenu) {
+            slideContextMenu.classList.remove("open");
+            slideContextMenu.setAttribute("aria-hidden", "true");
+        }
+        ctxTargetSlideId = null;
+    }
+
+    function abrirMenuContextoSlide(slideId, clientX, clientY) {
+        if (!slideContextMenu) return;
+        const idx = slides.findIndex(s => s.id === slideId);
+        if (idx < 0) return;
+
+        ctxTargetSlideId = slideId;
+        if (ctxBtnCima) ctxBtnCima.disabled = (idx === 0);
+        if (ctxBtnBaixo) ctxBtnBaixo.disabled = (idx >= slides.length - 1);
+        if (ctxBtnApagar) ctxBtnApagar.disabled = (slides.length <= 1);
+
+        slideContextMenu.classList.add("open");
+        slideContextMenu.setAttribute("aria-hidden", "false");
+
+        const rect = slideContextMenu.getBoundingClientRect();
+        const posX = Math.min(clientX, window.innerWidth - rect.width - 10);
+        const posY = Math.min(clientY, window.innerHeight - rect.height - 10);
+        slideContextMenu.style.left = `${Math.max(8, posX)}px`;
+        slideContextMenu.style.top = `${Math.max(8, posY)}px`;
+    }
+
+    document.addEventListener("click", (e) => {
+        if (slideContextMenu && !slideContextMenu.contains(e.target)) {
+            fecharMenuContextoSlide();
+        }
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") fecharMenuContextoSlide();
+    });
+
+    ctxBtnDuplicar?.addEventListener("click", () => {
+        const idx = slides.findIndex(s => s.id === ctxTargetSlideId);
+        if (idx < 0) return;
+        slideCounter++;
+        const clone = JSON.parse(JSON.stringify(slides[idx]));
+        clone.id = slideCounter;
+        slides.splice(idx + 1, 0, clone);
+        activeSlideId = clone.id;
+        fecharMenuContextoSlide();
+        renderThumbnails();
+        renderActiveSlide();
+        window.cbToast?.("Slide duplicado!", "success");
+    });
+
+    ctxBtnCima?.addEventListener("click", () => {
+        const idx = slides.findIndex(s => s.id === ctxTargetSlideId);
+        if (idx <= 0) return;
+        const [item] = slides.splice(idx, 1);
+        slides.splice(idx - 1, 0, item);
+        activeSlideId = item.id;
+        fecharMenuContextoSlide();
+        renderThumbnails();
+        renderActiveSlide();
+    });
+
+    ctxBtnBaixo?.addEventListener("click", () => {
+        const idx = slides.findIndex(s => s.id === ctxTargetSlideId);
+        if (idx < 0 || idx >= slides.length - 1) return;
+        const [item] = slides.splice(idx, 1);
+        slides.splice(idx + 1, 0, item);
+        activeSlideId = item.id;
+        fecharMenuContextoSlide();
+        renderThumbnails();
+        renderActiveSlide();
+    });
+
+    ctxBtnApagar?.addEventListener("click", async () => {
+        const targetId = ctxTargetSlideId;
+        fecharMenuContextoSlide();
+        if (slides.length <= 1) {
+            window.cbToast?.("A apresentação precisa manter pelo menos 1 slide.", "warning");
+            return;
+        }
+        const idx = slides.findIndex(s => s.id === targetId);
+        if (idx < 0) return;
+        const ok = await window.cbConfirm(`Deseja apagar o Slide ${idx + 1} desta apresentação?`, {
+            titulo: "Apagar Slide",
+            confirmarTexto: "Apagar",
+            tipo: "danger"
+        });
+        if (!ok) return;
+        slides = slides.filter(s => s.id !== targetId);
+        if (activeSlideId === targetId) {
+            activeSlideId = slides[Math.max(0, idx - 1)].id;
+        }
+        renderThumbnails();
+        renderActiveSlide();
+        window.cbToast?.("Slide removido!", "info");
+    });
+
+    // Listeners de Fontes (Título e Subtítulo)
+    document.getElementById("selectFonteTitulo")?.addEventListener("change", (e) => {
+        const slide = slides.find(s => s.id === activeSlideId);
+        if (!slide) return;
+        slide.fonteTitulo = e.target.value || "Montserrat";
+        updatePreviewTexts();
+        updateActiveThumbnail();
+    });
+
+    document.getElementById("selectFonteSubtitulo")?.addEventListener("change", (e) => {
+        const slide = slides.find(s => s.id === activeSlideId);
+        if (!slide) return;
+        slide.fonteSubtitulo = e.target.value || "Inter";
+        updatePreviewTexts();
+        updateActiveThumbnail();
+    });
+
+    // Listeners de Cor dos Contatos e Ícones Opcionais no Encerramento
+    document.getElementById("inputEncContatoCor")?.addEventListener("input", (e) => {
+        const slide = slides.find(s => s.id === activeSlideId);
+        if (!slide) return;
+        slide.encContatoCor = e.target.value || "#0C2E4E";
+        syncEncerramentoSpeaker(slide);
+    });
+
+    document.querySelectorAll(".enc-cor-preset-dot").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const slide = slides.find(s => s.id === activeSlideId);
+            if (!slide) return;
+            slide.encContatoCor = btn.dataset.encCor || "#0C2E4E";
+            syncEncerramentoSpeaker(slide);
+        });
+    });
+
+    document.getElementById("chkEncMostrarIcones")?.addEventListener("change", (e) => {
+        const slide = slides.find(s => s.id === activeSlideId);
+        if (!slide) return;
+        slide.encMostrarIcones = !!e.target.checked;
+        syncEncerramentoSpeaker(slide);
+    });
+
+    // 1. Expandir / Recolher Canvas (move o navegador para tira horizontal na base)
     const btnToggleExpandCanvas = document.getElementById("btnToggleExpandCanvas");
     const editorWorkspaceEl = document.querySelector(".editor-workspace");
     if (btnToggleExpandCanvas && editorWorkspaceEl) {
@@ -6229,7 +6509,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const expanded = editorWorkspaceEl.classList.toggle("canvas-expanded");
             btnToggleExpandCanvas.classList.toggle("active", expanded);
             btnToggleExpandCanvas.innerHTML = expanded
-                ? '<i class="bi bi-arrows-angle-contract"></i><span>Mostrar Slides</span>'
+                ? '<i class="bi bi-arrows-angle-contract"></i><span>Navegador Lateral</span>'
                 : '<i class="bi bi-arrows-angle-expand"></i><span>Expandir Canvas</span>';
             setTimeout(() => {
                 if (slideMapInstance) slideMapInstance.invalidateSize();

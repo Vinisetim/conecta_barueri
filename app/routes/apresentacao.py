@@ -16,7 +16,9 @@ from app.services.cache_service import (
     DictObject,
     obter_pastas_usuario_cacheadas,
     limpar_cache_pastas_usuario,
-    obter_templates_slides_cacheados
+    obter_templates_slides_cacheados,
+    obter_ods_cacheados,
+    obter_pacote_identidade_visual,
 )
 
 apresentacao_bp = Blueprint('apresentacao', __name__)
@@ -323,7 +325,7 @@ def salvar_apresentacao():
 
         apresentacao = db.session.get(Apresentacao, apresentacao_id) if apresentacao_id else None
         if apresentacao:
-            if not eh_admin and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
+            if not eh_admin and (not apresentacao.pasta or apresentacao.pasta.usuario_id != current_user.id):
                 return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para alterar esta apresentação.'}), 403
             apresentacao.nome = titulo
             if projeto_id and pasta:
@@ -364,7 +366,7 @@ def salvar_apresentacao():
 def deletar_apresentacao(id):
     """Exclui fisicamente uma apresentação e todos os seus slides, campos e slots no PostgreSQL."""
     apresentacao = db.get_or_404(Apresentacao, id)
-    if not getattr(current_user, 'admin', False) and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
+    if not getattr(current_user, 'admin', False) and (not apresentacao.pasta or apresentacao.pasta.usuario_id != current_user.id):
         return responder_acao(False, 'Permissão negada.', 'apresentacao.apresentacao', status_code=403)
 
     try:
@@ -481,6 +483,10 @@ def carregar_slides_apresentacao(apresentacao):
             'encEmail': 'contato@barueri.sp.gov.br',
             'encTelefone': '(11) 4199-8000',
             'encSite': 'www.barueri.sp.gov.br',
+            'encContatoCor': '#0C2E4E',
+            'encMostrarIcones': True,
+            'fonteTitulo': 'Montserrat',
+            'fonteSubtitulo': 'Inter',
             'apresCargo': 'Secretário Municipal',
             'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
             'apresFoto': None,
@@ -498,7 +504,7 @@ def carregar_slides_apresentacao(apresentacao):
             val = campo.valor_manual
             if campo.campo_origem_id:
                 slide_dict['origens_campos'][campo.chave_campo] = campo.campo_origem_id
-            if campo.chave_campo in ('ods', 'qr', 'capaBandeiras'):
+            if campo.chave_campo in ('ods', 'qr', 'capaBandeiras', 'encMostrarIcones'):
                 slide_dict[campo.chave_campo] = (val == 'true')
             elif campo.chave_campo in ('projeto_origem_id', 'projeto_origem_ordem'):
                 try:
@@ -594,7 +600,8 @@ def visualizar_publico(id):
     return render_template(
         'apresentacao/visualizar_publico.html',
         apresentacao=apresentacao,
-        slides_iniciais=slides_data
+        slides_iniciais=slides_data,
+        identidade_visual=obter_pacote_identidade_visual(),
     )
 
 
@@ -610,7 +617,7 @@ def editar_apresentacao(id):
 
     # Garante que apenas o dono da pasta ou um Administrador possa abrir a apresentação no editor
     if not getattr(current_user, 'admin', False):
-        if apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
+        if not apresentacao.pasta or apresentacao.pasta.usuario_id != current_user.id:
             flash('Você não tem permissão para editar esta apresentação.', 'warning')
             return redirect(url_for('apresentacao.apresentacao'))
 
@@ -660,8 +667,21 @@ def editar_apresentacao(id):
         apresentacao=apresentacao,
         slides_iniciais=slides_iniciais,
         pastas=pastas,
-        projetos=pastas
+        projetos=pastas,
+        identidade_visual=obter_pacote_identidade_visual(),
     )
+
+
+@apresentacao_bp.route('/apresentacao/api/padroes-visuais')
+def api_padroes_visuais_publico():
+    """Retorna ODS, logos institucionais ativos, cores oficiais e tipografias cadastradas."""
+    return jsonify({'status': 'sucesso', **obter_pacote_identidade_visual()})
+
+
+@apresentacao_bp.route('/api/ods')
+def api_ods_publico():
+    """Retorna o catálogo oficial dos 17 ODS da tabela apresentacao.ods (com icone_url atualizada)."""
+    return jsonify({'status': 'sucesso', 'ods': obter_ods_cacheados()})
 
 
 @apresentacao_bp.route('/apresentacao/api/sincronizar-projetos', methods=['POST'])
@@ -729,6 +749,8 @@ def api_apresentadores():
     - POST: Salva ou atualiza uma autoridade no catálogo compartilhado do banco de dados.
     """
     if request.method == 'POST':
+        if not getattr(current_user, 'admin', False):
+            return jsonify({'status': 'erro', 'mensagem': 'Apenas administradores podem alterar o catálogo oficial de autoridades.'}), 403
         data = request.get_json(silent=True) or {}
         nome = (data.get('nome') or '').strip()
         cargo = (data.get('cargo') or '').strip()
@@ -765,7 +787,7 @@ def api_apresentadores():
             db.session.commit()
             return jsonify({
                 'status': 'sucesso',
-                'mensagem': f'Autoridade "{nome}" salva na tabela apresentacao.apresentador!',
+                'mensagem': f'Autoridade "{nome}" salva no catálogo oficial com sucesso!',
                 'apresentador': {
                     'id': ap_obj.id,
                     'nome': ap_obj.nome,
@@ -810,6 +832,20 @@ def api_apresentadores():
             elif isinstance(r.midias_extras, dict):
                 sec = r.midias_extras.get('secretaria') or sec
 
+            conquistas_norm = []
+            for item_topico in (r.topicos if isinstance(r.topicos, list) else []):
+                if isinstance(item_topico, dict):
+                    destaque = str(item_topico.get('destaque') or item_topico.get('titulo') or '').strip()
+                    rotulo = str(item_topico.get('rotulo') or item_topico.get('subtitulo') or item_topico.get('texto') or '').strip()
+                    if destaque and rotulo:
+                        conquistas_norm.append(f'{destaque} | {rotulo}')
+                    elif destaque or rotulo:
+                        conquistas_norm.append(destaque or rotulo)
+                elif item_topico is not None:
+                    txt = str(item_topico).strip()
+                    if txt:
+                        conquistas_norm.append(txt)
+
             lista.append({
                 'id': r.id,
                 'nome': r.nome,
@@ -817,7 +853,7 @@ def api_apresentadores():
                 'secretaria': sec,
                 'biografia': r.biografia or '',
                 'foto_url': r.foto_url or 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
-                'conquistas': r.topicos if isinstance(r.topicos, list) else []
+                'conquistas': conquistas_norm
             })
         return jsonify({'status': 'sucesso', 'apresentadores': lista})
     except Exception:

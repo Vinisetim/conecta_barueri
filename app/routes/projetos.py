@@ -20,6 +20,7 @@ from app.services.cache_service import (
     obter_projetos_cit_cacheados,
     limpar_cache_projetos_cit,
     obter_ods_cacheados,
+    obter_pacote_identidade_visual,
 )
 
 projetos_bp = Blueprint('projetos', __name__)
@@ -87,7 +88,8 @@ def editar_kit_projeto(projeto_id):
         salvar_url=url_for('projetos.salvar_kit_projeto', projeto_id=projeto.id),
         slides_iniciais=slides_iniciais,
         pastas=[],
-        projetos=[]
+        projetos=[],
+        identidade_visual=obter_pacote_identidade_visual(),
     )
 
 
@@ -225,7 +227,8 @@ def visualizar_kit_projeto(projeto_id):
     return render_template(
         'apresentacao/visualizar_publico.html',
         apresentacao=DictObject({'id': projeto.id, 'nome': f'{projeto.nome} — Kit Oficial CIT'}),
-        slides_iniciais=slides_data
+        slides_iniciais=slides_data,
+        identidade_visual=obter_pacote_identidade_visual(),
     )
 
 

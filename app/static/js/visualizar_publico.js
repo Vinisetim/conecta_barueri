@@ -6,9 +6,61 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-    // --- DADOS DOS SLIDES VINDOS DO SERVIDOR ---
+    // --- DADOS DOS SLIDES E IDENTIDADE VISUAL VINDOS DO SERVIDOR ---
     const slides = Array.isArray(window.SLIDES_DADOS) ? window.SLIDES_DADOS : [];
+    const identidadeVisual = window.IDENTIDADE_VISUAL || { ods: [], logos: [], cores: [], fontes: [] };
     let currentIndex = 0;
+
+    function obterOdsPublic(num) {
+        const nStr = String(num || "").trim();
+        const found = (identidadeVisual.ods || []).find(o => String(o.numero) === nStr);
+        return {
+            num: nStr,
+            color: (found && found.cor_hex) ? found.cor_hex : "#00689D",
+            icone_url: (found && found.icone_url) ? found.icone_url.trim() : `/static/img/ods/${nStr}.svg`
+        };
+    }
+
+    function obterLogoPublic(codigo) {
+        return (identidadeVisual.logos || []).find(l => String(l.codigo) === String(codigo)) || null;
+    }
+
+    function obterFamiliaFontePublic(nomeFonte, padrao = "'Inter', sans-serif") {
+        if (!nomeFonte) return padrao;
+        const found = (identidadeVisual.fontes || []).find(
+            f => String(f.nome || "").toLowerCase() === String(nomeFonte).toLowerCase()
+        );
+        return found ? found.familia_css : `'${nomeFonte}', sans-serif`;
+    }
+
+    function normalizarTextoConquistaPublic(valor) {
+        if (valor === null || valor === undefined) return "";
+        if (typeof valor === "object") {
+            const d = String(valor.destaque || valor.titulo || "").trim();
+            const r = String(valor.rotulo || valor.subtitulo || valor.texto || "").trim();
+            if (d && r) return `${d} | ${r}`;
+            return d || r || "";
+        }
+        return String(valor).trim();
+    }
+
+    function separarConquistaPublic(texto) {
+        const clean = normalizarTextoConquistaPublic(texto);
+        if (!clean) return { head: "", sub: "" };
+        if (clean.includes("|")) {
+            const [h, ...rest] = clean.split("|");
+            return { head: h.trim(), sub: rest.join("|").trim() };
+        }
+        const criadorMatch = clean.match(/^criador(?:a)?\s+(?:do|da|de)\s+(.+)$/i);
+        if (criadorMatch) {
+            return { head: criadorMatch[1].trim(), sub: "Criador do projeto" };
+        }
+        const partes = clean.split(/\s+/);
+        if (partes.length >= 3) {
+            return { head: partes.slice(0, 2).join(" "), sub: partes.slice(2).join(" ") };
+        }
+        return { head: clean, sub: "Destaque" };
+    }
 
     // Se não houver slides salvos, criar slide de capa padrão
     if (slides.length === 0) {
@@ -89,11 +141,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let catalogoIndicadores = INDICADORES_FALLBACK;
     // Tenta carregar indicadores reais do banco em segundo plano
-    fetch("/apresentacao/api/indicadores")
+    fetch("/api/indicadores")
         .then(res => res.json())
         .then(data => {
-            if (Array.isArray(data) && data.length > 0) {
-                catalogoIndicadores = data;
+            const lista = Array.isArray(data) ? data : (Array.isArray(data?.indicadores) ? data.indicadores : []);
+            if (lista.length > 0) {
+                catalogoIndicadores = lista;
             }
         })
         .catch(() => {});
@@ -177,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let currentLayout = null;
         if (tpl === "capa") {
             if (layoutCapa) {
-                layoutCapa.style.display = "block";
+                layoutCapa.style.display = "flex";
                 currentLayout = layoutCapa;
                 renderSlideCapa(slide);
             }
@@ -246,8 +299,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentLayout) {
             const alinhamento = slide.alinhamentoTexto || "";
             const isDivisorCapa = (tpl === "capa" && slide.capaTipo === "divisor");
+            const famTitulo = obterFamiliaFontePublic(slide.fonteTitulo || "Montserrat", "'Montserrat', sans-serif");
+            const famSubtitulo = obterFamiliaFontePublic(slide.fonteSubtitulo || "Inter", "'Inter', sans-serif");
             const titulos = currentLayout.querySelectorAll(".preview-titulo, .slide-title-preview");
             titulos.forEach(el => {
+                el.style.setProperty("font-family", famTitulo, "important");
                 if (el.classList.contains("video-title-text")) {
                     el.textContent = rawTitulo;
                     const isDarkDefault = !slide.corTitulo || ["#0f172a", "#0f2454"].includes(String(slide.corTitulo).toLowerCase());
@@ -270,6 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const subtitulos = currentLayout.querySelectorAll(".preview-subtitulo, .slide-subtitle-preview");
             subtitulos.forEach(el => {
+                el.style.setProperty("font-family", famSubtitulo, "important");
                 el.textContent = slide.subtitulo || "";
                 const isPrem = (tpl === "premios_marcos");
                 const corSub = (isPrem && (!slide.corSubtitulo || slide.corSubtitulo === "#64748b")) ? "#cbd5e1" : slide.corSubtitulo;
@@ -408,11 +465,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? slide.odsNums.filter(Boolean)
                     : [];
                 if (mpOdsBanner) mpOdsBanner.style.display = odsKits.length > 0 ? "flex" : "none";
-                mpOdsBadgesRow.innerHTML = odsKits.map(n => `
-                    <div class="ods-official-tile" style="width: 2.5cqw; height: 2.5cqw; background: #00689D;">
-                        <img src="/static/img/ods/${n}.svg" alt="ODS ${n}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:0.85cqw;font-weight:900;color:#fff;&quot;>${n}</span>';">
-                    </div>
-                `).join("");
+                mpOdsBadgesRow.innerHTML = odsKits.map(n => {
+                    const o = obterOdsPublic(n);
+                    const fb = `/static/img/ods/${o.num}.svg`;
+                    return `
+                    <div class="ods-official-tile" style="width: 2.5cqw; height: 2.5cqw; background: ${o.color};">
+                        <img src="${escapeHtml(o.icone_url)}" alt="ODS ${o.num}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fb}';}else{this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:0.85cqw;font-weight:900;color:#fff;&quot;>${o.num}</span>';}">
+                    </div>`;
+                }).join("");
             }
         } else {
             // MODO CARDS (1 a 5 Cards dinâmicos)
@@ -574,6 +634,9 @@ document.addEventListener("DOMContentLoaded", () => {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: {
+                    padding: { bottom: 14, left: 6, right: 6 }
+                },
                 plugins: {
                     legend: {
                         display: (chartType === "pie"),
@@ -1042,37 +1105,57 @@ document.addEventListener("DOMContentLoaded", () => {
             previewApresTagKicker.textContent = slide.apresTag || "Perfil de Autoridade • Conheça";
         }
 
-        // Conquistas (suporta apresConquistas[] usado pelo editor/backend E legado apresConq1..4)
+        // Conquistas no estilo editorial limpo (apresentador.jpeg)
         const conqs = Array.isArray(slide.apresConquistas) ? slide.apresConquistas : [];
-        const c1 = document.getElementById("previewApresConq1");
-        if (c1) c1.textContent = conqs[0] || slide.apresConq1 || "+27 anos na política";
-        const c2 = document.getElementById("previewApresConq2");
-        if (c2) c2.textContent = conqs[1] || slide.apresConq2 || "Criador do Barueri sem Papel";
-        const c3 = document.getElementById("previewApresConq3");
-        if (c3) c3.textContent = conqs[2] || slide.apresConq3 || "+20 prêmios";
-        const c4 = document.getElementById("previewApresConq4");
-        if (c4) c4.textContent = conqs[3] || slide.apresConq4 || "1º Secretário do Metaverso";
+        const defaults = ["+27 anos na política", "Criador do Barueri sem Papel", "+20 prêmios", "1º Secretário do Metaverso"];
+        [0, 1, 2, 3].forEach(i => {
+            const raw = conqs[i] !== undefined ? conqs[i] : (slide[`apresConq${i + 1}`] || defaults[i]);
+            const sep = separarConquistaPublic(raw);
+            const headEl = document.getElementById(`previewApresConq${i + 1}Head`);
+            const subEl = document.getElementById(`previewApresConq${i + 1}`);
+            const itemWrap = headEl ? headEl.closest(".apres-milestone-item") : null;
+            if (itemWrap) itemWrap.style.display = String(raw || "").trim() ? "flex" : "none";
+            if (headEl) headEl.textContent = sep.head;
+            if (subEl) subEl.textContent = sep.sub;
+        });
     }
 
     // --- TEMPLATE 9: ENCERRAMENTO ---
     function renderSlideEncerramento(slide) {
+        const emailVal = (slide.encEmail !== undefined ? slide.encEmail : "contato@barueri.sp.gov.br").trim();
+        const telVal = (slide.encTelefone !== undefined ? slide.encTelefone : "(11) 4199-8000").trim();
+        const siteVal = (slide.encSite !== undefined ? slide.encSite : "www.barueri.sp.gov.br").trim();
+        const corContatos = slide.encContatoCor || "#0C2E4E";
+        const mostrarIcones = (slide.encMostrarIcones !== undefined) ? !!slide.encMostrarIcones : true;
+
         const email = document.getElementById("previewEncEmail");
-        if (email) email.textContent = slide.encEmail || "contato@barueri.sp.gov.br";
-
+        if (email) email.textContent = emailVal;
         const tel = document.getElementById("previewEncTelefone");
-        if (tel) tel.textContent = slide.encTelefone || "(11) 4199-8000";
-
+        if (tel) tel.textContent = telVal;
         const site = document.getElementById("previewEncSite");
-        if (site) site.textContent = slide.encSite || "www.barueri.sp.gov.br";
+        if (site) site.textContent = siteVal;
+
+        const lineTel = document.getElementById("lineEncTelefone");
+        const lineEmail = document.getElementById("lineEncEmail");
+        const lineSite = document.getElementById("lineEncSite");
+        if (lineTel) lineTel.style.display = telVal ? "inline-flex" : "none";
+        if (lineEmail) lineEmail.style.display = emailVal ? "inline-flex" : "none";
+        if (lineSite) lineSite.style.display = siteVal ? "inline-flex" : "none";
 
         const speakerBlock = document.getElementById("previewEncSpeaker");
         const nomeEl = document.getElementById("previewEncNome");
         const cargoEl = document.getElementById("previewEncCargo");
         const nome = (slide.encNome || "").trim();
         const cargo = (slide.encCargo || "").trim();
-        if (nomeEl) nomeEl.textContent = nome;
-        if (cargoEl) cargoEl.textContent = cargo;
+        if (nomeEl) { nomeEl.textContent = nome; nomeEl.style.color = corContatos; }
+        if (cargoEl) { cargoEl.textContent = cargo; cargoEl.style.color = corContatos; }
         if (speakerBlock) speakerBlock.style.display = (nome || cargo) ? "flex" : "none";
+
+        const linesWrap = document.getElementById("previewEncContactLines");
+        if (linesWrap) {
+            linesWrap.style.setProperty("--enc-contact-color", corContatos);
+            linesWrap.classList.toggle("hide-icons", !mostrarIcones);
+        }
     }
 
     // --- TEMPLATE 10: VÍDEO FULL BLEED OU SMARTPHONE VERTICAL 9:16 ---
@@ -1151,51 +1234,65 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let html = `<div class="slide-logos-row" data-logo-count="${activeCount}" style="display:flex; align-items:center; gap:${sz(1.6)}; flex-wrap:nowrap; white-space:nowrap;">`;
 
-        if (logos.includes("barueri")) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${sz(0.7)}; flex-shrink:0;">
-                <img src="/static/img/logo-barueri.jpeg" style="width:${sz(3.6)}; height:${sz(3.6)}; object-fit:contain; border-radius:0.4cqw;">
-                <div style="display:flex; flex-direction:column; line-height:1.05;">
-                    <span style="font-size:${sz(1.05)}; font-weight:600; color:${textColor}; text-transform:uppercase; letter-spacing:0.02em;">Prefeitura de</span>
-                    <span style="font-size:${sz(1.85)}; font-weight:800; color:${barueriColor}; text-transform:uppercase;">Barueri</span>
-                </div>
-            </div>`;
-        }
-        if (logos.includes("sit")) {
-            html += `
-            <div style="display:flex; flex-direction:column; line-height:1.05; text-align:right; flex-shrink:0;">
-                <span style="font-size:${sz(0.95)}; font-weight:700; color:${textColor}; opacity:0.9;">SECRETARIA DE</span>
-                <span style="font-size:${sz(1.25)}; font-weight:900; color:${textColor};">INOVAÇÃO E</span>
-                <span style="font-size:${sz(1.1)}; font-weight:800; color:${textColor};">TECNOLOGIA</span>
-            </div>`;
-        }
-        if (logos.includes("inovacao")) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
-                <i class="bi bi-cpu" style="font-size:${sz(2.5)}; color:${textColor};"></i>
-                <div style="display:flex; flex-direction:column; line-height:1.02;">
-                    <span style="font-size:${sz(1.55)}; font-weight:900; color:${textColor};">INOVAÇÃO</span>
-                    <span style="font-size:${sz(0.92)}; font-weight:600; color:${textColor}; letter-spacing:0.06em;">BARUERI</span>
-                </div>
-            </div>`;
-        }
-        if (logos.includes("tv")) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
-                <i class="bi bi-play-btn" style="font-size:${sz(2.5)}; color:${textColor};"></i>
-                <span style="font-size:${sz(1.45)}; font-weight:900; color:${textColor}; line-height:1;">TV INOVAÇÃO</span>
-            </div>`;
-        }
-        if (logos.includes("onu")) {
-            html += `
-            <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
-                <i class="bi bi-globe-americas" style="font-size:${sz(2.5)}; color:${textColor};"></i>
-                <div style="display:flex; flex-direction:column; line-height:1.05;">
-                    <span style="font-size:${sz(0.9)}; font-weight:600; color:${textColor};">Projetos alinhados</span>
-                    <span style="font-size:${sz(1.45)}; font-weight:900; color:${textColor};">ONU BR</span>
-                </div>
-            </div>`;
-        }
+        logos.forEach(cod => {
+            if (cod === "custom") return;
+            const cat = obterLogoPublic(cod);
+            const imgCadastrada = cat && cat.imagem_url ? cat.imagem_url.trim() : "";
+
+            if (cod === "barueri") {
+                const srcBarueri = imgCadastrada || "/static/img/logo-barueri.jpeg";
+                html += `
+                <div style="display:flex; align-items:center; gap:${sz(0.7)}; flex-shrink:0;">
+                    <img src="${escapeHtml(srcBarueri)}" style="width:${sz(3.6)}; height:${sz(3.6)}; object-fit:contain; border-radius:0.4cqw;">
+                    <div style="display:flex; flex-direction:column; line-height:1.05;">
+                        <span style="font-size:${sz(1.05)}; font-weight:600; color:${textColor}; text-transform:uppercase; letter-spacing:0.02em;">Prefeitura de</span>
+                        <span style="font-size:${sz(1.85)}; font-weight:800; color:${barueriColor}; text-transform:uppercase;">Barueri</span>
+                    </div>
+                </div>`;
+            } else if (imgCadastrada) {
+                html += `
+                <div style="display:flex; align-items:center; flex-shrink:0;">
+                    <img src="${escapeHtml(imgCadastrada)}" alt="${escapeHtml(cat.nome || cod)}" style="height:${sz(3.5)}; max-width:${sz(11.5)}; object-fit:contain; border-radius:0.35cqw;">
+                </div>`;
+            } else if (cod === "sit") {
+                html += `
+                <div style="display:flex; flex-direction:column; line-height:1.05; text-align:right; flex-shrink:0;">
+                    <span style="font-size:${sz(0.95)}; font-weight:700; color:${textColor}; opacity:0.9;">SECRETARIA DE</span>
+                    <span style="font-size:${sz(1.25)}; font-weight:900; color:${textColor};">INOVAÇÃO E</span>
+                    <span style="font-size:${sz(1.1)}; font-weight:800; color:${textColor};">TECNOLOGIA</span>
+                </div>`;
+            } else if (cod === "inovacao") {
+                html += `
+                <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                    <i class="bi bi-cpu" style="font-size:${sz(2.5)}; color:${textColor};"></i>
+                    <div style="display:flex; flex-direction:column; line-height:1.02;">
+                        <span style="font-size:${sz(1.55)}; font-weight:900; color:${textColor};">INOVAÇÃO</span>
+                        <span style="font-size:${sz(0.92)}; font-weight:600; color:${textColor}; letter-spacing:0.06em;">BARUERI</span>
+                    </div>
+                </div>`;
+            } else if (cod === "tv") {
+                html += `
+                <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                    <i class="bi bi-play-btn" style="font-size:${sz(2.5)}; color:${textColor};"></i>
+                    <span style="font-size:${sz(1.45)}; font-weight:900; color:${textColor}; line-height:1;">TV INOVAÇÃO</span>
+                </div>`;
+            } else if (cod === "onu") {
+                html += `
+                <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                    <i class="bi bi-globe-americas" style="font-size:${sz(2.5)}; color:${textColor};"></i>
+                    <div style="display:flex; flex-direction:column; line-height:1.05;">
+                        <span style="font-size:${sz(0.9)}; font-weight:600; color:${textColor};">Projetos alinhados</span>
+                        <span style="font-size:${sz(1.45)}; font-weight:900; color:${textColor};">ONU BR</span>
+                    </div>
+                </div>`;
+            } else if (cat) {
+                html += `
+                <div style="display:flex; align-items:center; gap:${sz(0.45)}; flex-shrink:0;">
+                    <i class="bi ${escapeHtml(cat.icone || "bi-patch-check-fill")}" style="font-size:${sz(2.2)}; color:${textColor};"></i>
+                    <span style="font-size:${sz(1.2)}; font-weight:800; color:${textColor}; line-height:1;">${escapeHtml(cat.nome)}</span>
+                </div>`;
+            }
+        });
         if (logos.includes("custom") && slide.customLogoImg) {
             html += `
             <div style="display:flex; align-items:center; flex-shrink:0;">
@@ -1245,11 +1342,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 const tileGap = nums.length <= 8 ? "0.45cqw" : "0.3cqw";
                 odsCornerContainer.style.display = "block";
                 odsCornerContainer.innerHTML = `<div style="display: grid; grid-template-columns: repeat(${cols}, auto); gap: ${tileGap}; align-items: center;">` +
-                    nums.map(num => `
-                        <div class="ods-official-tile" style="width: ${tileSize}; height: ${tileSize}; background: #00689D;">
-                            <img src="/static/img/ods/${num}.svg" alt="ODS ${num}" onerror="this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:1.4cqw;font-weight:900;color:#fff;&quot;>${num}</span>';">
-                        </div>
-                    `).join("") + `</div>`;
+                    nums.map(num => {
+                        const o = obterOdsPublic(num);
+                        const fb = `/static/img/ods/${o.num}.svg`;
+                        return `
+                        <div class="ods-official-tile" style="width: ${tileSize}; height: ${tileSize}; background: ${o.color};">
+                            <img src="${escapeHtml(o.icone_url)}" alt="ODS ${o.num}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fb}';}else{this.remove(); this.parentElement.innerHTML='<span style=&quot;font-size:1.4cqw;font-weight:900;color:#fff;&quot;>${o.num}</span>';}">
+                        </div>`;
+                    }).join("") + `</div>`;
             } else {
                 odsCornerContainer.style.display = "none";
                 odsCornerContainer.innerHTML = "";

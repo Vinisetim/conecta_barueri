@@ -1,16 +1,22 @@
+import re
 from datetime import datetime
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, current_app
 from flask_login import login_required, current_user
 from sqlalchemy.orm import selectinload, joinedload
 from app import db, bcrypt
 from app.services.auth_utils import admin_required
-from app.services.http_utils import responder_acao, eh_requisicao_api
+from app.services.http_utils import responder_acao, eh_requisicao_api, normalizar_cor_hex
 from app.services.sit_service import executar_sincronizacao_sit
 from app.services.slides_service import excluir_slides_fisicamente
 from app.services.cache_service import (
     limpar_cache_usuario_sessao,
     limpar_cache_pastas_usuario,
     obter_ods_cacheados,
+    limpar_cache_ods,
+    obter_logos_institucionais_cacheados,
+    limpar_cache_logos_institucionais,
+    obter_padroes_visuais_cacheados,
+    limpar_cache_padroes_visuais,
 )
 from app.models import (
     Usuario,
@@ -22,6 +28,9 @@ from app.models import (
     Slide,
     Templates,
     Ods,
+    LogoInstitucional,
+    CorPadrao,
+    FontePadrao,
     CampoPreenchido,
     Indicador,
     Equipe,
@@ -179,6 +188,15 @@ def _serializar_equipe(eq):
 # ==============================================================================
 # 1. VISÃO GERAL DO ADMINISTRADOR (CONFORME AUDITORIA_PROJETOS_E_ADMIN.md)
 # ==============================================================================
+
+@admin_bp.route('')
+@admin_bp.route('/')
+@login_required
+@admin_required
+def admin_root_redirect():
+    """Redireciona /admin diretamente para a Visão Geral do painel administrativo."""
+    return redirect(url_for('admin.visao_geral'))
+
 
 @admin_bp.route('/visao-geral')
 @login_required
@@ -808,7 +826,7 @@ def api_remover_membro_equipe(equipe_id, usuario_id):
 
 
 # ==============================================================================
-# 4. FONTES DE DADOS E GOVERNANÇA EM 3 ABAS (ODS, LOGOS E AUTOMAÇÃO SIT)
+# 4. FONTES DE DADOS E GOVERNANÇA (ODS, LOGOS/SELOS, PADRÕES VISUAIS E SIT)
 # ==============================================================================
 
 @admin_bp.route('/fonte-de-dados')
@@ -816,10 +834,11 @@ def api_remover_membro_equipe(equipe_id, usuario_id):
 @admin_required
 def fonte_dados():
     """
-    Painel de Fontes de Dados e Governança Institucional em 3 Abas Operacionais:
-    1. Catálogo dos 17 ODS da ONU com contagem real de projetos vinculados.
-    2. Logos, Brasões e Selos Institucionais de Barueri.
-    3. Automação e Ingestão de Projetos do Portal SIT (GitHub Actions + histórico real).
+    Painel de Fontes de Dados e Governança Institucional em 4 Abas Operacionais:
+    1. Catálogo dos 17 ODS da ONU com edição de URL da imagem e contagem real de projetos.
+    2. Logos, Brasões e Selos Institucionais (gerenciáveis via PostgreSQL).
+    3. Padrões Visuais de Barueri (Cores Oficiais e Tipografia por URL).
+    4. Automação e Ingestão de Projetos do Portal SIT (GitHub Actions + histórico real).
     """
     ods_lista = obter_ods_cacheados()
 
@@ -842,6 +861,9 @@ def fonte_dados():
         item['total_projetos'] = contagem_ods.get(o['numero'], 0)
         ods_enriquecidos.append(item)
 
+    logos_institucionais = obter_logos_institucionais_cacheados(apenas_ativos=False)
+    padroes_visuais = obter_padroes_visuais_cacheados()
+
     total_projetos_cit = Projeto.query.count()
     total_slides_kit = Slide.query.filter(Slide.projeto_id.isnot(None)).count()
     historico_sit = (
@@ -855,12 +877,300 @@ def fonte_dados():
     return render_template(
         'admin/admin_fontes.html',
         ods_lista=ods_enriquecidos,
-        logos_institucionais=LOGOS_INSTITUCIONAIS,
+        logos_institucionais=logos_institucionais,
+        cores_padrao=padroes_visuais['cores'],
+        fontes_padrao=padroes_visuais['fontes'],
         total_projetos_cit=total_projetos_cit,
         total_slides_kit=total_slides_kit,
         historico_sit=historico_sit,
         ultimo_log=ultimo_log,
     )
+
+
+@admin_bp.route('/api/ods/<int:ods_id>/imagem', methods=['POST'])
+@login_required
+@admin_required
+def api_editar_imagem_ods(ods_id):
+    """Atualiza exclusivamente a URL da imagem (icone_url) de uma ODS no PostgreSQL."""
+    ods_obj = db.get_or_404(Ods, ods_id)
+    data = request.get_json(silent=True) or {}
+    icone_url = (data.get('icone_url') or '').strip()
+
+    if icone_url and not (
+        icone_url.startswith('http://')
+        or icone_url.startswith('https://')
+        or icone_url.startswith('/static/')
+        or icone_url.startswith('data:image/')
+    ):
+        return jsonify({'status': 'erro', 'mensagem': 'Informe uma URL válida (https://... ou /static/...).'}), 400
+
+    try:
+        ods_obj.icone_url = icone_url
+        db.session.commit()
+        limpar_cache_ods()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Imagem da ODS {ods_obj.numero} atualizada com sucesso!',
+            'ods': {
+                'id': ods_obj.id,
+                'numero': ods_obj.numero,
+                'titulo': ods_obj.titulo,
+                'icone_url': ods_obj.icone_url or '',
+                'cor_hex': ods_obj.cor_hex or '#0052ff',
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao salvar imagem da ODS: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/logos', methods=['POST'])
+@login_required
+@admin_required
+def api_criar_logo_institucional():
+    """Cadastra um novo logo ou selo institucional no PostgreSQL."""
+    data = request.get_json(silent=True) or {}
+    nome = (data.get('nome') or '').strip()
+    categoria = (data.get('categoria') or 'Selo Institucional').strip()
+    uso = (data.get('uso') or '').strip()
+    imagem_url = (data.get('imagem_url') or '').strip()
+    cor = normalizar_cor_hex(data.get('cor'), '#0C2E4E')
+
+    if not nome:
+        return jsonify({'status': 'erro', 'mensagem': 'Informe o nome do logo ou selo.'}), 400
+    if imagem_url and not (
+        imagem_url.startswith('http://')
+        or imagem_url.startswith('https://')
+        or imagem_url.startswith('/static/')
+        or imagem_url.startswith('data:image/')
+    ):
+        return jsonify({'status': 'erro', 'mensagem': 'Informe uma URL de imagem válida.'}), 400
+
+    codigo_base = re.sub(r'[^a-z0-9]+', '_', nome.lower()).strip('_')[:45] or 'logo'
+    codigo = codigo_base
+    sufixo = 1
+    while LogoInstitucional.query.filter_by(codigo=codigo).first():
+        sufixo += 1
+        codigo = f'{codigo_base}_{sufixo}'
+
+    try:
+        max_ordem = db.session.query(db.func.max(LogoInstitucional.ordem)).scalar() or 0
+        novo = LogoInstitucional(
+            codigo=codigo,
+            nome=nome,
+            categoria=categoria,
+            uso=uso,
+            imagem_url=imagem_url,
+            icone='bi-patch-check-fill',
+            cor=cor,
+            ativo=True,
+            ordem=max_ordem + 1,
+        )
+        db.session.add(novo)
+        db.session.commit()
+        limpar_cache_logos_institucionais()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Logo/Selo "{nome}" adicionado com sucesso!',
+            'logo': {
+                'id': novo.id,
+                'codigo': novo.codigo,
+                'nome': novo.nome,
+                'categoria': novo.categoria,
+                'uso': novo.uso,
+                'imagem_url': novo.imagem_url or '',
+                'icone': novo.icone,
+                'cor': novo.cor,
+                'ativo': novo.ativo,
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao cadastrar logo: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/logos/<int:logo_id>/editar', methods=['POST'])
+@login_required
+@admin_required
+def api_editar_logo_institucional(logo_id):
+    """Atualiza URL de imagem e metadados de um logo ou selo institucional."""
+    logo = db.get_or_404(LogoInstitucional, logo_id)
+    data = request.get_json(silent=True) or {}
+    imagem_url = (data.get('imagem_url') if 'imagem_url' in data else logo.imagem_url or '').strip()
+
+    if imagem_url and not (
+        imagem_url.startswith('http://')
+        or imagem_url.startswith('https://')
+        or imagem_url.startswith('/static/')
+        or imagem_url.startswith('data:image/')
+    ):
+        return jsonify({'status': 'erro', 'mensagem': 'Informe uma URL de imagem válida (https://... ou /static/...).'}), 400
+
+    try:
+        logo.imagem_url = imagem_url
+        if 'nome' in data and (data.get('nome') or '').strip():
+            logo.nome = data.get('nome').strip()
+        if 'categoria' in data and (data.get('categoria') or '').strip():
+            logo.categoria = data.get('categoria').strip()
+        if 'uso' in data:
+            logo.uso = (data.get('uso') or '').strip()
+        if 'ativo' in data:
+            logo.ativo = bool(data.get('ativo'))
+        db.session.commit()
+        limpar_cache_logos_institucionais()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Logo "{logo.nome}" atualizado com sucesso!',
+            'logo': {
+                'id': logo.id,
+                'codigo': logo.codigo,
+                'nome': logo.nome,
+                'categoria': logo.categoria,
+                'uso': logo.uso,
+                'imagem_url': logo.imagem_url or '',
+                'icone': logo.icone,
+                'cor': logo.cor,
+                'ativo': logo.ativo,
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao atualizar logo: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/logos/<int:logo_id>/excluir', methods=['POST', 'DELETE'])
+@login_required
+@admin_required
+def api_excluir_logo_institucional(logo_id):
+    """Remove fisicamente um logo ou selo institucional do banco de dados."""
+    logo = db.get_or_404(LogoInstitucional, logo_id)
+    try:
+        nome = logo.nome
+        db.session.delete(logo)
+        db.session.commit()
+        limpar_cache_logos_institucionais()
+        return jsonify({'status': 'sucesso', 'mensagem': f'Logo "{nome}" removido com sucesso!'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao excluir logo: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/padroes/cores', methods=['POST'])
+@login_required
+@admin_required
+def api_adicionar_cor_padrao():
+    """Adiciona uma nova cor padrão do sistema (disponível em todos os slides)."""
+    data = request.get_json(silent=True) or {}
+    nome = (data.get('nome') or '').strip()
+    hex_valor = normalizar_cor_hex(data.get('hex_valor'), '').upper()
+
+    if not nome or not hex_valor:
+        return jsonify({'status': 'erro', 'mensagem': 'Informe o nome e o código hexadecimal da cor.'}), 400
+
+    existente = CorPadrao.query.filter(db.func.upper(CorPadrao.hex_valor) == hex_valor).first()
+    if existente:
+        return jsonify({'status': 'erro', 'mensagem': f'A cor {hex_valor} já está cadastrada como "{existente.nome}".'}), 400
+
+    try:
+        max_ordem = db.session.query(db.func.max(CorPadrao.ordem)).scalar() or 0
+        nova = CorPadrao(nome=nome, hex_valor=hex_valor, ordem=max_ordem + 1)
+        db.session.add(nova)
+        db.session.commit()
+        limpar_cache_padroes_visuais()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Cor "{nome}" ({hex_valor}) adicionada aos padrões do sistema!',
+            'cor': {'id': nova.id, 'nome': nova.nome, 'hex_valor': nova.hex_valor, 'ordem': nova.ordem}
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao adicionar cor padrão: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/padroes/cores/<int:cor_id>/excluir', methods=['POST', 'DELETE'])
+@login_required
+@admin_required
+def api_excluir_cor_padrao(cor_id):
+    """Remove fisicamente uma cor padrão do sistema."""
+    cor = db.get_or_404(CorPadrao, cor_id)
+    if CorPadrao.query.count() <= 1:
+        return jsonify({'status': 'erro', 'mensagem': 'Mantenha pelo menos 1 cor padrão cadastrada no sistema.'}), 400
+    try:
+        nome = cor.nome
+        db.session.delete(cor)
+        db.session.commit()
+        limpar_cache_padroes_visuais()
+        return jsonify({'status': 'sucesso', 'mensagem': f'Cor "{nome}" removida dos padrões!'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao remover cor: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/padroes/fontes', methods=['POST'])
+@login_required
+@admin_required
+def api_adicionar_fonte_padrao():
+    """Adiciona uma nova tipografia padrão (nome + URL CSS Google Fonts/CDN)."""
+    data = request.get_json(silent=True) or {}
+    nome = (data.get('nome') or '').strip()
+    url_stylesheet = (data.get('url_stylesheet') or '').strip()
+    familia_css = (data.get('familia_css') or '').strip()
+
+    if not nome:
+        return jsonify({'status': 'erro', 'mensagem': 'Informe o nome da fonte (ex: Roboto, Poppins).'}), 400
+    if url_stylesheet and not (url_stylesheet.startswith('http://') or url_stylesheet.startswith('https://')):
+        return jsonify({'status': 'erro', 'mensagem': 'Informe uma URL CSS válida iniciando com https://.'}), 400
+    if not familia_css:
+        familia_css = f"'{nome}', sans-serif"
+
+    existente = FontePadrao.query.filter(db.func.lower(FontePadrao.nome) == nome.lower()).first()
+    if existente:
+        return jsonify({'status': 'erro', 'mensagem': f'A fonte "{nome}" já está cadastrada.'}), 400
+
+    try:
+        max_ordem = db.session.query(db.func.max(FontePadrao.ordem)).scalar() or 0
+        nova = FontePadrao(
+            nome=nome,
+            familia_css=familia_css,
+            url_stylesheet=url_stylesheet,
+            ordem=max_ordem + 1,
+        )
+        db.session.add(nova)
+        db.session.commit()
+        limpar_cache_padroes_visuais()
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': f'Fonte "{nome}" adicionada à tipografia padrão!',
+            'fonte': {
+                'id': nova.id,
+                'nome': nova.nome,
+                'familia_css': nova.familia_css,
+                'url_stylesheet': nova.url_stylesheet or '',
+                'ordem': nova.ordem,
+            }
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao cadastrar fonte: {str(e)}'}), 500
+
+
+@admin_bp.route('/api/padroes/fontes/<int:fonte_id>/excluir', methods=['POST', 'DELETE'])
+@login_required
+@admin_required
+def api_excluir_fonte_padrao(fonte_id):
+    """Remove fisicamente uma tipografia padrão do sistema."""
+    fonte = db.get_or_404(FontePadrao, fonte_id)
+    if FontePadrao.query.count() <= 1:
+        return jsonify({'status': 'erro', 'mensagem': 'Mantenha pelo menos 1 fonte padrão cadastrada no sistema.'}), 400
+    try:
+        nome = fonte.nome
+        db.session.delete(fonte)
+        db.session.commit()
+        limpar_cache_padroes_visuais()
+        return jsonify({'status': 'sucesso', 'mensagem': f'Fonte "{nome}" removida dos padrões!'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao remover fonte: {str(e)}'}), 500
 
 
 @admin_bp.route('/api/sit/sincronizar', methods=['POST'])

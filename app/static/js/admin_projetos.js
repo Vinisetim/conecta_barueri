@@ -157,22 +157,24 @@ window.excluirApresentacaoBtn = async function(event, btn) {
         btn.style.opacity = "0.5";
         const response = await fetch(`/apresentacao/deletar/${apId}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
         });
         const res = await response.json();
         if (response.ok && res.status === 'sucesso') {
             window.cbToast(res.mensagem || "Apresentação excluída com sucesso!", "success");
-            const item = btn.closest('.ap-card-item, .pasta-apresentacao-item, .apresentacao-row-item');
-            if (item) {
-                item.style.transition = "opacity 0.35s ease, transform 0.35s ease";
-                item.style.opacity = "0";
-                item.style.transform = "scale(0.85)";
-                setTimeout(() => {
-                    item.remove();
-                    window.location.reload();
-                }, 350);
-            } else {
-                window.location.reload();
+            // Remove imediatamente todas as instâncias visuais desta apresentação nas duas abas (sem esperar reload)
+            document.querySelectorAll(`.btn-delete-apresentacao[data-id="${apId}"]`).forEach(b => {
+                const container = b.closest('.ap-card-item') || b.closest('.pasta-apresentacao-item') || b.closest('.d-flex.align-items-center.justify-content-between');
+                if (container) container.remove();
+            });
+            // Atualiza o contador da aba "Todas as Apresentações (N)"
+            const tabApBtn = document.getElementById("tabApresentacoes");
+            if (tabApBtn) {
+                const restantes = document.querySelectorAll('#gridApresentacoes .ap-card-item').length;
+                tabApBtn.innerHTML = `<i class="bi bi-easel2"></i> Todas as Apresentações (${restantes})`;
             }
         } else {
             await window.cbAlert(res.mensagem || "Erro ao deletar apresentação.", { tipo: "error" });

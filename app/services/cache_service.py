@@ -3,7 +3,10 @@ from datetime import datetime
 from flask_login import UserMixin
 from sqlalchemy.orm import selectinload
 from app import db, cache
-from app.models import Pasta, Projeto, Apresentacao, Slide, Templates, Indicador, Usuario, Ods
+from app.models import (
+    Pasta, Projeto, Apresentacao, Slide, Templates, Indicador, Usuario, Ods,
+    LogoInstitucional, CorPadrao, FontePadrao
+)
 
 
 # ==============================================================================
@@ -441,4 +444,123 @@ def obter_ods_cacheados():
 def limpar_cache_ods():
     """Limpa o cache do catálogo de ODS."""
     cache.delete(get_ods_cache_key())
+
+
+# ==============================================================================
+# GESTÃO DE CACHE DE LOGOS INSTITUCIONAIS, CORES E TIPOGRAFIAS PADRÃO
+# ==============================================================================
+
+def get_logos_cache_key():
+    return "logos_institucionais_catalogo"
+
+
+def obter_logos_institucionais_cacheados(apenas_ativos=False):
+    """Retorna os logos e selos institucionais cadastrados em apresentacao.logo_institucional."""
+    cache_key = get_logos_cache_key()
+    cached = cache.get(cache_key)
+    if cached is None:
+        registros = LogoInstitucional.query.order_by(
+            LogoInstitucional.ordem.asc(), LogoInstitucional.id.asc()
+        ).all()
+        cached = [{
+            'id': r.id,
+            'codigo': r.codigo,
+            'nome': r.nome,
+            'categoria': r.categoria or 'Identidade Institucional',
+            'uso': r.uso or '',
+            'imagem_url': r.imagem_url or '',
+            'icone': r.icone or 'bi-shield-check',
+            'cor': r.cor or '#0C2E4E',
+            'ativo': bool(r.ativo),
+            'ordem': r.ordem or 0,
+        } for r in registros]
+        cache.set(cache_key, cached, timeout=1800)
+
+    if apenas_ativos:
+        return [l for l in cached if l.get('ativo', True)]
+    return cached
+
+
+def limpar_cache_logos_institucionais():
+    """Limpa o cache de logos e selos institucionais."""
+    cache.delete(get_logos_cache_key())
+
+
+def get_padroes_visuais_cache_key():
+    return "padroes_visuais_barueri"
+
+
+def obter_padroes_visuais_cacheados():
+    """Retorna cores oficiais e tipografias cadastradas pelo Admin (PostgreSQL + SimpleCache)."""
+    cache_key = get_padroes_visuais_cache_key()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    cores_db = CorPadrao.query.order_by(CorPadrao.ordem.asc(), CorPadrao.id.asc()).all()
+    fontes_db = FontePadrao.query.order_by(FontePadrao.ordem.asc(), FontePadrao.id.asc()).all()
+
+    cores = [{
+        'id': c.id,
+        'nome': c.nome,
+        'hex_valor': c.hex_valor,
+        'ordem': c.ordem or 0,
+    } for c in cores_db]
+
+    if not cores:
+        cores = [
+            {'id': 0, 'nome': 'Azul Marinho Barueri', 'hex_valor': '#0C2E4E', 'ordem': 1},
+            {'id': 0, 'nome': 'Azul Institucional', 'hex_valor': '#0052FF', 'ordem': 2},
+            {'id': 0, 'nome': 'Ciano Barueri', 'hex_valor': '#39AFD3', 'ordem': 3},
+            {'id': 0, 'nome': 'Grafite Institucional', 'hex_valor': '#414042', 'ordem': 4},
+            {'id': 0, 'nome': 'Cinza Claro', 'hex_valor': '#F1F5F9', 'ordem': 5},
+            {'id': 0, 'nome': 'Branco Puro', 'hex_valor': '#FFFFFF', 'ordem': 6},
+        ]
+
+    fontes = [{
+        'id': f.id,
+        'nome': f.nome,
+        'familia_css': f.familia_css,
+        'url_stylesheet': f.url_stylesheet or '',
+        'ordem': f.ordem or 0,
+    } for f in fontes_db]
+
+    if not fontes:
+        fontes = [
+            {
+                'id': 0,
+                'nome': 'Inter',
+                'familia_css': "'Inter', sans-serif",
+                'url_stylesheet': 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
+                'ordem': 1,
+            },
+            {
+                'id': 0,
+                'nome': 'Montserrat',
+                'familia_css': "'Montserrat', sans-serif",
+                'url_stylesheet': 'https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap',
+                'ordem': 2,
+            },
+        ]
+
+    resultado = {'cores': cores, 'fontes': fontes}
+    cache.set(cache_key, resultado, timeout=1800)
+    return resultado
+
+
+def limpar_cache_padroes_visuais():
+    """Limpa o cache de cores e tipografias padrão."""
+    cache.delete(get_padroes_visuais_cache_key())
+
+
+def obter_pacote_identidade_visual():
+    """Agrega ODS, Logos ativos, Cores e Tipografias para injeção direta no Editor e Player Público."""
+    padroes = obter_padroes_visuais_cacheados()
+    return {
+        'ods': obter_ods_cacheados(),
+        'logos': obter_logos_institucionais_cacheados(apenas_ativos=True),
+        'cores': padroes['cores'],
+        'fontes': padroes['fontes'],
+    }
+
 

@@ -260,7 +260,7 @@ class SlotFlexivel(db.Model):
 class Ods(db.Model):
     """
     Mapeia a tabela apresentacao.ods
-    Catálogo estático com os 17 Objetivos de Desenvolvimento Sustentável da ONU
+    Catálogo dos 17 Objetivos de Desenvolvimento Sustentável da ONU (com URL de imagem editável).
     """
     __tablename__ = 'ods'
     __table_args__ = {'schema': 'apresentacao'}
@@ -269,8 +269,57 @@ class Ods(db.Model):
     numero = db.Column(db.Integer, unique=True, nullable=False)
     titulo = db.Column(db.String(150), nullable=False)
     descricao = db.Column(db.Text)
-    icone_url = db.Column(db.String(255))
+    icone_url = db.Column(db.Text)
     cor_hex = db.Column(db.String(10))
+
+
+class LogoInstitucional(db.Model):
+    """
+    Mapeia apresentacao.logo_institucional.
+    Catálogo dinâmico de brasões, logotipos e selos institucionais gerenciáveis pelo Admin.
+    """
+    __tablename__ = 'logo_institucional'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(60), unique=True, nullable=False)
+    nome = db.Column(db.String(150), nullable=False)
+    categoria = db.Column(db.String(80), default='Identidade Institucional')
+    uso = db.Column(db.Text, default='')
+    imagem_url = db.Column(db.Text, nullable=True)
+    icone = db.Column(db.String(60), default='bi-shield-check')
+    cor = db.Column(db.String(20), default='#0C2E4E')
+    ativo = db.Column(db.Boolean, default=True, nullable=False)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
+
+
+class CorPadrao(db.Model):
+    """
+    Mapeia apresentacao.cor_padrao.
+    Paleta oficial de cores de Barueri gerenciável pelo Admin e consumida por todos os slides.
+    """
+    __tablename__ = 'cor_padrao'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(80), nullable=False)
+    hex_valor = db.Column(db.String(12), unique=True, nullable=False)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
+
+
+class FontePadrao(db.Model):
+    """
+    Mapeia apresentacao.fonte_padrao.
+    Tipografias homologadas do sistema (com URL de stylesheet CSS) gerenciáveis pelo Admin.
+    """
+    __tablename__ = 'fonte_padrao'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(80), unique=True, nullable=False)
+    familia_css = db.Column(db.String(150), nullable=False)
+    url_stylesheet = db.Column(db.Text, nullable=True)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
 
 class Apresentador(db.Model):
     """
