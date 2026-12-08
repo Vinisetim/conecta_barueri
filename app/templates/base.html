@@ -5,6 +5,11 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <!-- Pré-conexão com CDNs para acelerar carregamento de fontes e CSS -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <title>{% block title %}Conecta Barueri{% endblock %}</title>
 
     <!-- Bootstrap -->
@@ -19,16 +24,20 @@
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
     >
 
-    <!-- Fonte Inter -->
+    <!-- Fontes Oficiais do Design System (Montserrat para títulos/números + Inter para corpo) -->
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap"
         rel="stylesheet"
     >
 
-    <!-- CSS principal da sidebar/layout -->
+    <!-- CSS principal da sidebar/layout e diálogos institucionais (DRY) -->
     <link
         rel="stylesheet"
         href="{{ url_for('static', filename='css/sidebar.css') }}"
+    >
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/ui_dialogs.css') }}?v=1.0"
     >
 
     {% block extra_css %}{% endblock %}
@@ -65,54 +74,59 @@
 
                 <a href="{{ url_for('app.home') }}" class="menu-link">
                     <i class="bi bi-house-door"></i>
-                    <span>Home</span>
-                </a>
-                
-                <a href="{{ url_for('apresentacao.apresentacao') }}" class="menu-link">
-                    <i class="bi bi-display"></i>
-                    <span>Apresentação</span>
+                    <span>Início</span>
                 </a>
 
+                <a href="{{ url_for('apresentacao.apresentacao') }}" class="menu-link">
+                    <i class="bi bi-display"></i>
+                    <span>Apresentações</span>
+                </a>
 
                 <a href="{{ url_for('projetos.projetos') }}" class="menu-link">
                     <i class="bi bi-folder2-open"></i>
-                    <span>Pastas</span>
+                    <span>Projetos</span>
+                </a>
+
+                <a href="{{ url_for('app.minhas_equipes') }}" class="menu-link">
+                    <i class="bi bi-people"></i>
+                    <span>Minhas Equipes</span>
                 </a>
 
             </nav>
 
-            <!-- MENU ADMIN -->
-<!-- MENU ADMIN -->
-<div class="menu-section-label admin-label">Administração</div>
+            <!-- MENU ADMIN (EXCLUSIVO PARA ADMINISTRADORES) -->
+            {% if current_user.is_authenticated and current_user.admin %}
+            <div class="menu-section-label admin-label">Administração</div>
 
-<nav class="sidebar-menu admin-menu">
+            <nav class="sidebar-menu admin-menu">
 
-    <button class="menu-link admin-parent" id="adminToggle" type="button">
-        <i class="bi bi-shield-check"></i>
-        <span>Administrador</span>
-        <i class="bi bi-chevron-down admin-chevron" id="adminChevron"></i>
-    </button>
+                <button class="menu-link admin-parent" id="adminToggle" type="button">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Administrador</span>
+                    <i class="bi bi-chevron-down admin-chevron" id="adminChevron"></i>
+                </button>
 
-    <div class="admin-submenu" id="adminSubmenu">
-        <a href="{{ url_for('admin.visao_geral') }}" class="submenu-link">
-            <span class="submenu-dot"></span>
-            <span>Visão geral</span>
-        </a>
-        <a href="{{ url_for('admin.usuario') }}" class="submenu-link">
-            <i class="bi bi-people"></i>
-            <span>Usuários</span>
-        </a>
-        <a href="{{ url_for('admin.equipes') }}" class="submenu-link">
-            <i class="bi bi-diagram-3"></i>
-            <span>Equipes</span>
-        </a>
-        <a href="{{ url_for('admin.fonte_dados') }}" class="submenu-link">
-            <i class="bi bi-database"></i>
-            <span>Fontes de dados</span>
-        </a>
-    </div>
+                <div class="admin-submenu" id="adminSubmenu">
+                    <a href="{{ url_for('admin.visao_geral') }}" class="submenu-link">
+                        <span class="submenu-dot"></span>
+                        <span>Visão geral</span>
+                    </a>
+                    <a href="{{ url_for('admin.usuario') }}" class="submenu-link">
+                        <i class="bi bi-people"></i>
+                        <span>Usuários</span>
+                    </a>
+                    <a href="{{ url_for('admin.equipes') }}" class="submenu-link">
+                        <i class="bi bi-diagram-3"></i>
+                        <span>Equipes</span>
+                    </a>
+                    <a href="{{ url_for('admin.fonte_dados') }}" class="submenu-link">
+                        <i class="bi bi-database"></i>
+                        <span>Fontes de dados</span>
+                    </a>
+                </div>
 
-</nav>
+            </nav>
+            {% endif %}
 
             <div class="sidebar-bottom">
                 <a href="{{ url_for('auth.logout') }}" class="menu-link logout-link">
@@ -203,7 +217,9 @@
 
     </div>
 
-    <script src="{{ url_for('static', filename='js/base.js') }}?v=1.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/ui_dialogs.js') }}?v=1.0"></script>
+    <script src="{{ url_for('static', filename='js/base.js') }}?v=1.2"></script>
 
     {% block extra_js %}{% endblock %}
 

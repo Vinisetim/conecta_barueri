@@ -1,9 +1,29 @@
 import json
-from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash
+from flask import Blueprint, render_template, request, jsonify, abort, redirect, url_for, flash, current_app
 from flask_login import login_required, current_user
-from app import db
-from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador
+from sqlalchemy.orm import selectinload, joinedload
+from app import db, cache
+from datetime import datetime
+from app.models import Apresentacao, Slide, CampoPreenchido, Templates, Projeto, Pasta, Apresentador, Indicador
 from app.forms import CriarApresentacaoForm
+from app.services.http_utils import responder_acao
+from app.services.slides_service import (
+    persistir_lista_slides,
+    excluir_slides_fisicamente,
+    serializar_slides_kit_projeto,
+    VALID_PREMIOS_GRIDS,
+    MAX_PREMIOS_MARCOS,
+    MAX_APRES_CONQUISTAS,
+)
+from app.services.tabular_service import extrair_tabela_arquivo
+from app.services.cache_service import (
+    DictObject,
+    obter_pastas_usuario_cacheadas,
+    limpar_cache_pastas_usuario,
+    obter_templates_slides_cacheados,
+    obter_ods_cacheados,
+    obter_pacote_identidade_visual,
+)
 
 apresentacao_bp = Blueprint('apresentacao', __name__)
 
@@ -13,26 +33,41 @@ def apresentacao():
     """
     Rota principal de apresentações.
     Busca os projetos (pastas) e apresentações salvas no banco de dados para o usuário autenticado.
+    Utiliza SimpleCache com chave isolada por ID de usuário ('user_pastas_<id>') para abertura instantânea.
     """
-    if getattr(current_user, 'admin', False):
-        pastas_usuario = Pasta.query.order_by(Pasta.nome.asc()).all()
-    else:
-        pastas_usuario = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.nome.asc()).all()
+    is_admin = getattr(current_user, 'admin', False)
+    pastas_usuario = obter_pastas_usuario_cacheadas(current_user.id, is_admin=is_admin, as_objects=True)
 
-    pasta_ids = [p.id for p in pastas_usuario]
-    if pasta_ids:
-        apresentacoes = Apresentacao.query.filter(
-            Apresentacao.pasta_id.in_(pasta_ids)
-        ).order_by(Apresentacao.data_criacao.desc()).all()
-    else:
-        apresentacoes = []
+    todas_apresentacoes = []
+    for p in pastas_usuario:
+        for ap in getattr(p, 'apresentacoes', []):
+            todas_apresentacoes.append(ap)
+
+    todas_apresentacoes.sort(
+        key=lambda x: getattr(x, 'data_criacao', None) or datetime.min,
+        reverse=True
+    )
 
     return render_template(
         'apresentacao/apresentacao.html',
         projetos=pastas_usuario,
         pastas=pastas_usuario,
-        apresentacoes=apresentacoes
+        apresentacoes=todas_apresentacoes
     )
+
+
+@apresentacao_bp.route('/api/templates', methods=['GET'])
+def api_templates():
+    """
+    Retorna o catálogo oficial de Templates de Slides do Conecta Barueri.
+    Utiliza SimpleCache do Flask-Caching para acesso instantâneo em memória.
+    """
+    tpls = obter_templates_slides_cacheados()
+    return jsonify({
+        'status': 'sucesso',
+        'total': len(tpls),
+        'templates': tpls
+    })
 
 
 @apresentacao_bp.route('/apresentacao/criar', methods=['GET', 'POST'])
@@ -64,10 +99,12 @@ def criar_apresentacao():
             pastas_usuario = [pasta_padrao]
     except Exception:
         db.session.rollback()
-        projetos_usuario = []
+        pastas_usuario = []
 
-    # Popula dinamicamente as opções do select com os projetos do usuário
-    form.projeto_id.choices = [(p.id, p.nome) for p in pastas_usuario] if pastas_usuario else [(1, 'Pasta Geral')]
+    # Popula dinamicamente as opções do select com as pastas do usuário (com opção de Pasta Geral automática)
+    opcoes_pastas = [(0, 'Sem pasta específica (usar Pasta Geral)')]
+    opcoes_pastas.extend((p.id, p.nome) for p in pastas_usuario)
+    form.projeto_id.choices = opcoes_pastas
 
     # Pré-seleciona a pasta e o template inicial caso informados via query param (?projeto_id=X&template=Y)
     if request.method == 'GET':
@@ -76,15 +113,35 @@ def criar_apresentacao():
                 form.projeto_id.data = int(request.args.get('projeto_id'))
             except (ValueError, TypeError):
                 pass
+        elif pastas_usuario:
+            form.projeto_id.data = pastas_usuario[0].id
         tpl_arg = (request.args.get('template') or '').strip()
-        if tpl_arg in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
+        if tpl_arg in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             form.template_inicial.data = tpl_arg
 
     if form.validate_on_submit():
         nome_ap = form.nome.data.strip()
         proj_id = form.projeto_id.data
+        pasta_escolhida = db.session.get(Pasta, proj_id) if proj_id and proj_id != 0 else None
+
+        # Segurança: usuário comum não pode criar apresentação em pasta de outro usuário
+        if pasta_escolhida and not getattr(current_user, 'admin', False) and pasta_escolhida.usuario_id != current_user.id:
+            pasta_escolhida = None
+
+        if not pasta_escolhida:
+            pasta_escolhida = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
+            if not pasta_escolhida:
+                pasta_escolhida = Pasta(
+                    usuario_id=current_user.id,
+                    nome="Pasta Geral",
+                    descricao="Pasta principal de apresentações institucionais",
+                    capa_uri="#0052ff"
+                )
+                db.session.add(pasta_escolhida)
+                db.session.flush()
+        proj_id = pasta_escolhida.id
         tpl_escolhido = (form.template_inicial.data or request.args.get('template') or 'capa').strip()
-        if tpl_escolhido not in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos'):
+        if tpl_escolhido not in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos'):
             tpl_escolhido = 'capa'
 
         # Criação da entidade Apresentacao apontando para a pasta (projeto_id) escolhida
@@ -115,7 +172,11 @@ def criar_apresentacao():
                 'modulos_pilares': 'DADOS GERAIS',
                 'indicadores': 'Plataforma integrada de dados da cidade.',
                 'grafico': 'Evolução no número de atendimentos e métricas setoriais.',
-                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.', 'mapa': 'Mapeamento territorial e indicadores por região.', 'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.', 'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
+                'imagem_texto': 'Resumo comparativo dos principais dados socioeconômicos.',
+                'mapa': 'Mapeamento territorial e indicadores por região.',
+                'video': 'Vídeo institucional em tela cheia.',
+                'apresentador': 'Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.',
+                'encerramento': 'Juntos construindo uma cidade cada vez mais inteligente, humana e sustentável.'
             }
 
             campos_iniciais = [
@@ -201,21 +262,19 @@ def criar_apresentacao():
             elif tpl_escolhido == 'modulos_pilares':
                 campos_iniciais.extend([
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_estilo', valor_manual='linha_tempo'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_qtd_itens', valor_manual='5'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_fonte', valor_manual='¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_qtd_itens', valor_manual='3'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_fonte', valor_manual='Fonte: Prefeitura Municipal de Barueri'),
                     CampoPreenchido(slide_id=slide_inicial.id, chave_campo='mp_icones', valor_manual=json.dumps(['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'])),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_titulo', valor_manual='População¹'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_texto', valor_manual='297 Mil pessoas'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_titulo', valor_manual='Área¹'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_texto', valor_manual='65,701 km²'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_titulo', valor_manual='15º PIB do País ²'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_texto', valor_manual='R$ 58 Bilhões'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_titulo', valor_manual='IDHM³'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_texto', valor_manual='0,786 Alto'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_titulo', valor_manual='FIRJAN'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_texto', valor_manual='0,8529 42º do Estado'),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='odsNums', valor_manual=json.dumps(['9', '11', '12', '16', '17'])),
-                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='ods', valor_manual='true')
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_titulo', valor_manual='Ponto 1'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_1_texto', valor_manual='Descrição do ponto 1'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_titulo', valor_manual='Ponto 2'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_2_texto', valor_manual='Descrição do ponto 2'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_titulo', valor_manual='Ponto 3'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_3_texto', valor_manual='Descrição do ponto 3'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_titulo', valor_manual='Ponto 4'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_4_texto', valor_manual='Descrição do ponto 4'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_titulo', valor_manual='Ponto 5'),
+                    CampoPreenchido(slide_id=slide_inicial.id, chave_campo='pilar_5_texto', valor_manual='Descrição do ponto 5')
                 ])
             elif tpl_escolhido == 'video':
                 campos_iniciais.append(
@@ -225,6 +284,7 @@ def criar_apresentacao():
             db.session.add_all(campos_iniciais)
 
         db.session.commit()
+        limpar_cache_pastas_usuario(current_user.id)
         flash(f'Apresentação "{nome_ap}" criada com sucesso!', 'success')
         return redirect(url_for('apresentacao.editar_apresentacao', id=nova_ap.id, template=tpl_escolhido))
 
@@ -236,9 +296,10 @@ def criar_apresentacao():
 def salvar_apresentacao():
     """
     Persistência relacional de apresentações, slides e campos preenchidos.
-    Recebe payload JSON enviado via fetch() pelo editor de slides.
+    Valida posse da pasta e da apresentação (isolamento não-admin) e delega
+    exclusão física + persistência de slides para slides_service (DRY).
     """
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not data:
         return jsonify({'status': 'erro', 'mensagem': 'Nenhum dado recebido no payload.'}), 400
 
@@ -246,130 +307,51 @@ def salvar_apresentacao():
     titulo = (data.get('titulo') or '').strip() or 'Apresentação Sem Título'
     projeto_id = data.get('projeto_id')
     slides_data = data.get('slides') or []
+    eh_admin = bool(getattr(current_user, 'admin', False))
 
     try:
-        # Se projeto_id (pasta_id) não foi informado, associamos a uma pasta do usuário ou criamos uma padrão
-        pasta = None
-        if projeto_id:
-            pasta = db.session.get(Pasta, projeto_id)
-        
+        pasta = db.session.get(Pasta, projeto_id) if projeto_id else None
+        # Segurança: usuário comum não pode salvar/mover apresentação para pasta de terceiros
+        if pasta and not eh_admin and pasta.usuario_id != current_user.id:
+            return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para salvar nesta pasta.'}), 403
+
         if not pasta:
-            pasta = Pasta.query.filter_by(usuario_id=current_user.id).first()
+            pasta = Pasta.query.filter_by(usuario_id=current_user.id).order_by(Pasta.id.asc()).first()
             if not pasta:
                 pasta = Pasta(
-                    nome='Minha Primeira Pasta',
-                    descricao='Pasta padrão gerada automaticamente',
+                    nome='Pasta Geral',
+                    descricao='Pasta principal de apresentações institucionais',
+                    capa_uri='#0052ff',
                     usuario_id=current_user.id
                 )
                 db.session.add(pasta)
                 db.session.flush()
 
-        # Verifica se é atualização ou criação de nova apresentação
-        apresentacao = None
-        if apresentacao_id:
-            apresentacao = db.session.get(Apresentacao, apresentacao_id)
-
+        apresentacao = db.session.get(Apresentacao, apresentacao_id) if apresentacao_id else None
         if apresentacao:
+            if not eh_admin and (not apresentacao.pasta or apresentacao.pasta.usuario_id != current_user.id):
+                return jsonify({'status': 'erro', 'mensagem': 'Permissão negada para alterar esta apresentação.'}), 403
             apresentacao.nome = titulo
-            # Remove campos e slides antigos para atualizar com a nova ordem e conteúdo
-            slides_antigos = Slide.query.filter_by(apresentacao_id=apresentacao.id).all()
-            for s in slides_antigos:
-                for c in s.campos:
-                    db.session.delete(c)
-                db.session.delete(s)
-            db.session.flush()
+            if projeto_id and pasta:
+                apresentacao.pasta_id = pasta.id
+            slide_ids_antigos = [
+                sid for (sid,) in db.session.query(Slide.id)
+                .filter_by(apresentacao_id=apresentacao.id)
+                .all()
+            ]
+            excluir_slides_fisicamente(slide_ids_antigos)
         else:
-            apresentacao = Apresentacao(
-                nome=titulo,
-                pasta_id=pasta.id
-            )
+            apresentacao = Apresentacao(nome=titulo, pasta_id=pasta.id)
             db.session.add(apresentacao)
             db.session.flush()
 
-        # Salva cada slide da lista
-        for idx, item in enumerate(slides_data, start=1):
-            codigo_template = item.get('template') or 'capa'
-            template = Templates.query.filter_by(codigo=codigo_template).first()
-            if not template and codigo_template in ('encerramento', 'mapa', 'apresentador', 'premios_marcos'):
-                nomes_tpl = {'encerramento': 'Encerramento', 'mapa': 'Mapa Interativo', 'apresentador': 'Apresentador / Perfil de Autoridade', 'premios_marcos': 'Prêmios e Reconhecimentos'}
-                template = Templates(nome=nomes_tpl.get(codigo_template, 'Template'), codigo=codigo_template, descricao='Template institucional')
-                db.session.add(template)
-                db.session.flush()
-            if not template:
-                template = Templates.query.filter_by(codigo='capa').first()
-
-            slide = Slide(
-                apresentacao_id=apresentacao.id,
-                template_id=template.id,
-                ordem=idx
-            )
-            db.session.add(slide)
-            db.session.flush()
-
-            # Mapeamento dos campos estruturados para a tabela CampoPreenchido
-            campos_para_salvar = {
-                'titulo': item.get('titulo', ''),
-                'subtitulo': item.get('subtitulo', ''),
-                'tamanhoTitulo': item.get('tamanhoTitulo'),
-                'tamanhoSubtitulo': item.get('tamanhoSubtitulo'),
-                'corTitulo': item.get('corTitulo'),
-                'corSubtitulo': item.get('corSubtitulo'),
-                'corFundo': item.get('corFundo', '#ffffff'),
-                'ods': 'true' if item.get('ods') else 'false',
-                'odsNums': json.dumps(item.get('odsNums') or []) if item.get('odsNums') is not None else None,
-                'qr': 'true' if item.get('qr') else 'false',
-                'qrLink': item.get('qrLink', ''),
-                'logos': json.dumps(item.get('logos') or ['barueri']) if item.get('logos') is not None else None,
-                'customLogoImg': item.get('customLogoImg'),
-                'bgCapa': item.get('bgCapa') or item.get('bgGeral'),
-                'imgTexto': item.get('imgTexto'),
-                'chartType': item.get('chartType', 'line'),
-                'chartIndicador': item.get('chartIndicador'),
-                'periodo': item.get('periodo', 'Últimos 12 meses'),
-                'indicadores': json.dumps(item.get('indicadores') or []) if item.get('indicadores') is not None else None,
-                'mapaTipo': item.get('mapaTipo', 'barueri'),
-                'mapaPins': json.dumps(item.get('mapaPins') or []) if item.get('mapaPins') is not None else None,
-                'mp_estilo': item.get('mp_estilo', 'linha_tempo'),
-                'mp_qtd_itens': item.get('mp_qtd_itens', 5),
-                'mp_fonte': item.get('mp_fonte'),
-                'mp_imagem': item.get('mp_imagem'),
-                'mp_icones': json.dumps(item.get('mp_icones') or []) if item.get('mp_icones') is not None else None,
-                'pilar_1_titulo': item.get('pilar_1_titulo'),
-                'pilar_1_texto': item.get('pilar_1_texto'),
-                'pilar_2_titulo': item.get('pilar_2_titulo'),
-                'pilar_2_texto': item.get('pilar_2_texto'),
-                'pilar_3_titulo': item.get('pilar_3_titulo'),
-                'pilar_3_texto': item.get('pilar_3_texto'),
-                'pilar_4_titulo': item.get('pilar_4_titulo'),
-                'pilar_4_texto': item.get('pilar_4_texto'),
-                'pilar_5_titulo': item.get('pilar_5_titulo'),
-                'pilar_5_texto': item.get('pilar_5_texto'),
-                'encEmail': item.get('encEmail'),
-                'encTelefone': item.get('encTelefone'),
-                'encSite': item.get('encSite'),
-                'apresPrefixo': item.get('apresPrefixo'),
-                'apresCargo': item.get('apresCargo'),
-                'apresSecretaria': item.get('apresSecretaria'),
-                'apresFoto': item.get('apresFoto'),
-                'apresConquistas': json.dumps(item.get('apresConquistas') or []) if item.get('apresConquistas') is not None else None,
-                'premiosMarcos': json.dumps(item.get('premiosMarcos') or []) if item.get('premiosMarcos') is not None else None
-            }
-
-            origens_campos = item.get('origens_campos') or {}
-
-            for chave, valor in campos_para_salvar.items():
-                if valor is not None:
-                    origem_id = origens_campos.get(chave)
-                    campo = CampoPreenchido(
-                        slide_id=slide.id,
-                        chave_campo=chave,
-                        valor_manual=str(valor),
-                        campo_origem_id=origem_id if isinstance(origem_id, int) else None
-                    )
-                    db.session.add(campo)
-
-        # Confirmação da transação
+        persistir_lista_slides(slides_data, apresentacao_id=apresentacao.id, projeto_id=None)
         db.session.commit()
+
+        limpar_cache_pastas_usuario(current_user.id)
+        if apresentacao.pasta:
+            limpar_cache_pastas_usuario(apresentacao.pasta.usuario_id)
+        cache.delete(f"apresentacao_publica_{apresentacao.id}")
 
         return jsonify({
             'status': 'sucesso',
@@ -379,38 +361,304 @@ def salvar_apresentacao():
 
     except Exception as e:
         db.session.rollback()
-        print(f"[ERRO AO SALVAR APRESENTACAO]: {e}")
+        current_app.logger.exception("Erro ao salvar apresentação")
         return jsonify({'status': 'erro', 'mensagem': f'Erro interno ao salvar: {str(e)}'}), 500
+
 
 @apresentacao_bp.route('/apresentacao/deletar/<int:id>', methods=['POST', 'DELETE'])
 @login_required
 def deletar_apresentacao(id):
-    apresentacao = Apresentacao.query.get_or_404(id)
-    # Check permissions (assuming current user must own the project unless admin)
-    if not getattr(current_user, 'admin', False) and apresentacao.pasta and apresentacao.pasta.usuario_id != current_user.id:
-        if request.is_json: return jsonify({'status': 'erro', 'mensagem': 'Permissão negada'}), 403
-        flash('Permissão negada.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+    """Exclui fisicamente uma apresentação e todos os seus slides, campos e slots no PostgreSQL."""
+    apresentacao = db.get_or_404(Apresentacao, id)
+    if not getattr(current_user, 'admin', False) and (not apresentacao.pasta or apresentacao.pasta.usuario_id != current_user.id):
+        return responder_acao(False, 'Permissão negada.', 'apresentacao.apresentacao', status_code=403)
 
     try:
-        slides = Slide.query.filter_by(apresentacao_id=apresentacao.id).all()
-        for s in slides:
-            CampoPreenchido.query.filter_by(slide_id=s.id).delete(synchronize_session=False)
-            db.session.delete(s)
+        slide_ids = [
+            sid for (sid,) in db.session.query(Slide.id)
+            .filter_by(apresentacao_id=apresentacao.id)
+            .all()
+        ]
+        excluir_slides_fisicamente(slide_ids)
+        dono_id = apresentacao.pasta.usuario_id if apresentacao.pasta else current_user.id
         db.session.delete(apresentacao)
         db.session.commit()
 
-        if request.is_json:
-            return jsonify({'status': 'sucesso', 'mensagem': 'Apresentação deletada com sucesso do banco de dados!'})
-        flash('Apresentação deletada com sucesso!', 'success')
-        return redirect(url_for('projetos.projetos'))
+        limpar_cache_pastas_usuario(dono_id)
+        limpar_cache_pastas_usuario(current_user.id)
+        cache.delete(f"apresentacao_publica_{id}")
+
+        return responder_acao(
+            True,
+            'Apresentação excluída fisicamente do banco de dados com sucesso!',
+            'apresentacao.apresentacao',
+        )
     except Exception as e:
         db.session.rollback()
-        print(f"[ERRO AO DELETAR APRESENTACAO]: {e}")
-        if request.is_json:
-            return jsonify({'status': 'erro', 'mensagem': f'Erro ao deletar apresentação: {str(e)}'}), 500
-        flash('Erro ao deletar apresentação.', 'danger')
-        return redirect(url_for('projetos.projetos'))
+        current_app.logger.exception("Erro ao deletar apresentação %s", id)
+        return responder_acao(
+            False,
+            f'Erro ao deletar apresentação: {str(e)}',
+            'apresentacao.apresentacao',
+            status_code=500,
+        )
+
+def carregar_slides_apresentacao(apresentacao):
+    """
+    Recupera e serializa todos os slides e campos preenchidos de uma apresentação
+    no formato estruturado compatível com o editor e com o player de apresentação público.
+    Utiliza eager loading (selectinload/joinedload) para eliminar consultas N+1.
+    """
+    slides_query = (
+        Slide.query.options(
+            selectinload(Slide.campos),
+            joinedload(Slide.template_usado)
+        )
+        .filter_by(apresentacao_id=apresentacao.id)
+        .order_by(Slide.ordem.asc())
+        .all()
+    )
+    slides_iniciais = []
+
+    for slide in slides_query:
+        tpl_cod = slide.template_usado.codigo if slide.template_usado else 'capa'
+        slide_dict = {
+            'id': slide.ordem,
+            'template': tpl_cod,
+            'titulo': '',
+            'subtitulo': '',
+            'tamanhoTitulo': 4.0,
+            'tamanhoSubtitulo': 1.8,
+            'corTitulo': '#0f172a',
+            'corSubtitulo': '#64748b',
+            'corFundo': '#ffffff',
+            'alinhamentoTexto': slide.alinhamento_texto or ('center' if tpl_cod == 'grafico' else 'left'),
+            'filtroFundo': slide.filtro_fundo or 'nenhum',
+            'capaTipo': 'geral',
+            'capaBandeiras': False,
+            'capaKicker': '',
+            'capaDestaque': '',
+            'capaDivisorIcone': 'bi-lightbulb',
+            'posTitulo': '',
+            'posTexto': '',
+            'posImagem': '',
+            'posLogos': 'bottom-right' if tpl_cod == 'video' else ('bottom-center' if tpl_cod == 'encerramento' else ('top-right' if tpl_cod == 'imagem_texto' else 'top-left')),
+            'posOds': 'bottom-right' if tpl_cod == 'imagem_texto' else 'top-right',
+            'posQr': 'top-right' if tpl_cod == 'apresentador' else 'bottom-right',
+            'logos': ['barueri'],
+            'customLogoImg': None,
+            'ods': False,
+            'odsNums': [],
+            'qr': False,
+            'qrLink': '',
+            'qrTexto': '',
+            'bgCapa': None,
+            'bgGeral': None,
+            'imgTexto': None,
+            'itLayout': 'topo',
+            'itFaixaCor': None,
+            'itFaixaImg': None,
+            'itImgRadius': '12px',
+            'itMidiaTipo': 'imagem',
+            'itVideoUrl': '',
+            'videoUrl': '',
+            'videoLayout': 'fullscreen',
+            'chartType': 'line',
+            'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartCor': None,
+            'chartNota': '',
+            'chartUnidade': '',
+            'chartMostrarValores': True,
+            'chartMulticor': False,
+            'chartDadosManuais': None,
+            'periodo': 'Últimos 12 meses',
+            'indicadores': [],
+            'indFonte': '',
+            'mapaTipo': 'barueri',
+            'mapaModo': 'imagem',
+            'mapaImagem': '',
+            'mapaTelaCheia': False,
+            'mapaHeaderCor': None,
+            'mapaHeaderImg': None,
+            'mapaPins': [],
+            'mp_estilo': 'linha_tempo',
+            'mp_qtd_itens': 3,
+            'mp_fonte': 'Fonte: Prefeitura Municipal de Barueri',
+            'mp_imagem': '',
+            'mpLateralCor': None,
+            'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
+            'mpFaixaNitida': False,
+            'pilar_1_titulo': 'Ponto 1',
+            'pilar_1_texto': 'Descrição do ponto 1',
+            'pilar_2_titulo': 'Ponto 2',
+            'pilar_2_texto': 'Descrição do ponto 2',
+            'pilar_3_titulo': 'Ponto 3',
+            'pilar_3_texto': 'Descrição do ponto 3',
+            'pilar_4_titulo': 'Ponto 4',
+            'pilar_4_texto': 'Descrição do ponto 4',
+            'pilar_5_titulo': 'Ponto 5',
+            'pilar_5_texto': 'Descrição do ponto 5',
+            'encNome': '',
+            'encCargo': '',
+            'encEmail': 'contato@barueri.sp.gov.br',
+            'encTelefone': '(11) 4199-8000',
+            'encSite': 'www.barueri.sp.gov.br',
+            'encContatoCor': '#0C2E4E',
+            'encMostrarIcones': True,
+            'indMostrarIcones': True,
+            'fonteTitulo': 'Montserrat',
+            'fonteSubtitulo': 'Inter',
+            'apresCargo': 'Secretário Municipal',
+            'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
+            'apresFoto': None,
+            'apresPrefixo': '',
+            'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
+            'premiosMarcos': [],
+            'premiosHeaderCor': None,
+            'premiosHeaderImg': None,
+            'premiosGrid': '3x2',
+            'projeto_origem_id': None,
+            'projeto_origem_nome': '',
+            'projeto_origem_ordem': None,
+            'origens_campos': {}
+        }
+
+        for campo in slide.campos:
+            val = campo.valor_manual
+            if campo.campo_origem_id:
+                slide_dict['origens_campos'][campo.chave_campo] = campo.campo_origem_id
+            if campo.chave_campo in ('ods', 'qr', 'capaBandeiras', 'encMostrarIcones', 'indMostrarIcones', 'chartMostrarValores', 'chartMulticor', 'mapaTelaCheia', 'mpFaixaNitida'):
+                if val is None:
+                    slide_dict[campo.chave_campo] = campo.chave_campo in ('encMostrarIcones', 'indMostrarIcones', 'chartMostrarValores')
+                else:
+                    slide_dict[campo.chave_campo] = str(val).strip().lower() in ('true', '1')
+            elif campo.chave_campo == 'videoLayout':
+                slide_dict['videoLayout'] = val if val in ('fullscreen', 'smartphone', 'rodape_branco') else 'fullscreen'
+            elif campo.chave_campo == 'premiosGrid':
+                slide_dict['premiosGrid'] = val if val in VALID_PREMIOS_GRIDS else '3x2'
+            elif campo.chave_campo in ('projeto_origem_id', 'projeto_origem_ordem'):
+                try:
+                    slide_dict[campo.chave_campo] = int(val) if val else None
+                except (ValueError, TypeError):
+                    slide_dict[campo.chave_campo] = None
+            elif campo.chave_campo in ('bgCapa', 'bgGeral'):
+                slide_dict['bgCapa'] = val
+                slide_dict['bgGeral'] = val
+            elif campo.chave_campo in ('tamanhoTitulo', 'tamanhoSubtitulo'):
+                try:
+                    slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
+                except (ValueError, TypeError):
+                    slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
+            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos', 'mp_icones'):
+                try:
+                    parsed = json.loads(val) if val else []
+                    if isinstance(parsed, list):
+                        if campo.chave_campo == 'premiosMarcos':
+                            parsed = parsed[:MAX_PREMIOS_MARCOS]
+                        elif campo.chave_campo == 'apresConquistas':
+                            parsed = parsed[:MAX_APRES_CONQUISTAS]
+                        slide_dict[campo.chave_campo] = parsed
+                    else:
+                        slide_dict[campo.chave_campo] = []
+                except Exception:
+                    slide_dict[campo.chave_campo] = []
+            elif campo.chave_campo == 'mp_qtd_itens':
+                try:
+                    val_qtd = int(val) if val else 3
+                    slide_dict['mp_qtd_itens'] = max(1, min(5, val_qtd))
+                except (ValueError, TypeError):
+                    slide_dict['mp_qtd_itens'] = 3
+            elif campo.chave_campo == 'chartDadosManuais':
+                try:
+                    slide_dict['chartDadosManuais'] = json.loads(val) if val else None
+                except Exception:
+                    slide_dict['chartDadosManuais'] = None
+            elif campo.chave_campo == 'chartIndicador':
+                try:
+                    slide_dict[campo.chave_campo] = int(val) if val else 1
+                except (ValueError, TypeError):
+                    slide_dict[campo.chave_campo] = 1
+            else:
+                slide_dict[campo.chave_campo] = val
+
+        slides_iniciais.append(slide_dict)
+
+    if not slides_iniciais:
+        slides_iniciais = [{
+            'id': 1,
+            'template': 'capa',
+            'titulo': apresentacao.nome,
+            'subtitulo': 'Apresentação Institucional de Barueri',
+            'tamanhoTitulo': 4.0,
+            'tamanhoSubtitulo': 1.8,
+            'corTitulo': '#0f172a',
+            'corSubtitulo': '#64748b',
+            'filtroFundo': 'nenhum',
+            'capaTipo': 'geral',
+            'capaBandeiras': False,
+            'capaKicker': '',
+            'capaDestaque': '',
+            'capaDivisorIcone': 'bi-lightbulb',
+            'logos': ['barueri'],
+            'customLogoImg': None,
+            'ods': True,
+            'odsNums': ['11'],
+            'qr': False,
+            'qrLink': '',
+            'qrTexto': '',
+            'bgCapa': None,
+            'imgTexto': None,
+            'videoUrl': '',
+            'videoLayout': 'fullscreen',
+            'chartType': 'line',
+            'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartCor': None,
+            'chartNota': '',
+            'chartUnidade': '',
+            'chartMostrarValores': True,
+            'chartMulticor': False,
+            'chartDadosManuais': None,
+            'periodo': 'Últimos 12 meses',
+            'indicadores': [],
+            'mapaTipo': 'barueri',
+            'mapaModo': 'imagem',
+            'mapaImagem': '',
+            'mapaTelaCheia': False,
+            'mapaPins': []
+        }]
+
+    return slides_iniciais
+
+
+@apresentacao_bp.route('/p/<int:id>')
+@apresentacao_bp.route('/apresentacao/visualizar/<int:id>')
+@apresentacao_bp.route('/apresentar/<int:id>')
+def visualizar_publico(id):
+    """
+    Rota pública de acesso direto para visualização de uma apresentação SEM NECESSIDADE DE LOGIN.
+    Acesso originado a partir do link de compartilhamento.
+    Exibe a apresentação exclusivamente no Modo Apresentação em tela cheia (como no Canva),
+    com navegação imersiva e sem possibilidade de sair para telas internas ou restritas.
+    """
+    apresentacao = db.session.get(Apresentacao, id)
+    if not apresentacao:
+        abort(404)
+
+    cache_key = f"apresentacao_publica_{id}"
+    slides_data = cache.get(cache_key)
+    if slides_data is None:
+        slides_data = carregar_slides_apresentacao(apresentacao)
+        cache.set(cache_key, slides_data, timeout=600)
+
+    return render_template(
+        'apresentacao/visualizar_publico.html',
+        apresentacao=apresentacao,
+        slides_iniciais=slides_data,
+        identidade_visual=obter_pacote_identidade_visual(),
+    )
+
 
 @apresentacao_bp.route('/apresentacao/editar/<int:id>')
 @login_required
@@ -422,100 +670,16 @@ def editar_apresentacao(id):
     if not apresentacao:
         abort(404)
 
-    # Recupera os slides na ordem correta
-    slides_query = Slide.query.filter_by(apresentacao_id=apresentacao.id).order_by(Slide.ordem.asc()).all()
-    slides_iniciais = []
+    # Garante que apenas o dono da pasta ou um Administrador possa abrir a apresentação no editor
+    if not getattr(current_user, 'admin', False):
+        if not apresentacao.pasta or apresentacao.pasta.usuario_id != current_user.id:
+            flash('Você não tem permissão para editar esta apresentação.', 'warning')
+            return redirect(url_for('apresentacao.apresentacao'))
 
-    for slide in slides_query:
-        slide_dict = {
-            'id': slide.ordem,
-            'template': slide.template_usado.codigo if slide.template_usado else 'capa',
-            'titulo': '',
-            'subtitulo': '',
-            'tamanhoTitulo': 4.0,
-            'tamanhoSubtitulo': 1.8,
-            'corTitulo': '#0f172a',
-            'corSubtitulo': '#64748b',
-            'corFundo': '#ffffff',
-            'logos': ['barueri'],
-            'customLogoImg': None,
-            'ods': False,
-            'odsNums': [],
-            'qr': False,
-            'qrLink': '',
-            'bgCapa': None,
-            'bgGeral': None,
-            'imgTexto': None,
-            'chartType': 'line',
-            'chartIndicador': 1,
-            'periodo': 'Últimos 12 meses',
-            'indicadores': [],
-            'mapaTipo': 'barueri',
-            'mapaPins': [],
-            'mp_estilo': 'linha_tempo',
-            'mp_qtd_itens': 5,
-            'mp_fonte': '¹Fonte: IBGE População estimada em 2020. ²Fonte: SEADE - PIB Per Capita (2015). ³Fonte: Atlas do Desenvolvimento Humano no Brasil. IDHM: Índice de Desenvolvimento Humano Municipal',
-            'mp_imagem': '',
-            'mp_icones': ['bi-person-fill', 'bi-globe2', 'bi-currency-dollar', 'bi-heart-fill', 'bi-award-fill'],
-            'pilar_1_titulo': 'População¹',
-            'pilar_1_texto': '297 Mil pessoas',
-            'pilar_2_titulo': 'Área¹',
-            'pilar_2_texto': '65,701 km²',
-            'pilar_3_titulo': '15º PIB do País ²',
-            'pilar_3_texto': 'R$ 58 Bilhões',
-            'pilar_4_titulo': 'IDHM³',
-            'pilar_4_texto': '0,786 Alto',
-            'pilar_5_titulo': 'FIRJAN',
-            'pilar_5_texto': '0,8529 42º do Estado',
-            'encEmail': 'contato@barueri.sp.gov.br',
-            'encTelefone': '(11) 4199-8000',
-            'encSite': 'www.barueri.sp.gov.br',
-            'apresPrefixo': 'Conheça',
-            'apresCargo': 'Secretário Municipal',
-            'apresSecretaria': 'Secretaria de Inovação e Tecnologia (SIT)',
-            'apresFoto': None,
-            'apresConquistas': ['+27 anos na política', 'Criador do Barueri sem Papel', '+20 prêmios', '1º Secretário do Metaverso'],
-            'premiosMarcos': [],
-            'origens_campos': {}
-        }
-
-        # Reconstrói os dados a partir de CampoPreenchido
-        for campo in slide.campos:
-            val = campo.valor_manual
-            if campo.campo_origem_id:
-                slide_dict['origens_campos'][campo.chave_campo] = campo.campo_origem_id
-            if campo.chave_campo in ('ods', 'qr'):
-                slide_dict[campo.chave_campo] = (val == 'true')
-            elif campo.chave_campo in ('bgCapa', 'bgGeral'):
-                slide_dict['bgCapa'] = val
-                slide_dict['bgGeral'] = val
-            elif campo.chave_campo in ('tamanhoTitulo', 'tamanhoSubtitulo'):
-                try:
-                    slide_dict[campo.chave_campo] = float(val) if val else (4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8)
-                except (ValueError, TypeError):
-                    slide_dict[campo.chave_campo] = 4.0 if campo.chave_campo == 'tamanhoTitulo' else 1.8
-            elif campo.chave_campo in ('logos', 'odsNums', 'indicadores', 'mapaPins', 'apresConquistas', 'premiosMarcos'):
-                try:
-                    slide_dict[campo.chave_campo] = json.loads(val) if val else []
-                except Exception:
-                    slide_dict[campo.chave_campo] = []
-            elif campo.chave_campo == 'mp_qtd_itens':
-                try:
-                    slide_dict['mp_qtd_itens'] = int(val) if val else 5
-                except (ValueError, TypeError):
-                    slide_dict['mp_qtd_itens'] = 5
-            elif campo.chave_campo == 'chartIndicador':
-                try:
-                    slide_dict[campo.chave_campo] = int(val) if val else 1
-                except (ValueError, TypeError):
-                    slide_dict[campo.chave_campo] = 1
-            else:
-                slide_dict[campo.chave_campo] = val
-
-        slides_iniciais.append(slide_dict)
+    slides_iniciais = carregar_slides_apresentacao(apresentacao)
 
     tpl_query = (request.args.get('template') or '').strip()
-    if tpl_query in ('capa', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:
+    if tpl_query in ('capa', 'modulos_pilares', 'indicadores', 'grafico', 'imagem_texto', 'mapa', 'video', 'encerramento', 'apresentador', 'premios_marcos') and len(slides_iniciais) == 1:
         slides_iniciais[0]['template'] = tpl_query
 
     if not slides_iniciais:
@@ -528,19 +692,38 @@ def editar_apresentacao(id):
             'tamanhoSubtitulo': 1.8,
             'corTitulo': '#0f172a',
             'corSubtitulo': '#64748b',
+            'filtroFundo': 'nenhum',
+            'capaTipo': 'geral',
+            'capaBandeiras': False,
+            'capaKicker': '',
+            'capaDestaque': '',
+            'capaDivisorIcone': 'bi-lightbulb',
             'logos': ['barueri'],
             'customLogoImg': None,
             'ods': True,
             'odsNums': ['11'],
             'qr': False,
             'qrLink': '',
+            'qrTexto': '',
             'bgCapa': None,
             'imgTexto': None,
+            'videoUrl': '',
+            'videoLayout': 'fullscreen',
             'chartType': 'line',
             'chartIndicador': 1,
+            'chartFonte': 'manual',
+            'chartCor': None,
+            'chartNota': '',
+            'chartUnidade': '',
+            'chartMostrarValores': True,
+            'chartMulticor': False,
+            'chartDadosManuais': None,
             'periodo': 'Últimos 12 meses',
             'indicadores': [],
             'mapaTipo': 'barueri',
+            'mapaModo': 'imagem',
+            'mapaImagem': '',
+            'mapaTelaCheia': False,
             'mapaPins': []
         }]
 
@@ -555,8 +738,97 @@ def editar_apresentacao(id):
         apresentacao=apresentacao,
         slides_iniciais=slides_iniciais,
         pastas=pastas,
-        projetos=pastas
+        projetos=pastas,
+        identidade_visual=obter_pacote_identidade_visual(),
     )
+
+
+@apresentacao_bp.route('/apresentacao/api/padroes-visuais')
+def api_padroes_visuais_publico():
+    """Retorna ODS, logos institucionais ativos, cores oficiais e tipografias cadastradas."""
+    return jsonify({'status': 'sucesso', **obter_pacote_identidade_visual()})
+
+
+@apresentacao_bp.route('/api/ods')
+def api_ods_publico():
+    """Retorna o catálogo oficial dos 17 ODS da tabela apresentacao.ods (com icone_url atualizada)."""
+    return jsonify({'status': 'sucesso', 'ods': obter_ods_cacheados()})
+
+
+@apresentacao_bp.route('/apresentacao/api/sincronizar-projetos', methods=['POST'])
+@login_required
+def api_sincronizar_projetos_editor():
+    """
+    Endpoint do botão 'Sincronizar Projetos' no editor de apresentações (PROJ-URG-03).
+    Recebe os IDs de projetos CIT vinculados aos slides ativos e retorna os slides mestres
+    mais recentes do banco PostgreSQL para atualização em 1 clique.
+    """
+    data = request.get_json(silent=True) or {}
+    ids_brutos = data.get('projeto_ids') or []
+    projeto_ids = []
+    for pid in ids_brutos:
+        try:
+            n = int(pid)
+            if n > 0 and n not in projeto_ids:
+                projeto_ids.append(n)
+        except (ValueError, TypeError):
+            continue
+
+    if not projeto_ids:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': 'Nenhum slide desta apresentação está vinculado a um Projeto oficial da SIT.'
+        }), 400
+
+    projetos_db = Projeto.query.filter(Projeto.id.in_(projeto_ids)).all()
+    if not projetos_db:
+        return jsonify({'status': 'erro', 'mensagem': 'Projetos de origem não encontrados no catálogo.'}), 404
+
+    slides_todos = (
+        Slide.query.options(
+            selectinload(Slide.campos),
+            joinedload(Slide.template_usado)
+        )
+        .filter(Slide.projeto_id.in_([p.id for p in projetos_db]))
+        .order_by(Slide.projeto_id.asc(), Slide.ordem.asc())
+        .all()
+    )
+    por_projeto = {}
+    for s in slides_todos:
+        por_projeto.setdefault(s.projeto_id, []).append(s)
+
+    kits_atualizados = {}
+    for proj in projetos_db:
+        kits_atualizados[str(proj.id)] = {
+            'nome': proj.nome,
+            'slides': serializar_slides_kit_projeto(proj, por_projeto.get(proj.id, []))
+        }
+
+    return jsonify({
+        'status': 'sucesso',
+        'total_projetos': len(kits_atualizados),
+        'kits': kits_atualizados
+    })
+
+
+@apresentacao_bp.route('/apresentacao/api/importar-tabela', methods=['POST'])
+@login_required
+def api_importar_tabela_grafico():
+    """
+    Recebe uma planilha/arquivo tabular (.csv, .xlsx, .tsv, .txt ou .json) e retorna
+    as colunas e linhas normalizadas para o usuário escolher Eixo X e Eixo Y no gráfico.
+    """
+    arquivo = request.files.get('arquivo')
+    if not arquivo:
+        return jsonify({'status': 'erro', 'mensagem': 'Nenhum arquivo enviado.'}), 400
+    try:
+        resultado = extrair_tabela_arquivo(arquivo)
+        return jsonify({'status': 'sucesso', **resultado})
+    except ValueError as err:
+        return jsonify({'status': 'erro', 'mensagem': str(err)}), 400
+    except Exception as err:
+        current_app.logger.exception("Erro ao importar tabela para gráfico")
+        return jsonify({'status': 'erro', 'mensagem': f'Erro ao processar arquivo: {str(err)}'}), 500
 
 
 @apresentacao_bp.route('/apresentacao/api/apresentadores', methods=['GET', 'POST'])
@@ -568,6 +840,8 @@ def api_apresentadores():
     - POST: Salva ou atualiza uma autoridade no catálogo compartilhado do banco de dados.
     """
     if request.method == 'POST':
+        if not getattr(current_user, 'admin', False):
+            return jsonify({'status': 'erro', 'mensagem': 'Apenas administradores podem alterar o catálogo oficial de autoridades.'}), 403
         data = request.get_json(silent=True) or {}
         nome = (data.get('nome') or '').strip()
         cargo = (data.get('cargo') or '').strip()
@@ -604,7 +878,7 @@ def api_apresentadores():
             db.session.commit()
             return jsonify({
                 'status': 'sucesso',
-                'mensagem': f'Autoridade "{nome}" salva na tabela apresentacao.apresentador!',
+                'mensagem': f'Autoridade "{nome}" salva no catálogo oficial com sucesso!',
                 'apresentador': {
                     'id': ap_obj.id,
                     'nome': ap_obj.nome,
@@ -649,6 +923,20 @@ def api_apresentadores():
             elif isinstance(r.midias_extras, dict):
                 sec = r.midias_extras.get('secretaria') or sec
 
+            conquistas_norm = []
+            for item_topico in (r.topicos if isinstance(r.topicos, list) else []):
+                if isinstance(item_topico, dict):
+                    destaque = str(item_topico.get('destaque') or item_topico.get('titulo') or '').strip()
+                    rotulo = str(item_topico.get('rotulo') or item_topico.get('subtitulo') or item_topico.get('texto') or '').strip()
+                    if destaque and rotulo:
+                        conquistas_norm.append(f'{destaque} | {rotulo}')
+                    elif destaque or rotulo:
+                        conquistas_norm.append(destaque or rotulo)
+                elif item_topico is not None:
+                    txt = str(item_topico).strip()
+                    if txt:
+                        conquistas_norm.append(txt)
+
             lista.append({
                 'id': r.id,
                 'nome': r.nome,
@@ -656,7 +944,7 @@ def api_apresentadores():
                 'secretaria': sec,
                 'biografia': r.biografia or '',
                 'foto_url': r.foto_url or 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80',
-                'conquistas': r.topicos if isinstance(r.topicos, list) else []
+                'conquistas': conquistas_norm
             })
         return jsonify({'status': 'sucesso', 'apresentadores': lista})
     except Exception:

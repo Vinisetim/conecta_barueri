@@ -1,555 +1,411 @@
-document.addEventListener("DOMContentLoaded", function () {
-    const STORAGE_KEY = "conecta_barueri_equipes_v2";
+// ============================================================================
+// GESTÃO DE EQUIPES (ADMIN) — 100% INTEGRADO AO POSTGRESQL VIA API FLASK
+// Zero dependência de localStorage ou dados fictícios.
+// ============================================================================
+
+document.addEventListener("DOMContentLoaded", () => {
     const usuariosBanco = Array.isArray(window.USUARIOS_BANCO) ? window.USUARIOS_BANCO : [];
+    let equipes = Array.isArray(window.EQUIPES_BANCO) ? window.EQUIPES_BANCO : [];
+    let equipeAtualId = null;
 
-    // Elementos de Visão (Lista vs Detalhe da Equipe)
-    const equipesListView = document.getElementById("equipesListView");
-    const equipeDetalheView = document.getElementById("equipeDetalheView");
+    const listView = document.getElementById("equipesListView");
+    const detalheView = document.getElementById("equipeDetalheView");
     const projectsGrid = document.getElementById("projectsGrid");
-    const btnVoltarEquipes = document.getElementById("btnVoltarEquipes");
 
-    // Elementos da Tela de Detalhes da Equipe
-    const detalheCover = document.getElementById("detalheEquipeCover");
-    const detalheAvatar = document.getElementById("detalheEquipeAvatar");
-    const detalheNome = document.getElementById("detalheEquipeNome");
-    const detalheData = document.getElementById("detalheEquipeData");
-    const detalheQtdMembros = document.getElementById("detalheEquipeQtdMembros");
-    const tabelaMembrosBody = document.getElementById("tabelaMembrosEquipeBody");
-    const pesquisaMembroInput = document.getElementById("pesquisaMembroEquipe");
-
-    // Modal Nova Equipe
-    const btnNovaEquipe = document.getElementById("btnNovaEquipe");
-    const modalNovaEquipe = document.getElementById("modalNovaEquipe");
-    const btnCloseModal = document.getElementById("btnCloseModal");
-    const btnCancelModal = document.getElementById("btnCancelModal");
-    const btnSaveEquipe = document.getElementById("btnSaveEquipe");
+    const modalEquipe = document.getElementById("modalNovaEquipe");
+    const modalEquipeTitulo = document.getElementById("modalEquipeTitulo");
+    const inputEquipeId = document.getElementById("inputEquipeId");
     const inputNomeEquipe = document.getElementById("inputNomeEquipe");
-    const inputImagemEquipe = document.getElementById("inputImagemEquipe");
-    const listaCheckMembrosNovaEquipe = document.getElementById("listaCheckMembrosNovaEquipe");
+    const inputSecretariaEquipe = document.getElementById("inputSecretariaEquipe");
+    const inputDescricaoEquipe = document.getElementById("inputDescricaoEquipe");
+    const inputCorEquipe = document.getElementById("inputCorEquipe");
+    const grupoMembrosIniciais = document.getElementById("grupoMembrosIniciais");
+    const listaCheckMembros = document.getElementById("listaCheckMembrosNovaEquipe");
+    const btnSaveEquipe = document.getElementById("btnSaveEquipe");
 
-    // Modal Adicionar Membro
-    const btnAbrirModalMembro = document.getElementById("btnAbrirModalMembro");
-    const modalAdicionarMembro = document.getElementById("modalAdicionarMembro");
-    const btnCloseModalMembro = document.getElementById("btnCloseModalMembro");
-    const btnCancelModalMembro = document.getElementById("btnCancelModalMembro");
-    const btnSalvarNovoMembro = document.getElementById("btnSalvarNovoMembro");
-    const selectFuncionarioBanco = document.getElementById("selectFuncionarioBanco");
-    const inputNomeMembro = document.getElementById("inputNomeMembro");
-    const inputEmailMembro = document.getElementById("inputEmailMembro");
+    const modalMembro = document.getElementById("modalAdicionarMembro");
+    const selectUsuarioBanco = document.getElementById("selectUsuarioBanco");
     const selectFuncaoMembro = document.getElementById("selectFuncaoMembro");
+    const btnSalvarNovoMembro = document.getElementById("btnSalvarNovoMembro");
 
-    let equipeAbertaId = null;
-
-    function obterIniciais(nome) {
-        if (!nome || !nome.trim()) return "EQ";
-        const partes = nome
-            .trim()
-            .split(/\s+/)
-            .filter(p => !["de", "da", "do", "dos", "das", "e"].includes(p.toLowerCase()));
-        const lista = partes.length ? partes : nome.trim().split(/\s+/);
-        if (lista.length >= 2) {
-            return (lista[0][0] + lista[lista.length - 1][0]).toUpperCase();
-        }
-        return lista[0].substring(0, 2).toUpperCase();
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
     }
 
-    // Membros padrão para a equipe inicial (mesclando usuários reais do banco)
-    function gerarMembrosIniciaisPadrao() {
-        if (usuariosBanco.length > 0) {
-            return usuariosBanco.map((u, idx) => ({
-                id: u.id || idx + 1,
-                nome: u.nome,
-                email: u.email,
-                iniciais: u.iniciais || obterIniciais(u.nome),
-                funcao: idx === 0 ? "Líder da Equipe" : (u.perfil || "Editor"),
-                status: u.status || "Ativo"
-            }));
-        }
-        return [
-            {
-                id: 1,
-                nome: "Equipe de DEV",
-                email: "dev@barueri.sp.gov.br",
-                iniciais: "ED",
-                funcao: "Líder da Equipe",
-                status: "Ativo"
-            }
-        ];
+    function gerarSigla(nome) {
+        const partes = (nome || "EQ").trim().split(/\s+/).filter(Boolean);
+        if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
+        return (nome || "EQ").slice(0, 2).toUpperCase();
     }
 
-    function carregarEquipes() {
-        try {
-            const salvo = localStorage.getItem(STORAGE_KEY);
-            if (salvo) {
-                const parsed = JSON.parse(salvo);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    return parsed;
-                }
-            }
-        } catch (e) {
-            console.warn("Erro ao ler equipes do localStorage:", e);
-        }
-
-        const inicial = [
-            {
-                id: "eq-uber",
-                nome: "Uber",
-                iniciais: "UB",
-                criadoEm: "12 mai. 2026",
-                corAvatar: "#0052ff",
-                imageUrl: null,
-                gradient: "linear-gradient(135deg, #0a1628 0%, #1a3a6e 60%, #0052ff 100%)",
-                membros: gerarMembrosIniciaisPadrao()
-            }
-        ];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(inicial));
-        return inicial;
-    }
-
-    let equipes = carregarEquipes();
-
-    function salvarEquipes() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(equipes));
-        } catch (e) {
-            console.warn("Não foi possível salvar no localStorage:", e);
-        }
-    }
-
-    // =========================================================
-    // RENDERIZAR GRID DE CARDS DE EQUIPES
-    // =========================================================
     function renderizarGridEquipes() {
         if (!projectsGrid) return;
-        projectsGrid.innerHTML = "";
+        if (!equipes.length) {
+            projectsGrid.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align:center; padding: 48px 20px; border: 1px dashed #cbd5e1; border-radius: 14px; background: #fff;">
+                    <i class="bi bi-diagram-3" style="font-size: 2.8rem; color: #94a3b8; display:block; margin-bottom:10px;"></i>
+                    <h4 style="margin:0 0 6px; color:#07194f;">Nenhuma equipe cadastrada</h4>
+                    <p style="margin:0; color:#64748b;">Clique em "Nova equipe" para organizar os usuários por secretaria ou diretoria.</p>
+                </div>
+            `;
+            return;
+        }
 
-        equipes.forEach(eq => {
-            const qtdMembros = Array.isArray(eq.membros) ? eq.membros.length : 0;
-            const thumbClass = eq.imageUrl ? "card-thumb card-thumb-bg" : "card-thumb";
-            const thumbStyle = eq.imageUrl
-                ? `background-image: url('${eq.imageUrl}');`
-                : `background: ${eq.gradient || "linear-gradient(135deg, #0a1628 0%, #1a3a6e 60%, #0052ff 100%)"};`;
+        projectsGrid.innerHTML = equipes.map(eq => {
+            const coverHtml = eq.capa_url
+                ? `<div class="project-image" style="background-image:url('${escapeHtml(eq.capa_url)}'); background-size:cover; background-position:center; height:116px;"></div>`
+                : `<div class="eq-cover-solid" style="background:linear-gradient(135deg, ${escapeHtml(eq.cor || '#0052ff')} 0%, #0c2e4e 140%);"><i class="bi bi-diagram-3-fill"></i></div>`;
 
-            const miniAvatares = (eq.membros || [])
-                .slice(0, 4)
-                .map(m => `<span class="stack-mini-avatar" title="${m.nome}">${m.iniciais || obterIniciais(m.nome)}</span>`)
-                .join("");
-
-            const cardHtml = `
-                <div class="project-card" data-id="${eq.id}" data-title="${eq.nome}">
-                    <div class="${thumbClass}" style="${thumbStyle}">
-                        <span class="card-members-pill">
-                            <i class="bi bi-people-fill"></i>
-                            ${qtdMembros} membro(s)
-                        </span>
-                        <div class="thumb-mock" style="${eq.imageUrl ? "display:none;" : ""}">
-                            <div style="display:flex;align-items:center;gap:12px;">
-                                <div class="thumb-circle"></div>
-                                <div class="thumb-chart">
-                                    <div class="thumb-bar" style="height:40px;"></div>
-                                    <div class="thumb-bar" style="height:55px;"></div>
-                                    <div class="thumb-bar" style="height:30px;"></div>
-                                    <div class="thumb-bar" style="height:48px;"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card-body-proj">
-                        <div class="card-creator">
-                            <div class="creator-avatar" style="background:${eq.corAvatar || "#0052ff"};">
-                                ${eq.iniciais || obterIniciais(eq.nome)}
-                            </div>
-                            <div class="creator-info">
-                                <div class="creator-name">${eq.nome}</div>
-                                <div class="creator-date">
-                                    <i class="bi bi-calendar3" style="font-size:10px;"></i>
-                                    Criado em ${eq.criadoEm}
-                                </div>
-                            </div>
-                            <div class="creator-actions">
-                                <button class="btn-delete-equipe" type="button" title="Remover equipe">
-                                    <i class="bi bi-trash text-danger"></i>
+            return `
+                <article class="project-card" data-equipe-id="${eq.id}" style="cursor:pointer;">
+                    ${coverHtml}
+                    <div class="project-content" style="padding:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                            <span class="eq-pill">
+                                <i class="bi bi-people-fill"></i> ${eq.total_membros} membro(s)
+                            </span>
+                            <div class="eq-card-actions" onclick="event.stopPropagation()">
+                                <button type="button" class="eq-icon-btn btn-edit-eq" data-id="${eq.id}" title="Editar equipe">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="eq-icon-btn danger btn-del-eq" data-id="${eq.id}" title="Excluir equipe">
+                                    <i class="bi bi-trash"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="card-footer-members">
-                            <div class="card-avatars-stack">
-                                ${miniAvatares}
-                            </div>
-                            <span>Ver equipe <i class="bi bi-arrow-right"></i></span>
+                        <h3 style="margin:0 0 4px; font-size:1.12rem; color:#07194f; font-weight:700;">${escapeHtml(eq.nome)}</h3>
+                        <div style="font-size:0.82rem; color:#64748b; margin-bottom:8px;">
+                            <i class="bi bi-building me-1"></i>${escapeHtml(eq.secretaria)}
+                        </div>
+                        <p style="margin:0 0 12px; font-size:0.86rem; color:#475467; line-height:1.4;">
+                            ${escapeHtml(eq.descricao || 'Equipe institucional vinculada ao Conecta Barueri.')}
+                        </p>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid #edf1f7;">
+                            <small style="color:#64748b;">Criada em ${escapeHtml(eq.criado_em)}</small>
+                            <span style="color:#0052ff; font-size:0.84rem; font-weight:700;">Gerenciar <i class="bi bi-arrow-right"></i></span>
                         </div>
                     </div>
-                </div>
+                </article>
             `;
+        }).join("");
 
-            projectsGrid.insertAdjacentHTML("beforeend", cardHtml);
+        projectsGrid.querySelectorAll(".project-card").forEach(card => {
+            card.addEventListener("click", () => {
+                abrirDetalhesEquipe(Number(card.dataset.equipeId));
+            });
+        });
+        projectsGrid.querySelectorAll(".btn-edit-eq").forEach(btn => {
+            btn.addEventListener("click", () => abrirModalEditarEquipe(Number(btn.dataset.id)));
+        });
+        projectsGrid.querySelectorAll(".btn-del-eq").forEach(btn => {
+            btn.addEventListener("click", () => excluirEquipe(Number(btn.dataset.id)));
         });
     }
 
-    // =========================================================
-    // ABRIR TELA DE DETALHES DA EQUIPE E SEUS MEMBROS
-    // =========================================================
-    function abrirDetalheEquipe(equipeId) {
-        const eq = equipes.find(item => String(item.id) === String(equipeId));
+    function abrirDetalhesEquipe(id) {
+        const eq = equipes.find(e => Number(e.id) === Number(id));
         if (!eq) return;
+        equipeAtualId = eq.id;
 
-        equipeAbertaId = eq.id;
-
-        if (detalheCover) {
-            if (eq.imageUrl) {
-                detalheCover.style.backgroundImage = `url('${eq.imageUrl}')`;
-            } else {
-                detalheCover.style.background =
-                    eq.gradient || "linear-gradient(135deg, #0a1628 0%, #1a3a6e 60%, #0052ff 100%)";
-            }
+        if (listView) listView.style.display = "none";
+        if (detalheView) {
+            detalheView.classList.add("active");
+            detalheView.style.display = "block";
         }
 
-        if (detalheAvatar) {
-            detalheAvatar.textContent = eq.iniciais || obterIniciais(eq.nome);
-            detalheAvatar.style.background = eq.corAvatar || "#0052ff";
+        const cover = document.getElementById("detalheEquipeCover");
+        if (cover) {
+            cover.style.background = eq.capa_url
+                ? `url('${eq.capa_url}') center/cover no-repeat`
+                : `linear-gradient(135deg, ${eq.cor || "#0052ff"} 0%, #0c2e4e 140%)`;
         }
+        document.getElementById("detalheEquipeAvatar").textContent = gerarSigla(eq.nome);
+        document.getElementById("detalheEquipeNome").textContent = eq.nome;
+        document.getElementById("detalheEquipeSecretaria").textContent = eq.secretaria || "Prefeitura de Barueri";
+        document.getElementById("detalheEquipeData").textContent = `Criada em ${eq.criado_em}`;
+        document.getElementById("detalheEquipeQtdMembros").textContent = `${eq.total_membros} membro(s)`;
 
-        if (detalheNome) detalheNome.textContent = eq.nome;
-        if (detalheData) detalheData.textContent = `Criado em ${eq.criadoEm}`;
-        if (pesquisaMembroInput) pesquisaMembroInput.value = "";
-
-        renderizarTabelaMembrosEquipe();
-
-        if (equipesListView) equipesListView.style.display = "none";
-        if (equipeDetalheView) equipeDetalheView.classList.add("active");
+        const inputBusca = document.getElementById("pesquisaMembroEquipe");
+        if (inputBusca) inputBusca.value = "";
+        renderizarTabelaMembros(eq);
     }
 
-    function voltarParaListaEquipes() {
-        equipeAbertaId = null;
-        if (equipeDetalheView) equipeDetalheView.classList.remove("active");
-        if (equipesListView) equipesListView.style.display = "block";
-        renderizarGridEquipes();
-    }
+    function renderizarTabelaMembros(eq) {
+        const tbody = document.getElementById("tabelaMembrosEquipeBody");
+        if (!tbody) return;
+        const termo = (document.getElementById("pesquisaMembroEquipe")?.value || "").trim().toLowerCase();
+        const membros = (eq.membros || []).filter(m =>
+            !termo ||
+            (m.nome || "").toLowerCase().includes(termo) ||
+            (m.email || "").toLowerCase().includes(termo)
+        );
 
-    function obterClasseFuncaoBadge(funcao) {
-        if (funcao === "Líder da Equipe") return "lider";
-        if (funcao === "Administrador") return "admin";
-        return "editor";
-    }
-
-    function renderizarTabelaMembrosEquipe() {
-        if (!tabelaMembrosBody) return;
-        const eq = equipes.find(item => String(item.id) === String(equipeAbertaId));
-        if (!eq) return;
-
-        const listaMembros = Array.isArray(eq.membros) ? eq.membros : [];
-        if (detalheQtdMembros) {
-            detalheQtdMembros.textContent = `${listaMembros.length} membro(s)`;
-        }
-
-        const termo = (pesquisaMembroInput ? pesquisaMembroInput.value : "").toLowerCase().trim();
-        const filtrados = listaMembros.filter(m => {
-            const nome = (m.nome || "").toLowerCase();
-            const email = (m.email || "").toLowerCase();
-            return !termo || nome.includes(termo) || email.includes(termo);
-        });
-
-        tabelaMembrosBody.innerHTML = "";
-
-        if (filtrados.length === 0) {
-            tabelaMembrosBody.innerHTML = `
-                <tr>
-                    <td colspan="5" style="text-align:center; padding:28px; color:#667085;">
-                        Nenhum membro encontrado nesta equipe. Clique em <strong>+ Adicionar membro</strong> para vincular integrantes.
-                    </td>
-                </tr>
-            `;
+        if (!membros.length) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:#64748b;">Nenhum membro vinculado a esta equipe.</td></tr>`;
             return;
         }
 
-        filtrados.forEach((membro, index) => {
-            const iniciais = membro.iniciais || obterIniciais(membro.nome);
-            const funcao = membro.funcao || "Editor";
-            const status = membro.status || "Ativo";
-            const statusClass = status === "Inativo" ? "inativo" : "ativo";
-
-            tabelaMembrosBody.innerHTML += `
-                <tr>
-                    <td>
-                        <div class="membro-user-cell">
-                            <span class="membro-avatar">${iniciais}</span>
-                            <strong>${membro.nome}</strong>
-                        </div>
-                    </td>
-                    <td>${membro.email}</td>
-                    <td>
-                        <span class="membro-badge ${obterClasseFuncaoBadge(funcao)}">
-                            ${funcao}
+        tbody.innerHTML = membros.map(m => `
+            <tr>
+                <td>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="width:34px; height:34px; border-radius:50%; background:#eaf2ff; color:#0052ff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem;">
+                            ${escapeHtml(m.iniciais)}
                         </span>
-                    </td>
-                    <td>
-                        <span class="membro-badge ${statusClass}">
-                            ${status}
-                        </span>
-                    </td>
-                    <td>
-                        <button
-                            type="button"
-                            class="btn-remove-membro"
-                            data-membro-email="${membro.email}"
-                            title="Remover membro da equipe"
-                        >
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
-                </tr>
-            `;
-        });
+                        <strong>${escapeHtml(m.nome)}</strong>
+                    </div>
+                </td>
+                <td>${escapeHtml(m.email)}</td>
+                <td><span class="eq-pill">${escapeHtml(m.funcao)}</span></td>
+                <td>
+                    <span style="display:inline-block; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; ${m.status === 'Ativo' ? 'background:#dcfce7; color:#15803d;' : 'background:#fee2e2; color:#b91c1c;'}">
+                        ${escapeHtml(m.status)}
+                    </span>
+                </td>
+                <td>
+                    <button type="button" class="eq-icon-btn danger" title="Remover membro da equipe" onclick="window.__removerMembroEquipe(${eq.id}, ${m.id}, '${escapeHtml(m.nome)}')">
+                        <i class="bi bi-person-dash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join("");
     }
 
-    // Remover membro da equipe (delegação na tabela)
-    if (tabelaMembrosBody) {
-        tabelaMembrosBody.addEventListener("click", function (e) {
-            const btnRemove = e.target.closest(".btn-remove-membro");
-            if (!btnRemove) return;
-
-            const emailAlvo = btnRemove.dataset.membroEmail;
-            const eq = equipes.find(item => String(item.id) === String(equipeAbertaId));
-            if (!eq || !Array.isArray(eq.membros)) return;
-
-            const membro = eq.membros.find(m => m.email === emailAlvo);
-            if (!confirm(`Deseja remover "${membro ? membro.nome : emailAlvo}" desta equipe?`)) return;
-
-            eq.membros = eq.membros.filter(m => m.email !== emailAlvo);
-            salvarEquipes();
-            renderizarTabelaMembrosEquipe();
-        });
+    function popularCheckboxesMembros() {
+        if (!listaCheckMembros) return;
+        if (!usuariosBanco.length) {
+            listaCheckMembros.innerHTML = `<p style="color:#64748b; font-size:0.85rem; margin:0;">Nenhum usuário disponível.</p>`;
+            return;
+        }
+        listaCheckMembros.innerHTML = usuariosBanco.map(u => `
+            <label style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; cursor:pointer;">
+                <input type="checkbox" class="chk-membro-inicial" value="${u.id}">
+                <span><strong>${escapeHtml(u.nome)}</strong> <small style="color:#64748b;">(${escapeHtml(u.email)})</small></span>
+            </label>
+        `).join("");
     }
 
-    if (pesquisaMembroInput) {
-        pesquisaMembroInput.addEventListener("keyup", renderizarTabelaMembrosEquipe);
+    function abrirModalNovaEquipe() {
+        modalEquipeTitulo.textContent = "Nova Equipe";
+        inputEquipeId.value = "";
+        inputNomeEquipe.value = "";
+        inputSecretariaEquipe.value = "Secretaria de Inovação e Tecnologia (SIT)";
+        inputDescricaoEquipe.value = "";
+        inputCorEquipe.value = "#0052ff";
+        if (grupoMembrosIniciais) grupoMembrosIniciais.style.display = "block";
+        popularCheckboxesMembros();
+        modalEquipe.classList.add("open");
+        inputNomeEquipe.focus();
     }
 
-    if (btnVoltarEquipes) {
-        btnVoltarEquipes.addEventListener("click", voltarParaListaEquipes);
+    function abrirModalEditarEquipe(id) {
+        const eq = equipes.find(e => Number(e.id) === Number(id));
+        if (!eq) return;
+        modalEquipeTitulo.textContent = "Editar Equipe";
+        inputEquipeId.value = eq.id;
+        inputNomeEquipe.value = eq.nome || "";
+        inputSecretariaEquipe.value = eq.secretaria || "";
+        inputDescricaoEquipe.value = eq.descricao || "";
+        inputCorEquipe.value = eq.cor || "#0052ff";
+        if (grupoMembrosIniciais) grupoMembrosIniciais.style.display = "none";
+        modalEquipe.classList.add("open");
+        inputNomeEquipe.focus();
     }
 
-    // =========================================================
-    // CLIQUE NO CARD DE EQUIPE (ABRIR EQUIPE OU EXCLUIR EQUIPE)
-    // =========================================================
-    if (projectsGrid) {
-        projectsGrid.addEventListener("click", function (e) {
-            const btnDelete = e.target.closest(".btn-delete-equipe");
-            const card = e.target.closest(".project-card");
-            if (!card) return;
+    function fecharModalEquipe() {
+        modalEquipe?.classList.remove("open");
+    }
 
-            const eqId = card.dataset.id;
-            const eqNome = card.dataset.title || "esta equipe";
+    async function salvarEquipe() {
+        const id = inputEquipeId.value.trim();
+        const nome = inputNomeEquipe.value.trim();
+        const secretaria = inputSecretariaEquipe.value.trim();
+        const descricao = inputDescricaoEquipe.value.trim();
+        const cor = inputCorEquipe.value || "#0052ff";
 
-            if (btnDelete) {
-                e.stopPropagation();
-                if (confirm(`Tem certeza que deseja remover a equipe "${eqNome}"?`)) {
-                    equipes = equipes.filter(item => String(item.id) !== String(eqId));
-                    salvarEquipes();
-                    renderizarGridEquipes();
-                }
+        if (!nome) {
+            await window.cbAlert("Informe o nome da equipe.", { tipo: "warning" });
+            return;
+        }
+
+        const membros_ids = Array.from(document.querySelectorAll(".chk-membro-inicial:checked"))
+            .map(el => Number(el.value));
+
+        const url = id ? `/admin/api/equipes/${id}/editar` : "/admin/api/equipes";
+        btnSaveEquipe.disabled = true;
+        btnSaveEquipe.textContent = "Salvando...";
+
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nome, secretaria, descricao, cor, membros_ids })
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "sucesso") {
+                await window.cbAlert(data.mensagem || "Não foi possível salvar a equipe.", { tipo: "error" });
                 return;
             }
-
-            abrirDetalheEquipe(eqId);
-        });
-    }
-
-    // =========================================================
-    // MODAL 1: CRIAR NOVA EQUIPE COM SELEÇÃO DE MEMBROS DO BANCO
-    // =========================================================
-    function popularCheckboxesNovaEquipe() {
-        if (!listaCheckMembrosNovaEquipe) return;
-        if (usuariosBanco.length === 0) {
-            listaCheckMembrosNovaEquipe.innerHTML = `<small>Nenhum usuário encontrado no banco.</small>`;
-            return;
-        }
-        listaCheckMembrosNovaEquipe.innerHTML = usuariosBanco
-            .map(
-                (u, i) => `
-                <label class="membro-check-item">
-                    <input type="checkbox" value="${u.id}" ${i === 0 ? "checked" : ""}>
-                    <div>
-                        <strong>${u.nome}</strong>
-                        <div style="font-size:0.75rem;color:#667085;">${u.email} • ${u.perfil}</div>
-                    </div>
-                </label>
-            `
-            )
-            .join("");
-    }
-
-    function openModalNovaEquipe() {
-        if (inputNomeEquipe) inputNomeEquipe.value = "";
-        if (inputImagemEquipe) inputImagemEquipe.value = "";
-        popularCheckboxesNovaEquipe();
-        modalNovaEquipe?.classList.add("show");
-        inputNomeEquipe?.focus();
-    }
-
-    function closeModalNovaEquipe() {
-        modalNovaEquipe?.classList.remove("show");
-    }
-
-    btnNovaEquipe?.addEventListener("click", openModalNovaEquipe);
-    btnCloseModal?.addEventListener("click", closeModalNovaEquipe);
-    btnCancelModal?.addEventListener("click", closeModalNovaEquipe);
-
-    modalNovaEquipe?.addEventListener("click", e => {
-        if (e.target === modalNovaEquipe) closeModalNovaEquipe();
-    });
-
-    btnSaveEquipe?.addEventListener("click", () => {
-        const nome = (inputNomeEquipe ? inputNomeEquipe.value : "").trim();
-        if (!nome) {
-            alert("Por favor, digite o nome da equipe.");
-            inputNomeEquipe?.focus();
-            return;
-        }
-
-        const selecionadosIds = Array.from(
-            listaCheckMembrosNovaEquipe
-                ? listaCheckMembrosNovaEquipe.querySelectorAll('input[type="checkbox"]:checked')
-                : []
-        ).map(cb => Number(cb.value));
-
-        const membrosSelecionados = usuariosBanco
-            .filter(u => selecionadosIds.includes(Number(u.id)))
-            .map((u, idx) => ({
-                id: u.id,
-                nome: u.nome,
-                email: u.email,
-                iniciais: u.iniciais || obterIniciais(u.nome),
-                funcao: idx === 0 ? "Líder da Equipe" : (u.perfil || "Editor"),
-                status: u.status || "Ativo"
-            }));
-
-        const gradientColors = [
-            "linear-gradient(135deg, #0a1628 0%, #1a3a6e 60%, #0052ff 100%)",
-            "linear-gradient(135deg, #0a280a 0%, #1a6e2a 60%, #1aaa3a 100%)",
-            "linear-gradient(135deg, #1a0a28 0%, #3a1a6e 60%, #6a1aff 100%)",
-            "linear-gradient(135deg, #280a0a 0%, #6e1a1a 60%, #c0390e 100%)",
-            "linear-gradient(135deg, #0f2a45 0%, #1e5f8a 60%, #2196f3 100%)"
-        ];
-        const randomGradient = gradientColors[Math.floor(Math.random() * gradientColors.length)];
-
-        const dateStr = new Intl.DateTimeFormat("pt-BR", {
-            day: "numeric",
-            month: "short",
-            year: "numeric"
-        })
-            .format(new Date())
-            .replace(" de ", " ");
-
-        const criarRegistroEquipe = imageUrl => {
-            const novaEquipe = {
-                id: "eq-" + Date.now(),
-                nome: nome,
-                iniciais: obterIniciais(nome),
-                criadoEm: dateStr,
-                corAvatar: "#0052ff",
-                imageUrl: imageUrl || null,
-                gradient: randomGradient,
-                membros: membrosSelecionados
-            };
-            equipes.push(novaEquipe);
-            salvarEquipes();
-            renderizarGridEquipes();
-            closeModalNovaEquipe();
-        };
-
-        const file = inputImagemEquipe?.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = ev => criarRegistroEquipe(ev.target.result);
-            reader.readAsDataURL(file);
-        } else {
-            criarRegistroEquipe(null);
-        }
-    });
-
-    // =========================================================
-    // MODAL 2: ADICIONAR MEMBRO NA EQUIPE ABERTA
-    // =========================================================
-    function openModalMembro() {
-        if (!equipeAbertaId) return;
-
-        if (selectFuncionarioBanco) {
-            selectFuncionarioBanco.innerHTML =
-                `<option value="">-- Escolher funcionário do banco ou digitar abaixo --</option>` +
-                usuariosBanco
-                    .map(u => `<option value="${u.id}">${u.nome} (${u.email})</option>`)
-                    .join("");
-        }
-
-        if (inputNomeMembro) inputNomeMembro.value = "";
-        if (inputEmailMembro) inputEmailMembro.value = "";
-        if (selectFuncaoMembro) selectFuncaoMembro.value = "Editor";
-
-        modalAdicionarMembro?.classList.add("show");
-        inputNomeMembro?.focus();
-    }
-
-    function closeModalMembro() {
-        modalAdicionarMembro?.classList.remove("show");
-    }
-
-    selectFuncionarioBanco?.addEventListener("change", function () {
-        const idEscolhido = Number(this.value);
-        const u = usuariosBanco.find(item => Number(item.id) === idEscolhido);
-        if (u) {
-            if (inputNomeMembro) inputNomeMembro.value = u.nome || "";
-            if (inputEmailMembro) inputEmailMembro.value = u.email || "";
-            if (selectFuncaoMembro) {
-                selectFuncaoMembro.value = u.perfil === "Administrador" ? "Administrador" : "Editor";
+            if (id) {
+                const idx = equipes.findIndex(e => Number(e.id) === Number(id));
+                if (idx !== -1 && data.equipe) equipes[idx] = data.equipe;
+            } else if (data.equipe) {
+                equipes.push(data.equipe);
+                equipes.sort((a, b) => a.nome.localeCompare(b.nome));
             }
+            fecharModalEquipe();
+            renderizarGridEquipes();
+            window.cbToast(data.mensagem || "Equipe salva com sucesso!", "success");
+        } catch (err) {
+            console.error(err);
+            await window.cbAlert("Erro de comunicação ao salvar equipe.", { tipo: "error" });
+        } finally {
+            btnSaveEquipe.disabled = false;
+            btnSaveEquipe.textContent = "Salvar Equipe";
         }
-    });
+    }
 
-    btnAbrirModalMembro?.addEventListener("click", openModalMembro);
-    btnCloseModalMembro?.addEventListener("click", closeModalMembro);
-    btnCancelModalMembro?.addEventListener("click", closeModalMembro);
-
-    modalAdicionarMembro?.addEventListener("click", e => {
-        if (e.target === modalAdicionarMembro) closeModalMembro();
-    });
-
-    btnSalvarNovoMembro?.addEventListener("click", function () {
-        const nome = (inputNomeMembro ? inputNomeMembro.value : "").trim();
-        const email = (inputEmailMembro ? inputEmailMembro.value : "").trim().toLowerCase();
-        const funcao = selectFuncaoMembro ? selectFuncaoMembro.value : "Editor";
-
-        if (!nome || !email) {
-            alert("Preencha o nome e o e-mail do membro.");
-            return;
-        }
-
-        const eq = equipes.find(item => String(item.id) === String(equipeAbertaId));
+    async function excluirEquipe(id) {
+        const eq = equipes.find(e => Number(e.id) === Number(id));
         if (!eq) return;
-
-        if (!Array.isArray(eq.membros)) eq.membros = [];
-
-        if (eq.membros.some(m => (m.email || "").toLowerCase() === email)) {
-            alert("Este membro já faz parte desta equipe.");
+        const confirmado = await window.cbConfirm(
+            `Deseja realmente excluir a equipe "${eq.nome}"?\nOs usuários não serão excluídos, apenas desvinculados.`,
+            { titulo: "Excluir Equipe", textoConfirmar: "Excluir Equipe", perigoso: true }
+        );
+        if (!confirmado) {
             return;
         }
+        try {
+            const resp = await fetch(`/admin/api/equipes/${id}/excluir`, { method: "POST" });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "sucesso") {
+                await window.cbAlert(data.mensagem || "Erro ao excluir equipe.", { tipo: "error" });
+                return;
+            }
+            equipes = equipes.filter(e => Number(e.id) !== Number(id));
+            renderizarGridEquipes();
+            window.cbToast(data.mensagem || "Equipe excluída com sucesso!", "success");
+        } catch (err) {
+            console.error(err);
+            await window.cbAlert("Erro de comunicação ao excluir equipe.", { tipo: "error" });
+        }
+    }
 
-        eq.membros.push({
-            id: Date.now(),
-            nome: nome,
-            email: email,
-            iniciais: obterIniciais(nome),
-            funcao: funcao,
-            status: "Ativo"
-        });
+    function abrirModalAdicionarMembro() {
+        if (!equipeAtualId) return;
+        const eq = equipes.find(e => Number(e.id) === Number(equipeAtualId));
+        const idsJaNaEquipe = new Set((eq?.membros || []).map(m => Number(m.id)));
 
-        salvarEquipes();
-        renderizarTabelaMembrosEquipe();
-        closeModalMembro();
+        selectUsuarioBanco.innerHTML = `<option value="">-- Escolha um usuário --</option>` +
+            usuariosBanco.map(u => {
+                const jaEsta = idsJaNaEquipe.has(Number(u.id));
+                return `<option value="${u.id}">${escapeHtml(u.nome)} (${escapeHtml(u.email)})${jaEsta ? ' [Já vinculado - atualizar função]' : ''}</option>`;
+            }).join("");
+
+        selectFuncaoMembro.value = "Editor";
+        modalMembro.classList.add("open");
+    }
+
+    function fecharModalMembro() {
+        modalMembro?.classList.remove("open");
+    }
+
+    async function salvarNovoMembro() {
+        if (!equipeAtualId) return;
+        const usuario_id = Number(selectUsuarioBanco.value);
+        const funcao = selectFuncaoMembro.value || "Editor";
+        if (!usuario_id) {
+            await window.cbAlert("Selecione um usuário cadastrado.", { tipo: "warning" });
+            return;
+        }
+        btnSalvarNovoMembro.disabled = true;
+        btnSalvarNovoMembro.textContent = "Adicionando...";
+        try {
+            const resp = await fetch(`/admin/api/equipes/${equipeAtualId}/membros`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario_id, funcao })
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "sucesso") {
+                await window.cbAlert(data.mensagem || "Erro ao adicionar membro.", { tipo: "error" });
+                return;
+            }
+            const idx = equipes.findIndex(e => Number(e.id) === Number(equipeAtualId));
+            if (idx !== -1 && data.equipe) {
+                equipes[idx] = data.equipe;
+                abrirDetalhesEquipe(equipeAtualId);
+                renderizarGridEquipes();
+            }
+            fecharModalMembro();
+            window.cbToast(data.mensagem || "Membro vinculado à equipe!", "success");
+        } catch (err) {
+            console.error(err);
+            await window.cbAlert("Erro de comunicação ao vincular membro.", { tipo: "error" });
+        } finally {
+            btnSalvarNovoMembro.disabled = false;
+            btnSalvarNovoMembro.textContent = "Adicionar à Equipe";
+        }
+    }
+
+    window.__removerMembroEquipe = async function (equipeId, usuarioId, nomeUsuario) {
+        const ok = await window.cbConfirm(
+            `Deseja remover "${nomeUsuario}" desta equipe?`,
+            { titulo: "Remover Membro", textoConfirmar: "Remover", perigoso: true }
+        );
+        if (!ok) return;
+        try {
+            const resp = await fetch(`/admin/api/equipes/${equipeId}/membros/${usuarioId}/remover`, { method: "POST" });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== "sucesso") {
+                await window.cbAlert(data.mensagem || "Erro ao remover membro.", { tipo: "error" });
+                return;
+            }
+            const idx = equipes.findIndex(e => Number(e.id) === Number(equipeId));
+            if (idx !== -1 && data.equipe) {
+                equipes[idx] = data.equipe;
+                abrirDetalhesEquipe(equipeId);
+                renderizarGridEquipes();
+            }
+            window.cbToast(data.mensagem || "Membro removido da equipe.", "success");
+        } catch (err) {
+            console.error(err);
+            await window.cbAlert("Erro de comunicação ao remover membro.", { tipo: "error" });
+        }
+    };
+
+    document.getElementById("btnNovaEquipe")?.addEventListener("click", abrirModalNovaEquipe);
+    document.getElementById("btnCloseModal")?.addEventListener("click", fecharModalEquipe);
+    document.getElementById("btnCancelModal")?.addEventListener("click", fecharModalEquipe);
+    btnSaveEquipe?.addEventListener("click", salvarEquipe);
+
+    document.getElementById("btnVoltarEquipes")?.addEventListener("click", () => {
+        if (detalheView) {
+            detalheView.classList.remove("active");
+            detalheView.style.display = "none";
+        }
+        if (listView) listView.style.display = "block";
+        equipeAtualId = null;
     });
 
-    // Inicializa a grade de equipes
+    document.getElementById("btnAbrirModalMembro")?.addEventListener("click", abrirModalAdicionarMembro);
+    document.getElementById("btnCloseModalMembro")?.addEventListener("click", fecharModalMembro);
+    document.getElementById("btnCancelModalMembro")?.addEventListener("click", fecharModalMembro);
+    btnSalvarNovoMembro?.addEventListener("click", salvarNovoMembro);
+
+    document.getElementById("pesquisaMembroEquipe")?.addEventListener("input", () => {
+        const eq = equipes.find(e => Number(e.id) === Number(equipeAtualId));
+        if (eq) renderizarTabelaMembros(eq);
+    });
+
+    modalEquipe?.addEventListener("click", e => { if (e.target === modalEquipe) fecharModalEquipe(); });
+    modalMembro?.addEventListener("click", e => { if (e.target === modalMembro) fecharModalMembro(); });
+
     renderizarGridEquipes();
 });

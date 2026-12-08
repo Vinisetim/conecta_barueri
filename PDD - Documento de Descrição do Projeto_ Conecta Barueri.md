@@ -1,8 +1,12 @@
-# PDD - Documento de Descrição do Projeto: Conecta Barueri
+# PDD - Documento de Descrição do Projeto: Conecta Barueri (Histórico / v2.0)
 
-> **Versão:** 2.0 | **Atualizado em:** 2026-09  
-> **Base:** PDD v1.2 + Adendos de Escopo + Decisões Técnicas + Modelagem Projeto/Apresentação + Divisão de Tarefas  
-> **Status:** Documento consolidado e expandido para orientação de desenvolvimento e equipe
+> ⚠️ **AVISO DE DEPRECIAÇÃO E HISTÓRICO DE ESCOPO:**  
+> Este documento representa o estado do projeto em **Setembro/2026 (Versão 2.0)** e é mantido estritamente para fins de rastreabilidade histórica da evolução do TCC.  
+> As decisões pós-pré-banca (separação entre `Pasta` e `Projeto`, eliminação de `salvar_apresentacao`, catálogo de 10 templates, ingestão do Portal SIT e link público `/p/<id>`) foram formalizadas nos documentos vigentes:  
+> - 📄 **Documentação Mestre Acadêmica:** [`PDDs/DOCUMENTACAO_FINAL_TCC_ABNT_CONECTA_BARUERI.md`](file:///home/VINISETE/Documentos/TCC/PDDs/DOCUMENTACAO_FINAL_TCC_ABNT_CONECTA_BARUERI.md)  
+> - 🗄️ **Modelagem de Dados Homologada:** [`PDDs/DOCUMENTACAO_MODELAGEM_BANCO_PASTA_E_PROJETO.md`](file:///home/VINISETE/Documentos/TCC/PDDs/DOCUMENTACAO_MODELAGEM_BANCO_PASTA_E_PROJETO.md)  
+> - 🔍 **Auditoria de Telas e Diagnóstico do Editor:** [`PDDs/AUDITORIA_TELAS_E_DIAGNOSTICO_EDITOR.md`](file:///home/VINISETE/Documentos/TCC/PDDs/AUDITORIA_TELAS_E_DIAGNOSTICO_EDITOR.md)  
+> - 🎯 **Próximos Passos e Gaps:** [`PDDs/GAP_ANALYSIS_E_PROXIMOS_PASSOS.md`](file:///home/VINISETE/Documentos/TCC/PDDs/GAP_ANALYSIS_E_PROXIMOS_PASSOS.md)  
 
 ---
 

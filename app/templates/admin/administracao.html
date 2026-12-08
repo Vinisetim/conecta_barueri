@@ -2,6 +2,31 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/administracao.css') }}">
+<style>
+    .equipe-chip-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background: #eaf2ff;
+        color: #0052ff;
+        margin: 2px 4px 2px 0;
+    }
+    .ods-mini-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        margin: 1px 2px;
+    }
+</style>
 {% endblock %}
 
 {% block title %}Administrador | Conecta Barueri{% endblock %}
@@ -14,11 +39,11 @@
     <div class="admin-header">
         <div>
             <h1>Administrador</h1>
-            <p>Visão geral do sistema e monitoramento de dados em tempo real no PostgreSQL</p>
+            <p>Governança da plataforma, equipes institucionais e monitoramento da automação do Portal SIT</p>
         </div>
     </div>
 
-    <!-- CARDS SUPERIORES (DADOS REAIS DO BANCO) -->
+    <!-- CARDS SUPERIORES (MÉTRICAS HOMOLOGADAS DO POSTGRESQL) -->
     <section class="admin-stats-grid">
 
         <article class="admin-stat-card">
@@ -49,7 +74,7 @@
                 <div>
                     <span>Apresentações</span>
                     <strong>{{ total_apresentacoes }}</strong>
-                    <small>{{ total_slides }} slide(s) no banco</small>
+                    <small>{{ slides_mes_atual }} slide(s) criados neste mês</small>
                 </div>
             </div>
 
@@ -62,18 +87,18 @@
         <article class="admin-stat-card">
             <div class="stat-main">
                 <div class="stat-icon yellow">
-                    <i class="bi bi-folder"></i>
+                    <i class="bi bi-building-check"></i>
                 </div>
 
                 <div>
-                    <span>Projetos</span>
-                    <strong>{{ total_projetos }}</strong>
-                    <small>Pastas ativas no banco</small>
+                    <span>Projetos da SIT</span>
+                    <strong>{{ total_projetos_cit }}</strong>
+                    <small>{{ total_slides_kit }} slide(s) em kits oficiais</small>
                 </div>
             </div>
 
             <a href="{{ url_for('projetos.projetos') }}" class="stat-link">
-                Gerenciar
+                Ver catálogo
                 <i class="bi bi-arrow-right"></i>
             </a>
         </article>
@@ -81,13 +106,13 @@
         <article class="admin-stat-card">
             <div class="stat-main">
                 <div class="stat-icon green">
-                    <i class="bi bi-database"></i>
+                    <i class="bi bi-database-check"></i>
                 </div>
 
                 <div>
-                    <span>Fontes de dados</span>
-                    <strong>{{ total_indicadores }}</strong>
-                    <small>{{ secretarias_conectadas }} secretaria(s) • {{ total_ods }} ODS</small>
+                    <span>Governança & ODS</span>
+                    <strong>{{ total_ods }}</strong>
+                    <small>{{ total_projetos_cit }} iniciativas • {{ total_ods }} ODS vinculados</small>
                 </div>
             </div>
 
@@ -99,10 +124,10 @@
 
     </section>
 
-    <!-- CARDS CENTRAIS (DADOS REAIS DO BANCO) -->
+    <!-- CARDS CENTRAIS REFATORADOS CONFORME PDD -->
     <section class="admin-feature-grid">
 
-        <!-- GESTÃO ORGANIZACIONAL -->
+        <!-- GESTÃO ORGANIZACIONAL E EQUIPES -->
         <article class="admin-feature-card">
 
             <div class="feature-visual visual-blue">
@@ -123,13 +148,13 @@
 
                 <div class="feature-title">
                     <div class="small-card-icon blue">
-                        <i class="bi bi-people"></i>
+                        <i class="bi bi-diagram-3"></i>
                     </div>
 
-                    <h2>Gestão Organizacional</h2>
+                    <h2>Gestão Organizacional e Equipes</h2>
                 </div>
 
-                <p>Gerencie usuários, projetos (pastas) e apresentações salvas na plataforma.</p>
+                <p>Organize servidores em equipes setoriais da Prefeitura de Barueri e acompanhe o acervo municipal.</p>
 
                 <div class="admin-info-list">
 
@@ -144,26 +169,26 @@
 
                     <div class="admin-info-row">
                         <div>
-                            <i class="bi bi-folder"></i>
-                            <span>Projetos / Pastas</span>
+                            <i class="bi bi-diagram-3"></i>
+                            <span>Equipes de Trabalho Cadastradas</span>
                         </div>
 
-                        <strong>{{ total_projetos }}</strong>
+                        <strong>{{ total_equipes }} equipe(s) • {{ total_membros_equipes }} vínculo(s)</strong>
                     </div>
 
                     <div class="admin-info-row">
                         <div>
-                            <i class="bi bi-easel2"></i>
-                            <span>Apresentações e Slides</span>
+                            <i class="bi bi-collection"></i>
+                            <span>Iniciativas Municipais Catalogadas</span>
                         </div>
 
-                        <strong>{{ total_apresentacoes }} apres. / {{ total_slides }} slides</strong>
+                        <strong>{{ total_projetos_cit }} projetos oficiais</strong>
                     </div>
 
                 </div>
 
-                <a href="{{ url_for('projetos.projetos') }}" class="admin-primary-button">
-                    Gerenciar projetos
+                <a href="{{ url_for('admin.equipes') }}" class="admin-primary-button">
+                    Gerenciar Equipes
                     <i class="bi bi-arrow-right"></i>
                 </a>
 
@@ -171,7 +196,7 @@
 
         </article>
 
-        <!-- MONITORAMENTO DE DADOS -->
+        <!-- MONITORAMENTO DE DADOS E AUTOMAÇÃO SIT -->
         <article class="admin-feature-card">
 
             <div class="feature-visual visual-green">
@@ -197,41 +222,47 @@
                     <h2>Monitoramento de Dados</h2>
                 </div>
 
-                <p>Acompanhe os indicadores municipais, templates homologados e registros gravados no PostgreSQL.</p>
+                <p>Acompanhe a automação de ingestão do Portal SIT, os templates homologados, selos ODS e logos oficiais.</p>
 
                 <div class="admin-info-list">
 
-                    <div class="admin-info-row">
+                    <div class="admin-info-row success">
                         <div>
-                            <i class="bi bi-bar-chart-line"></i>
-                            <span>Indicadores municipais conectados</span>
+                            <i class="bi bi-arrow-repeat"></i>
+                            <span>Última sincronização do Portal SIT</span>
                         </div>
 
-                        <strong>{{ total_indicadores }} ({{ secretarias_conectadas }} secretarias)</strong>
+                        <strong>
+                            {% if ultimo_log_sit and ultimo_log_sit.executado_em %}
+                                {{ ultimo_log_sit.executado_em.strftime('%d/%m/%Y às %H:%M') }}
+                            {% else %}
+                                Sem registros
+                            {% endif %}
+                        </strong>
                     </div>
 
                     <div class="admin-info-row">
                         <div>
                             <i class="bi bi-layers"></i>
-                            <span>Templates de slide / Catálogo ODS</span>
+                            <span>Catálogo Institucional</span>
                         </div>
 
-                        <strong>{{ total_templates }} templates / {{ total_ods }} ODS</strong>
+                        <strong>{{ total_templates }} Templates Homologados • {{ total_ods }} ODS</strong>
                     </div>
 
-                    <div class="admin-info-row success">
+                    <div class="admin-info-row">
                         <div>
-                            <i class="bi bi-cloud-check"></i>
-                            <span>Campos preenchidos no banco</span>
+                            <i class="bi bi-patch-check"></i>
+                            <span>Identidade Visual Municipal</span>
                         </div>
 
-                        <strong>{{ total_campos }} registros</strong>
+                        <strong>{{ total_logos }} Logos e Selos Oficiais Ativos</strong>
                     </div>
 
                 </div>
 
                 <a href="{{ url_for('admin.fonte_dados') }}" class="admin-outline-button">
-                    Ver detalhes
+                    Ver Detalhes do Acervo
                     <i class="bi bi-arrow-right"></i>
                 </a>
 
@@ -241,7 +272,7 @@
 
     </section>
 
-    <!-- TABELA 1: USUÁRIOS REAIS DO BANCO DE DADOS -->
+    <!-- TABELA 1: USUÁRIOS CADASTRADOS (COM COLUNA EQUIPES) -->
     <section class="admin-table-card" style="margin-bottom: 24px;">
 
         <div class="table-title-row">
@@ -257,7 +288,7 @@
                         <th>Usuário</th>
                         <th>E-mail</th>
                         <th>Perfil</th>
-                        <th>Projetos</th>
+                        <th>Equipes</th>
                         <th>Status</th>
                         <th>Ações</th>
                     </tr>
@@ -285,7 +316,17 @@
                             {% endif %}
                         </td>
 
-                        <td>{{ u.projetos|length }} pasta(s)</td>
+                        <td>
+                            {% if u.vinculos_equipe %}
+                                {% for v in u.vinculos_equipe %}
+                                    {% if v.equipe %}
+                                    <span class="equipe-chip-badge">{{ v.equipe.nome }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <span style="color: #94a3b8; font-size: 0.85rem;">Sem equipe</span>
+                            {% endif %}
+                        </td>
 
                         <td>
                             {% if u.status %}
@@ -313,12 +354,12 @@
 
     </section>
 
-    <!-- TABELA 2: PROJETOS E APRESENTAÇÕES REAIS DO BANCO DE DADOS -->
+    <!-- TABELA 2: ÚLTIMOS PROJETOS INGERIDOS / ATUALIZADOS PELA AUTOMAÇÃO SIT -->
     <section class="admin-table-card">
 
         <div class="table-title-row">
-            <h2>Apresentações e projetos recentes no banco (5 mais recentes)</h2>
-            <a href="{{ url_for('projetos.projetos') }}">Ver todos ({{ total_apresentacoes }})</a>
+            <h2>Últimos Projetos Ingeridos do Portal SIT ({{ total_projetos_cit }} no total)</h2>
+            <a href="{{ url_for('admin.fonte_dados') }}#tab-automacao">Ver histórico da automação</a>
         </div>
 
         <div class="table-responsive">
@@ -326,56 +367,47 @@
 
                 <thead>
                     <tr>
-                        <th>Apresentação</th>
-                        <th>Projeto / Pasta</th>
-                        <th>Responsável</th>
-                        <th>Slides</th>
-                        <th>Data de criação</th>
-                        <th>Ações</th>
+                        <th>Iniciativa (Projeto)</th>
+                        <th>Secretaria Responsável</th>
+                        <th>ODS Vinculados</th>
+                        <th>Slides no Kit</th>
+                        <th>Data de Ingestão</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    {% for ap in apresentacoes[:5] %}
-                    {% set cor_pasta = ap.projeto.capa_uri if (ap.projeto and ap.projeto.capa_uri and ap.projeto.capa_uri.startswith('#')) else '#0d6efd' %}
+                    {% for proj in ultimos_projetos_sit %}
                     <tr>
                         <td>
                             <div class="user-cell">
                                 <span class="user-avatar blue">
-                                    <i class="bi bi-easel2"></i>
+                                    <i class="bi bi-building-check"></i>
                                 </span>
-                                <strong>{{ ap.nome }}</strong>
+                                <strong>{{ proj.nome }}</strong>
                             </div>
                         </td>
 
+                        <td>{{ proj.secretaria }}</td>
+
                         <td>
-                            <div class="folder-badge-dot">
-                                <span style="background: {{ cor_pasta }};"></span>
-                                {{ ap.projeto.nome if ap.projeto else 'Geral' }}
-                            </div>
+                            {% if proj.ods_vinculados %}
+                                {% for num in proj.ods_vinculados[:4] %}
+                                    <span class="ods-mini-pill">ODS {{ num }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span style="color: #94a3b8; font-size: 0.85rem;">—</span>
+                            {% endif %}
                         </td>
 
                         <td>
-                            {{ ap.projeto.dono.nome if (ap.projeto and ap.projeto.dono) else 'Sistema' }}
+                            <span class="role-badge editor">{{ proj.qtd_slides }} slide(s)</span>
                         </td>
 
-                        <td>
-                            <span class="role-badge editor">{{ ap.slides|length }} slide(s)</span>
-                        </td>
-
-                        <td>
-                            {{ ap.data_criacao.strftime('%d/%m/%Y, %H:%M') if ap.data_criacao else '—' }}
-                        </td>
-
-                        <td>
-                            <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="action-button" title="Abrir no editor">
-                                <i class="bi bi-box-arrow-up-right"></i>
-                            </a>
-                        </td>
+                        <td>{{ proj.criado_em }}</td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6">Nenhuma apresentação encontrada no banco de dados.</td>
+                        <td colspan="5">Nenhum projeto ingerido no banco de dados.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

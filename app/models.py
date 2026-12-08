@@ -4,13 +4,13 @@ from flask_login import UserMixin
 @login_manager.user_loader
 def load_user(user_id):
     """
-    Callback obrigatório do Flask-Login para restaurar o objeto de usuário a partir do ID da sessão.
-    Utiliza db.session.get() (padrão moderno do SQLAlchemy) e trata conversões inválidas de forma segura.
+    Callback obrigatório do Flask-Login para restaurar o usuário da sessão.
+    Utiliza SimpleCache (chave isolada 'user_session_<id>', TTL 120s) retornando
+    um objeto leve CachedUser(UserMixin) para eliminar a query de autenticação
+    a cada requisição HTTP, mantendo 100% de compatibilidade com Flask-Login.
     """
-    try:
-        return db.session.get(Usuario, int(user_id))
-    except (ValueError, TypeError):
-        return None
+    from app.services.cache_service import obter_usuario_sessao_cacheado
+    return obter_usuario_sessao_cacheado(user_id, ttl=120)
 
 class Usuario(UserMixin, db.Model):
     # Configurações da tabela e isolamento no schema 'login'
@@ -25,8 +25,14 @@ class Usuario(UserMixin, db.Model):
     status = db.Column(db.Boolean, default=True)
 
     # Relacionamento 1:1 com a tabela de credenciais (isolamento de segurança)
-    senha_obj = db.relationship('Senha', backref='usuario', uselist=False)
+    senha_obj = db.relationship('Senha', backref='usuario', uselist=False, cascade='all, delete-orphan')
     pastas = db.relationship('Pasta', backref='dono', lazy=True)
+    vinculos_equipe = db.relationship(
+        'EquipeMembro',
+        backref='usuario',
+        lazy=True,
+        cascade='all, delete-orphan'
+    )
 
     @property
     def projetos(self):
@@ -37,12 +43,20 @@ class Usuario(UserMixin, db.Model):
     def iniciais(self):
         """
         Retorna as iniciais do nome do usuário (ex: 'Equipe de DEV' -> 'ED') para o avatar.
+        Ignora trechos entre parênteses (ex: '(SIT)') e tokens não alfabéticos.
         """
         if not self.nome or not self.nome.strip():
             return "US"
-        partes = [p for p in self.nome.strip().split() if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
+        import re
+        sem_parenteses = re.sub(r'\([^)]*\)', ' ', self.nome)
+        palavras = re.findall(r'[^\W\d_]+', sem_parenteses, flags=re.UNICODE)
+        if not palavras:
+            palavras = re.findall(r'[^\W\d_]+', self.nome, flags=re.UNICODE)
+        if not palavras:
+            return "US"
+        partes = [p for p in palavras if p.lower() not in ('de', 'da', 'do', 'dos', 'das', 'e')]
         if not partes:
-            partes = self.nome.strip().split()
+            partes = palavras
         if len(partes) >= 2:
             return (partes[0][0] + partes[-1][0]).upper()
         return partes[0][:2].upper()
@@ -254,7 +268,7 @@ class SlotFlexivel(db.Model):
 class Ods(db.Model):
     """
     Mapeia a tabela apresentacao.ods
-    Catálogo estático com os 17 Objetivos de Desenvolvimento Sustentável da ONU
+    Catálogo dos 17 Objetivos de Desenvolvimento Sustentável da ONU (com URL de imagem editável).
     """
     __tablename__ = 'ods'
     __table_args__ = {'schema': 'apresentacao'}
@@ -263,8 +277,76 @@ class Ods(db.Model):
     numero = db.Column(db.Integer, unique=True, nullable=False)
     titulo = db.Column(db.String(150), nullable=False)
     descricao = db.Column(db.Text)
-    icone_url = db.Column(db.String(255))
+    icone_url = db.Column(db.Text)
     cor_hex = db.Column(db.String(10))
+
+
+class LogoInstitucional(db.Model):
+    """
+    Mapeia apresentacao.logo_institucional.
+    Catálogo dinâmico de brasões, logotipos e selos institucionais gerenciáveis pelo Admin.
+    """
+    __tablename__ = 'logo_institucional'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(60), unique=True, nullable=False)
+    nome = db.Column(db.String(150), nullable=False)
+    categoria = db.Column(db.String(80), default='Identidade Institucional')
+    uso = db.Column(db.Text, default='')
+    imagem_url = db.Column(db.Text, nullable=True)
+    icone = db.Column(db.String(60), default='bi-shield-check')
+    cor = db.Column(db.String(20), default='#0C2E4E')
+    ativo = db.Column(db.Boolean, default=True, nullable=False)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
+
+
+class CorPadrao(db.Model):
+    """
+    Mapeia apresentacao.cor_padrao.
+    Paleta oficial de cores de Barueri gerenciável pelo Admin e consumida por todos os slides.
+    """
+    __tablename__ = 'cor_padrao'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(80), nullable=False)
+    hex_valor = db.Column(db.String(12), unique=True, nullable=False)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
+
+
+class FontePadrao(db.Model):
+    """
+    Mapeia apresentacao.fonte_padrao.
+    Tipografias homologadas do sistema (com URL de stylesheet CSS) gerenciáveis pelo Admin.
+    """
+    __tablename__ = 'fonte_padrao'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(80), unique=True, nullable=False)
+    familia_css = db.Column(db.String(150), nullable=False)
+    url_stylesheet = db.Column(db.Text, nullable=True)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
+
+
+class IconePadrao(db.Model):
+    """
+    Mapeia apresentacao.icone_padrao.
+    Biblioteca institucional de ícones e selos/troféus (por URL de imagem ou classe Bootstrap Icons)
+    gerenciada em Admin > Fontes de Dados e consumida pelo Editor e Player Público.
+    """
+    __tablename__ = 'icone_padrao'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(100), nullable=False)
+    categoria = db.Column(db.String(60), default='Prêmios e Selos', nullable=False)
+    classe_css = db.Column(db.String(80), nullable=True)
+    imagem_url = db.Column(db.Text, nullable=True)
+    cor = db.Column(db.String(20), default='#0C2E4E')
+    ativo = db.Column(db.Boolean, default=True, nullable=False)
+    ordem = db.Column(db.Integer, default=0, nullable=False)
 
 class Apresentador(db.Model):
     """
@@ -287,7 +369,7 @@ class Apresentador(db.Model):
 
     # Estruturas dinâmicas em JSON
     topicos = db.Column(db.JSON, default=list)
-    midias_extras = db.Column('midias_extra', db.JSON, default=list)
+    midias_extras = db.Column('midias_extras', db.JSON, default=list)
 
 
 class Indicador(db.Model):
@@ -306,5 +388,70 @@ class Indicador(db.Model):
     unidade_medida = db.Column(db.String(30), default='')
     data_atualizacao = db.Column(db.DateTime, default=db.func.current_timestamp())
     historico_json = db.Column(db.JSON, default=list)
+
+
+class Equipe(db.Model):
+    """
+    Mapeia login.equipe.
+    Agrupamento institucional de servidores por secretaria, diretoria ou frente de trabalho.
+    Criação e gestão restritas a Administradores; membros visualizam em 'Minhas Equipes'.
+    """
+    __tablename__ = 'equipe'
+    __table_args__ = {'schema': 'login'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(150), unique=True, nullable=False)
+    secretaria = db.Column(db.String(150), default='Secretaria de Inovação e Tecnologia (CIT)')
+    descricao = db.Column(db.Text, default='')
+    cor = db.Column(db.String(20), default='#0052ff')
+    capa_url = db.Column(db.Text, nullable=True)
+    criado_por_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id'), nullable=True)
+    criado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
+
+    membros = db.relationship(
+        'EquipeMembro',
+        backref='equipe',
+        lazy=True,
+        cascade='all, delete-orphan'
+    )
+
+
+class EquipeMembro(db.Model):
+    """
+    Mapeia login.equipe_membro.
+    Tabela associativa N:N entre Equipe e Usuario com função institucional na equipe.
+    """
+    __tablename__ = 'equipe_membro'
+    __table_args__ = (
+        db.UniqueConstraint('equipe_id', 'usuario_id', name='uq_equipe_usuario'),
+        {'schema': 'login'}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    equipe_id = db.Column(db.Integer, db.ForeignKey('login.equipe.id', ondelete='CASCADE'), nullable=False)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id', ondelete='CASCADE'), nullable=False)
+    funcao = db.Column(db.String(60), default='Editor', nullable=False)
+    adicionado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
+
+
+class LogIngestaoSit(db.Model):
+    """
+    Mapeia apresentacao.log_ingestao_sit.
+    Registra o histórico real de execuções da automação de ingestão de iniciativas do Portal SIT
+    (via GitHub Actions cron semanal ou acionamento manual pelo Administrador).
+    """
+    __tablename__ = 'log_ingestao_sit'
+    __table_args__ = {'schema': 'apresentacao'}
+
+    id = db.Column(db.Integer, primary_key=True)
+    origem = db.Column(db.String(50), nullable=False, default='github_actions')
+    status = db.Column(db.String(30), nullable=False, default='sucesso')
+    projetos_processados = db.Column(db.Integer, default=0)
+    slides_gerados = db.Column(db.Integer, default=0)
+    duracao_segundos = db.Column(db.Float, default=0.0)
+    mensagem = db.Column(db.Text, default='')
+    executado_por_id = db.Column(db.Integer, db.ForeignKey('login.usuario.id'), nullable=True)
+    executado_em = db.Column(db.DateTime, default=db.func.current_timestamp())
+
 
 

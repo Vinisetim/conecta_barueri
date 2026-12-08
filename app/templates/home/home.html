@@ -18,10 +18,6 @@
 
         <div class="hero-copy">
 
-            <span class="page-kicker">
-                Plataforma institucional
-            </span>
-
             <h1>
                 Conecta <span>Barueri</span>
             </h1>
@@ -33,14 +29,14 @@
 
             <div class="hero-actions">
 
-                <a href="{{ url_for('projetos.projetos') }}" class="btn-primary-home">
-                    <i class="bi bi-bar-chart-line"></i>
-                    Explorar Projetos
+                <a href="{{ url_for('apresentacao.apresentacao') }}" class="btn-primary-home">
+                    <i class="bi bi-easel2"></i>
+                    Minhas Apresentações
                 </a>
 
-                <a href="{{ url_for('iniciar_apresentacao.iniciar_apresentacao') }}" class="btn-outline-home">
-                    <i class="bi bi-file-earmark-bar-graph"></i>
-                    Iniciar apresentação
+                <a href="{{ url_for('projetos.projetos') }}" class="btn-outline-home">
+                    <i class="bi bi-folder2-open"></i>
+                    Explorar Projetos
                 </a>
 
             </div>
@@ -73,24 +69,6 @@
 
         <div class="access-grid">
 
-            <a href="{{ url_for('projetos.projetos') }}" class="access-card">
-
-                <div class="card-icon">
-                    <i class="bi bi-folder2-open"></i>
-                </div>
-
-                <h3>Projetos</h3>
-
-                <p>
-                    Espaço destinado ao acompanhamento de registros e ações cadastradas.
-                </p>
-
-                <span class="card-arrow">
-                    <i class="bi bi-arrow-right"></i>
-                </span>
-
-            </a>
-
             <a href="{{ url_for('apresentacao.apresentacao') }}" class="access-card">
 
                 <div class="card-icon">
@@ -100,7 +78,7 @@
                 <h3>Apresentação</h3>
 
                 <p>
-                    Módulo reservado para criação e organização de apresentações.
+                    Criação, organização e apresentação dos seus decks em tela cheia.
                 </p>
 
                 <span class="card-arrow">
@@ -109,16 +87,38 @@
 
             </a>
 
-            <a href="{{ url_for('dados_abertos.dados_abertos') }}" class="access-card">
+            <a href="{{ url_for('projetos.projetos') }}" class="access-card">
 
                 <div class="card-icon">
-                    <i class="bi bi-database"></i>
+                    <i class="bi bi-folder2-open"></i>
                 </div>
 
-                <h3>Dados Abertos</h3>
+                <h3>Projetos</h3>
 
                 <p>
-                    Seção destinada ao acesso, consulta ou download de bases de dados.
+                    {% if current_user.is_authenticated and current_user.admin %}
+                    Catálogo oficial das iniciativas da SIT com kits de slides editáveis.
+                    {% else %}
+                    Catálogo oficial das iniciativas da SIT prontos para consulta e uso nas suas apresentações.
+                    {% endif %}
+                </p>
+
+                <span class="card-arrow">
+                    <i class="bi bi-arrow-right"></i>
+                </span>
+
+            </a>
+
+            <a href="{{ url_for('app.minhas_equipes') }}" class="access-card">
+
+                <div class="card-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+
+                <h3>Minhas Equipes</h3>
+
+                <p>
+                    Consulte os grupos de trabalho, secretarias e integrantes das suas equipes.
                 </p>
 
                 <span class="card-arrow">

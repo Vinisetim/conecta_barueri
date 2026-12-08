@@ -3,29 +3,153 @@
 {% block title %}Apresentações | Conecta Barueri{% endblock %}
 
 {% block extra_css %}
-<link
-    rel="stylesheet"
-    href="{{ url_for('static', filename='css/apresentacao/apresentacao.css') }}"
->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/apresentacao.css') }}">
+<style>
+    .view-mode-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 12px;
+    }
+    .view-mode-tab {
+        background: transparent;
+        border: none;
+        padding: 9px 16px;
+        border-radius: 9px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: #64748b;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+    .view-mode-tab:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+    .view-mode-tab.active {
+        background: #eff6ff;
+        color: #0052ff;
+    }
+
+    .pasta-apresentacoes-box {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+    }
+    .pasta-apresentacao-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #f8fafc;
+        margin-bottom: 6px;
+        border: 1px solid #e2e8f0;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+    .pasta-apresentacao-item:hover {
+        background: #ffffff;
+        border-color: #0052ff;
+        box-shadow: 0 2px 6px rgba(0, 82, 255, 0.08);
+    }
+    .pasta-apresentacao-item > a {
+        color: #1e293b;
+        font-weight: 600;
+        font-size: 0.84rem;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        min-width: 0;
+    }
+    .pasta-apresentacao-item > a:hover {
+        color: #0052ff;
+    }
+    .pasta-badge-count {
+        font-size: 11px;
+        background: #e2e8f0;
+        color: #475569;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .modal-apresentacoes-list {
+        max-height: 420px;
+        overflow-y: auto;
+    }
+    .apresentacao-row-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        background: #fff;
+        transition: all 0.2s ease;
+    }
+    .apresentacao-row-item:hover {
+        border-color: #0052ff;
+        box-shadow: 0 4px 12px rgba(0, 82, 255, 0.06);
+    }
+</style>
 {% endblock %}
 
 {% block content %}
 <div class="apresentacao-container">
 
-    <!-- CABEÇALHO DA PÁGINA (PADRÃO DO PROJETO) -->
+    <!-- CABEÇALHO UNIFICADO: APRESENTAÇÕES + GESTÃO DE PASTAS -->
     <div class="page-header-ap">
         <div class="page-title-wrap">
             <h1>Apresentações</h1>
-            <p>Gerencie relatórios institucionais e inicie novas apresentações baseadas em templates oficiais da Prefeitura de Barueri.</p>
+            <p>Gerencie suas apresentações institucionais e organize-as livremente ou agrupadas por pastas de trabalho.</p>
         </div>
 
-        <!-- Botão primário com redirecionamento para a tela de criação -->
-        <div class="page-actions">
+        <div class="page-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
             <a href="{{ url_for('apresentacao.criar_apresentacao') }}" class="btn-nova-apresentacao" id="btnHeaderCriar">
                 <i class="bi bi-plus-lg"></i>
                 <span>Nova Apresentação</span>
             </a>
+            <button type="button" id="btnNovoProjeto" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3" style="background: #fff; font-weight: 600;">
+                <i class="bi bi-folder-plus text-primary"></i>
+                <span>Nova Pasta</span>
+            </button>
         </div>
+    </div>
+
+    <!-- MENSAGENS FLASH -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-3" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- ABAS DE ALTERNÂNCIA: SEM PASTAS (TODAS) vs. POR PASTAS -->
+    <div class="view-mode-tabs">
+        <button type="button" class="view-mode-tab active" id="tabApresentacoes" onclick="switchView('apresentacoes')">
+            <i class="bi bi-file-earmark-slides"></i>
+            <span>Todas as Apresentações ({{ apresentacoes|length }})</span>
+        </button>
+        <button type="button" class="view-mode-tab" id="tabPastas" onclick="switchView('pastas')">
+            <i class="bi bi-folder2-open"></i>
+            <span>Visualizar por Pastas ({{ projetos|length }})</span>
+        </button>
     </div>
 
     <!-- BARRA DE FILTROS E PESQUISA -->
@@ -35,22 +159,16 @@
             <input
                 type="text"
                 id="searchInput"
-                placeholder="Buscar por título, projeto ou pasta..."
+                placeholder="Buscar por título ou pasta..."
                 oninput="filterCards()"
             >
         </div>
 
         <select class="filter-select" id="moduloFilter" onchange="filterCards()">
-            <option value="">Todos os Projetos (Pastas)</option>
+            <option value="">Todas as Pastas</option>
             {% for proj in projetos %}
                 <option value="proj-{{ proj.id }}">{{ proj.nome }}</option>
             {% endfor %}
-        </select>
-
-        <select class="filter-select" id="statusFilter" onchange="filterCards()">
-            <option value="">Todos os status</option>
-            <option value="published">Publicada</option>
-            <option value="draft">Rascunho</option>
         </select>
 
         <div class="view-toggle">
@@ -63,205 +181,350 @@
         </div>
     </div>
 
-    <!-- GRID DE APRESENTAÇÕES CONECTADO AO BANCO DE DADOS -->
-    <div class="apresentacoes-grid" id="cardsGrid">
+    <!-- ================================================================
+         SEÇÃO 1: TODAS AS APRESENTAÇÕES (VISUALIZAÇÃO LIVRE SEM PASTAS)
+    ================================================================= -->
+    <div id="sectionApresentacoes">
+        <div class="apresentacoes-grid" id="cardsGridApresentacoes">
 
-        <!-- CARD 1: CARD DE AÇÃO PARA CRIAR NOVA APRESENTAÇÃO -->
-        <a href="{{ url_for('apresentacao.criar_apresentacao') }}" class="card-criar-novo" id="cardCriarNovo">
-            <div class="card-criar-inner">
-                <div class="criar-icon-circle">
-                    <i class="bi bi-plus-lg"></i>
+            <!-- CARD DE AÇÃO: CRIAR NOVA APRESENTAÇÃO -->
+            <a href="{{ url_for('apresentacao.criar_apresentacao') }}" class="card-criar-novo" id="cardCriarNovo">
+                <div class="card-criar-inner">
+                    <div class="criar-icon-circle">
+                        <i class="bi bi-plus-lg"></i>
+                    </div>
+                    <h3>Criar Apresentação</h3>
+                    <p>Monte uma nova apresentação institucional usando os templates homologados de Barueri.</p>
+                    <span class="btn-criar-trigger">
+                        <i class="bi bi-arrow-right"></i> Abrir Criador
+                    </span>
                 </div>
-                <h3>Criar Apresentação</h3>
-                <p>Clique aqui para montar uma nova apresentação selecionando um projeto e templates homologados.</p>
-                <span class="btn-criar-trigger">
-                    <i class="bi bi-arrow-right"></i> Abrir Criador
-                </span>
-            </div>
-        </a>
+            </a>
 
-        <!-- CARDS DINÂMICOS DO BANCO DE DADOS (MÁXIMO 5 VISÍVEIS POR VEZ) -->
-        {% for ap in apresentacoes %}
-            {% set cor_tema = ap.projeto.capa_uri if (ap.projeto and ap.projeto.capa_uri and ap.projeto.capa_uri.startswith('#')) else '#0d6efd' %}
-            {% set qtd_slides = ap.slides|length %}
-            {% set status_ap = 'published' if qtd_slides > 0 else 'draft' %}
-            {% set dono_ap = ap.projeto.dono if (ap.projeto and ap.projeto.dono) else current_user %}
-            {% set nome_pasta = ap.projeto.nome if ap.projeto else 'Projeto Geral' %}
+            <!-- CARDS DINÂMICOS DE APRESENTAÇÕES -->
+            {% for ap in apresentacoes %}
+                {% set cor_tema = (ap.projeto.capa_uri if ap.projeto else '') | cor_pasta %}
+                {% set qtd_slides = (ap.slides or [])|length %}
+                {% set dono_ap = ap.projeto.dono if (ap.projeto and ap.projeto.dono) else current_user %}
+                {% set nome_pasta = ap.projeto.nome if ap.projeto else 'Pasta Geral' %}
 
-            {# Busca eventual subtítulo preenchido no primeiro slide da apresentação #}
-            {% set ns = namespace(subtitulo_capa='') %}
-            {% if ap.slides %}
-                {% for campo in ap.slides[0].campos %}
-                    {% if campo.chave_campo == 'subtitulo' and campo.valor_manual %}
-                        {% set ns.subtitulo_capa = campo.valor_manual %}
-                    {% endif %}
-                {% endfor %}
-            {% endif %}
-
-            <article
-                class="ap-card-item"
-                data-status="{{ status_ap }}"
-                data-modulo="proj-{{ ap.projeto_id }}"
-                data-title="{{ ap.nome }} {{ nome_pasta }} {{ ns.subtitulo_capa }}"
-                {% if loop.index > 5 %}style="display: none;"{% endif %}
-            >
-                <!-- TOPO COLORIDO COM A COR DO PROJETO / PASTA DO BANCO -->
-                <div class="card-thumb" style="background: linear-gradient(135deg, {{ cor_tema }} 0%, #07194f 135%);">
-                    <div class="thumb-mockup">
-                        <div class="thumb-badge-tag">
-                            <i class="bi bi-folder2-open"></i> {{ nome_pasta }}
-                        </div>
-                        <div class="mockup-elements">
-                            <div class="mock-metric">
-                                <span class="mock-val">{{ qtd_slides }}</span>
-                                <span class="mock-lbl">{{ 'Slide configurado' if qtd_slides == 1 else 'Slides configurados' }}</span>
+                <article
+                    class="ap-card-item"
+                    data-status="active"
+                    data-modulo="proj-{{ ap.projeto_id }}"
+                    data-title="{{ ap.nome }} {{ nome_pasta }}"
+                >
+                    <div class="card-thumb" style="background: linear-gradient(135deg, {{ cor_tema }} 0%, #07194f 135%);">
+                        <div class="thumb-mockup">
+                            <div class="thumb-badge-tag">
+                                <i class="bi bi-folder2-open"></i> {{ nome_pasta }}
                             </div>
-                            <div class="mock-bars">
-                                <span style="height: 45%;"></span>
-                                <span style="height: 75%;"></span>
-                                <span style="height: 95%;"></span>
+                            <div class="mockup-elements">
+                                <div class="mock-metric">
+                                    <span class="mock-val">{{ qtd_slides }}</span>
+                                    <span class="mock-lbl">{{ 'Slide configurado' if qtd_slides == 1 else 'Slides configurados' }}</span>
+                                </div>
+                                <div class="mock-bars">
+                                    <span style="height: 45%;"></span>
+                                    <span style="height: 75%;"></span>
+                                    <span style="height: 95%;"></span>
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    <div class="card-body-ap">
+                        <div class="card-meta-top">
+                            <span class="badge-modulo" style="background: {{ cor_tema }}18; color: {{ cor_tema }}; border: 1px solid {{ cor_tema }}30;">
+                                {{ nome_pasta }}
+                            </span>
+                            <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">
+                                <i class="bi bi-layers me-1"></i>{{ qtd_slides }} {{ 'slide' if qtd_slides == 1 else 'slides' }}
+                            </span>
+                        </div>
+
+                        <h5 class="card-title">{{ ap.nome }}</h5>
+                        <p class="card-desc">
+                            Apresentação institucional organizada em <strong>{{ nome_pasta }}</strong>.
+                        </p>
+
+                        <div class="card-creator">
+                            <div class="creator-avatar" style="background: {{ cor_tema }}; color: #ffffff;">
+                                {{ dono_ap.iniciais if dono_ap and dono_ap.iniciais else 'CB' }}
+                            </div>
+                            <div class="creator-info">
+                                <div class="creator-name">{{ dono_ap.nome if dono_ap and dono_ap.nome else 'Servidor Barueri' }}</div>
+                                <div class="creator-date">
+                                    <i class="bi bi-clock"></i>
+                                    {% if ap.data_criacao %}
+                                        Criado em {{ ap.data_criacao.strftime('%d/%m/%Y') }}
+                                    {% else %}
+                                        Salvo recentemente
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer-ap" style="display:flex; gap:6px;">
+                            <a href="{{ url_for('apresentacao.visualizar_publico', id=ap.id) }}" target="_blank" class="btn-card-action secondary" style="background:#10b981; color:#fff; border:none; flex:1;" title="Apresentar em Tela Cheia">
+                                <i class="bi bi-play-fill"></i> Apresentar
+                            </a>
+                            <button type="button" class="btn-card-action" onclick="cbCopiarLink(event, '{{ url_for('apresentacao.visualizar_publico', id=ap.id, _external=True) }}')" title="Copiar link público sem login" style="flex:0 0 auto; background:#eff6ff; color:#0052ff; border:1px solid #bfdbfe; padding:6px 10px;">
+                                <i class="bi bi-share"></i>
+                            </button>
+                            <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn-card-action" style="flex:1;" title="Editar no Criador">
+                                <i class="bi bi-pencil-square"></i> Editar
+                            </a>
+                            <button type="button" class="btn-card-action btn-delete-apresentacao" data-id="{{ ap.id }}" data-nome="{{ ap.nome }}" onclick="excluirApresentacaoBtn(event, this)" style="flex:0 0 auto; background:#fff0f2; color:#e11d48; border:1px solid #ffe4e6; padding:6px 10px;" title="Excluir Apresentação">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- ================================================================
+         SEÇÃO 2: VISUALIZAR POR PASTAS (MIGRADA DA ANTIGA TELA /projetos)
+    ================================================================= -->
+    <div id="sectionPastas" style="display: none;">
+        <div class="apresentacoes-grid" id="cardsGrid">
+            {% for proj in projetos %}
+            {% set cor_pasta = proj.capa_uri | cor_pasta %}
+            <article class="ap-card-item" data-status="active" data-title="{{ proj.nome }} {{ proj.descricao or '' }}">
+                <div class="card-thumb" style="align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, {{ cor_pasta }} 0%, #07194f 140%);">
+                    <i class="bi bi-folder-fill" style="font-size: 3.6rem; color: rgba(255,255,255,0.95); filter: drop-shadow(0 6px 12px rgba(0,0,0,0.18));"></i>
                 </div>
 
-                <!-- CORPO DO CARD -->
                 <div class="card-body-ap">
                     <div class="card-meta-top">
-                        <span class="badge-modulo" style="background: {{ cor_tema }}18; color: {{ cor_tema }}; border: 1px solid {{ cor_tema }}30;">
-                            {{ nome_pasta }}
+                        <span class="badge-modulo" style="background: {{ cor_pasta }}18; color: {{ cor_pasta }}; border: 1px solid {{ cor_pasta }}30;">Pasta</span>
+                        <span style="color: #64748b; font-weight: 600; font-size: 0.78rem;">
+                            <i class="bi bi-file-earmark-slides me-1"></i> {{ proj.apresentacoes|length }} Apresentação(ões)
                         </span>
+                    </div>
 
-                        {% if status_ap == 'published' %}
-                            <span class="badge-status published">
-                                <i class="bi bi-check-circle-fill"></i> Publicada
+                    <h5 class="card-title mb-1">{{ proj.nome }}</h5>
+                    <p class="card-desc mb-2">{{ proj.descricao or 'Pasta pessoal de apresentações institucionais.' }}</p>
+
+                    <div class="pasta-apresentacoes-box">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-semibold text-muted text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
+                                Conteúdo da pasta:
                             </span>
+                            <a href="{{ url_for('apresentacao.criar_apresentacao', projeto_id=proj.id) }}" class="small text-primary text-decoration-none fw-semibold" title="Criar nova apresentação nesta pasta">
+                                <i class="bi bi-plus"></i> Nova
+                            </a>
+                        </div>
+
+                        {% if proj.apresentacoes %}
+                            <div class="list-unstyled mb-0">
+                                {% for ap in proj.apresentacoes[:3] %}
+                                <div class="pasta-apresentacao-item">
+                                    <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" title="{{ ap.nome }}">
+                                        <i class="bi bi-file-earmark-slides text-primary"></i>
+                                        <span>{{ ap.nome }}</span>
+                                    </a>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="pasta-badge-count">{{ ap.slides|length }} slides</span>
+                                        <a href="{{ url_for('apresentacao.visualizar_publico', id=ap.id) }}" target="_blank" class="btn btn-sm btn-light p-1 px-2 border text-success" title="Apresentar em Tela Cheia">
+                                            <i class="bi bi-play-fill" style="font-size: 11px;"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-light p-1 px-2 border text-primary" onclick="cbCopiarLink(event, '{{ url_for('apresentacao.visualizar_publico', id=ap.id, _external=True) }}')" title="Copiar link público">
+                                            <i class="bi bi-share" style="font-size: 10px;"></i>
+                                        </button>
+                                        <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn btn-sm btn-light p-1 px-2 border" title="Editar Apresentação">
+                                            <i class="bi bi-pencil" style="font-size: 10px;"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-light p-1 px-2 border text-danger btn-delete-apresentacao" data-id="{{ ap.id }}" data-nome="{{ ap.nome }}" onclick="excluirApresentacaoBtn(event, this)" title="Excluir Apresentação">
+                                            <i class="bi bi-trash" style="font-size: 10px;"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            {% if proj.apresentacoes|length > 3 %}
+                            <div class="text-center mt-2">
+                                <button type="button" class="btn btn-link btn-sm text-primary text-decoration-none p-0 btn-ver-projeto" data-proj-id="{{ proj.id }}" data-proj-nome="{{ proj.nome }}" style="font-size: 12px; font-weight: 600;">
+                                    Ver todas as {{ proj.apresentacoes|length }} apresentações desta pasta →
+                                </button>
+                            </div>
+                            {% endif %}
                         {% else %}
-                            <span class="badge-status draft">
-                                <i class="bi bi-pencil"></i> Rascunho
-                            </span>
+                            <div class="text-center py-2 px-2 text-muted small bg-light rounded-2 border border-dashed" style="font-size: 12px;">
+                                Nenhuma apresentação salva nesta pasta ainda.
+                            </div>
                         {% endif %}
                     </div>
 
-                    <h5 class="card-title">{{ ap.nome }}</h5>
-                    <p class="card-desc">
-                        {{ ns.subtitulo_capa or ap.projeto.descricao or 'Apresentação institucional vinculada ao projeto ' ~ nome_pasta ~ '.' }}
-                    </p>
-
-                    <div class="card-creator">
-                        <div class="creator-avatar" style="background: {{ cor_tema }};">
-                            {{ dono_ap.iniciais if dono_ap and dono_ap.iniciais else 'CB' }}
-                        </div>
-                        <div class="creator-info">
-                            <div class="creator-name">{{ dono_ap.nome if dono_ap and dono_ap.nome else 'Servidor Barueri' }}</div>
-                            <div class="creator-date">
-                                <i class="bi bi-clock"></i>
-                                {% if ap.data_criacao %}
-                                    Criado em {{ ap.data_criacao.strftime('%d/%m/%Y') }}
-                                {% else %}
-                                    Salvo recentemente
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card-footer-ap">
-                        <a href="{{ url_for('apresentacao.editar_apresentacao', id=ap.id) }}" class="btn-card-action" title="Editar no Criador">
-                            <i class="bi bi-pencil-square"></i> Editar
-                        </a>
-                        <a href="{{ url_for('iniciar_apresentacao.iniciar_apresentacao') }}" class="btn-card-action secondary" title="Apresentar">
-                            <i class="bi bi-play-fill"></i> Iniciar
-                        </a>
+                    <div class="card-footer-ap mt-3" style="display:flex; gap:8px;">
+                        <button type="button" class="btn-card-action btn-ver-projeto"
+                                data-proj-id="{{ proj.id }}"
+                                data-proj-nome="{{ proj.nome }}"
+                                style="background: #0052ff; color: white; border: none; flex: 1;">
+                            <i class="bi bi-folder2-open"></i> Abrir Pasta
+                        </button>
+                        <button type="button" class="btn-card-action btn-editar-projeto"
+                                data-proj-id="{{ proj.id }}"
+                                data-proj-nome="{{ proj.nome }}"
+                                data-proj-desc="{{ proj.descricao }}"
+                                data-proj-cor="{{ cor_pasta }}"
+                                style="background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; flex: 0 0 auto;"
+                                title="Editar Pasta">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn-card-action btn-delete-projeto btn-delete-projeto-real"
+                                data-proj-id="{{ proj.id }}"
+                                data-proj-nome="{{ proj.nome }}"
+                                onclick="excluirProjetoBtn(event, this)"
+                                style="background: #fff0f2; color: #e11d48; border: 1px solid #ffe4e6; flex: 0 0 auto;"
+                                title="Excluir Pasta">
+                            <i class="bi bi-trash"></i>
+                        </button>
                     </div>
                 </div>
             </article>
-        {% endfor %}
-
-    </div>
-
-    <!-- BIBLIOTECA DE MODELOS RÁPIDOS DE TEMPLATES HOMOLOGADOS -->
-    <section class="templates-rapidos-section">
-        <div class="section-header-ap">
-            <div>
-                <span class="section-kicker">Biblioteca de Modelos</span>
-                <h2>Começar a partir de um Template Homologado</h2>
-                <p>Clique em qualquer template para abrir o criador já com a estrutura pré-configurada.</p>
+            {% else %}
+            <div class="no-projects-box" style="grid-column: 1 / -1; padding: 48px 24px; text-align: center; background: #ffffff; border-radius: 16px; border: 1px dashed #cbd5e1;">
+                <i class="bi bi-folder-x" style="font-size: 3.5rem; color: #94a3b8; display: block; margin-bottom: 16px;"></i>
+                <h4 style="margin: 0 0 8px 0; color: #1e293b; font-weight: 600;">Nenhuma pasta encontrada</h4>
+                <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 24px;">Crie sua primeira pasta para organizar suas apresentações por tema ou secretaria.</p>
+                <button type="button" onclick="document.getElementById('btnNovoProjeto').click()" class="btn btn-primary" style="background: #0052ff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600;">
+                    <i class="bi bi-folder-plus me-1"></i> Criar Nova Pasta
+                </button>
             </div>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}" class="link-ver-todos">
-                Ver todos os templates <i class="bi bi-arrow-right"></i>
-            </a>
+            {% endfor %}
         </div>
-
-        <div class="templates-cards-row">
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=capa" class="template-quick-card">
-                <div class="quick-card-icon blue"><i class="bi bi-display"></i></div>
-                <div class="quick-card-text">
-                    <strong>Slide de Capa Oficial</strong>
-                    <span>Brasão institucional, data e subtítulo</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=modulos_pilares" class="template-quick-card">
-                <div class="quick-card-icon emerald" style="background: #ecfdf5; color: #059669;"><i class="bi bi-grid-3x3-gap-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Módulos e Pilares</strong>
-                    <span>3 pilares estratégicos ou etapas conceituais</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=indicadores" class="template-quick-card">
-                <div class="quick-card-icon green"><i class="bi bi-123"></i></div>
-                <div class="quick-card-text">
-                    <strong>Indicadores & Métricas</strong>
-                    <span>Cards destacados para metas e números</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=grafico" class="template-quick-card">
-                <div class="quick-card-icon purple"><i class="bi bi-bar-chart-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Gráficos com Chart.js</strong>
-                    <span>Visualização de evolução e dados setoriais</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=imagem_texto" class="template-quick-card">
-                <div class="quick-card-icon orange"><i class="bi bi-layout-split"></i></div>
-                <div class="quick-card-text">
-                    <strong>Imagem + Texto</strong>
-                    <span>Registro fotográfico de obras e entregas</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=apresentador" class="template-quick-card"><div class="quick-card-icon rose"><i class="bi bi-person-badge-fill"></i></div><div class="quick-card-text"><strong>Perfil de Autoridade</strong><span>Foto oficial, biografia e conquistas</span></div><i class="bi bi-chevron-right quick-card-arrow"></i></a>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=encerramento" class="template-quick-card"><div class="quick-card-icon indigo"><i class="bi bi-check2-circle"></i></div><div class="quick-card-text"><strong>Slide de Encerramento</strong><span>Agradecimento e canais oficiais de contato</span></div><i class="bi bi-chevron-right quick-card-arrow"></i></a>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=mapa" class="template-quick-card">
-                <div class="quick-card-icon teal"><i class="bi bi-geo-alt-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Mapa Interativo</strong>
-                    <span>Mapeamento territorial e pins por bairro</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-            <a href="{{ url_for('apresentacao.criar_apresentacao') }}?template=video" class="template-quick-card">
-                <div class="quick-card-icon red" style="background: #fee2e2; color: #ef4444;"><i class="bi bi-play-btn-fill"></i></div>
-                <div class="quick-card-text">
-                    <strong>Vídeo em Tela Cheia</strong>
-                    <span>Player de vídeo institucional sem bordas</span>
-                </div>
-                <i class="bi bi-chevron-right quick-card-arrow"></i>
-            </a>
-        </div>
-    </section>
+    </div>
 
 </div>
 
-{% block extra_js %}
-<script src="{{ url_for('static', filename='js/apresentacao.js') }}?v=1.0"></script>
+<!-- MODAL VER APRESENTAÇÕES E ACERVO DA PASTA -->
+<div id="modalVerApresentacoes" class="projetos-modal-overlay">
+    <div class="projetos-modal" style="max-width: 640px;">
+        <div class="modal-header-proj">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-folder2-open text-primary fs-4"></i>
+                <h2 id="modalVerProjTitulo" style="margin: 0; font-size: 1.25rem;">Apresentações da Pasta</h2>
+            </div>
+            <button type="button" class="btn-close-modal" id="btnCloseVerModal"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body-proj p-0">
+            <div style="display: flex; border-bottom: 1px solid #e2e8f0; padding: 0 20px; background: #fff; gap: 16px;">
+                <button type="button" id="tabBtnVerApresentacoes" style="padding: 10px 4px; border: none; background: none; font-weight: 600; font-size: 0.88rem; color: #0052ff; border-bottom: 2px solid #0052ff; cursor: pointer;">
+                    <i class="bi bi-file-earmark-slides me-1"></i> Apresentações Salvas
+                </button>
+                <button type="button" id="tabBtnVerAcervo" style="padding: 10px 4px; border: none; background: none; font-weight: 500; font-size: 0.88rem; color: #64748b; border-bottom: 2px solid transparent; cursor: pointer;">
+                    <i class="bi bi-folder-symlink me-1"></i> Acervo Compartilhado da Pasta
+                </button>
+            </div>
+            <div style="padding: 16px 20px;">
+                <div id="painelVerApresentacoes">
+                    <p class="text-muted small mb-3">Veja abaixo todas as apresentações salvas nesta pasta:</p>
+                    <div id="modalApresentacoesConteudo" class="modal-apresentacoes-list"></div>
+                </div>
+                <div id="painelVerAcervo" style="display: none;">
+                    <p class="text-muted small mb-2">Slides e mídias compartilhados entre as apresentações desta pasta:</p>
+                    <div id="modalAcervoPastaConteudo" class="modal-apresentacoes-list" style="max-height: 340px; overflow-y: auto;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer-proj d-flex justify-content-between">
+            <a href="#" id="modalBtnCriarNestaPasta" class="btn btn-primary d-inline-flex align-items-center gap-2 rounded-3 text-decoration-none" style="background: #0052ff; border: none; font-size: 0.9rem;">
+                <i class="bi bi-plus-lg"></i> Nova Apresentação nesta Pasta
+            </a>
+            <button type="button" class="btn btn-light rounded-3 text-secondary" id="btnFecharVerModal">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR PASTA -->
+<div id="modalEditarProjeto" class="projetos-modal-overlay">
+    <div class="projetos-modal">
+        <form method="POST" id="formEditarProjeto">
+            <div class="modal-header-proj">
+                <h2>Editar Pasta</h2>
+                <button type="button" class="btn-close-modal" id="btnCloseEditarModal"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body-proj">
+                <div class="form-group-proj">
+                    <label for="inputEditNomeProjeto">Nome da Pasta *</label>
+                    <input type="text" name="nome" id="inputEditNomeProjeto" required>
+                </div>
+                <div class="form-group-proj">
+                    <label for="inputEditDescProjeto">Descrição Opcional</label>
+                    <input type="text" name="descricao" id="inputEditDescProjeto">
+                </div>
+                <div class="form-group-proj">
+                    <label for="inputEditCorProjeto">Cor da Pasta</label>
+                    <input type="color" name="cor" id="inputEditCorProjeto" value="#0052ff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;">
+                </div>
+            </div>
+            <div class="modal-footer-proj">
+                <button type="button" class="btn-cancel-proj" id="btnCancelEditarModal">Cancelar</button>
+                <button type="submit" class="btn-save-proj" id="btnSaveEditarProjeto">Salvar Alterações</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NOVA PASTA -->
+<div id="modalNovoProjeto" class="projetos-modal-overlay">
+    <div class="projetos-modal">
+        <form method="POST" action="{{ url_for('projetos.criar_projeto') }}">
+            <div class="modal-header-proj">
+                <h2>Nova Pasta</h2>
+                <button type="button" class="btn-close-modal" id="btnCloseModal"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body-proj">
+                <div class="form-group-proj">
+                    <label for="inputNomeProjeto">Nome da Pasta *</label>
+                    <input type="text" name="nome" id="inputNomeProjeto" placeholder="Ex: Secretaria de Saúde - Reuniões 2026" required>
+                </div>
+                <div class="form-group-proj">
+                    <label for="inputDescProjeto">Descrição Opcional</label>
+                    <input type="text" name="descricao" id="inputDescProjeto" placeholder="Ex: Apresentações mensais e prestação de contas">
+                </div>
+                <div class="form-group-proj">
+                    <label for="inputCorProjeto">Cor da Pasta</label>
+                    <input type="color" name="cor" id="inputCorProjeto" value="#0052ff" style="width: 100%; height: 40px; padding: 2px; cursor: pointer;">
+                </div>
+            </div>
+            <div class="modal-footer-proj">
+                <button type="button" class="btn-cancel-proj" id="btnCancelModal">Cancelar</button>
+                <button type="submit" class="btn-save-proj" id="btnSaveProjeto">Criar Pasta</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- DADOS RELACIONAIS SERIALIZADOS PARA OS MODAIS DE PASTAS -->
+<script id="dadosProjetosEApresentacoes" type="application/json">
+{
+    {% for proj in projetos %}
+    "{{ proj.id }}": {
+        "nome": {{ proj.nome | tojson }},
+        "apresentacoes": [
+            {% for ap in proj.apresentacoes %}
+            {
+                "id": {{ ap.id }},
+                "nome": {{ ap.nome | tojson }},
+                "slides_count": {{ ap.slides | length }},
+                "data_criacao": {{ (ap.data_criacao.strftime('%d/%m/%Y') if ap.data_criacao else 'Recente') | tojson }},
+                "editar_url": {{ url_for('apresentacao.editar_apresentacao', id=ap.id) | tojson }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ]
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+}
+</script>
+
 {% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin_projetos.js') }}?v=4.1"></script>
 {% endblock %}

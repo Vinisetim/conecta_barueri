@@ -11,11 +11,14 @@
 ```text
 [INSTRUÇÃO DE INICIALIZAÇÃO DE CONTEXTO - CONECTA BARUERI]
 Você é o assistente de desenvolvimento do projeto Conecta Barueri.
-Este documento (PDD v2.0) estabelece a arquitetura, regras de negócio e limites de escopo.
+Este documento estabelece a arquitetura, regras de negócio e limites de escopo definitivos.
 Regras absolutas:
 1. NÃO gere código de produção antes de entender a funcionalidade e validar os arquivos afetados.
 2. NÃO sugira ou implemente Dash, React, Vue ou Analytics.
-3. RESPEITE a hierarquia relacional: Usuario -> Projeto -> Apresentacao -> Slide -> Template -> CampoPreenchido.
+3. RESPEITE a separação conceitual:
+   - `Pasta` (apresentacao.pasta): organizador pessoal de apresentações do usuário.
+   - `Projeto` (apresentacao.projeto): iniciativa municipal oficial do CIT com Kit Modular de 2 a 3 slides.
+   - `Apresentacao` (apresentacao.apresentacao): deck do usuário contendo slides ordenados.
 4. MANTENHA o login atual (Flask-Login + Bcrypt) 100% funcional.
 5. RESPEITE a convenção do url_for() para Blueprints.
 Confirme a leitura e aguarde instruções.
@@ -34,10 +37,11 @@ Plataforma corporativa Flask/PostgreSQL de geração de apresentações instituc
 | :--- | :--- | :--- |
 | **Editor de Slides por Templates Fixos** | ✅ PERMITIDO / OBRIGATÓRIO | Implementar via formulários WTForms e Jinja2 |
 | **Preenchimento Manual de Campos** | ✅ PERMITIDO / OBRIGATÓRIO | Foco primário de persistência no banco |
-| **Reuso de Mídias (Mesmo Projeto)** | ✅ PERMITIDO | FK entre `CampoPreenchido` do mesmo `Projeto` |
-| **Slots Flexíveis (ODS, QR Code, Logo)** | ✅ PERMITIDO | Renderizar via Seletor Matricial 3×3 de posições fixas (proibido drag-and-drop livre) |
+| **Reuso de Mídias (Mesma Pasta)** | ✅ PERMITIDO | FK entre `CampoPreenchido` de apresentações da mesma `Pasta` |
+| **Kits Modulares de Projetos CIT** | ✅ PERMITIDO / OBRIGATÓRIO | Importação em lote dos 2 a 3 slides mestre da tabela `Projeto` |
+| **Slots Flexíveis (ODS, QR Code, Logo)** | ✅ PERMITIDO | Renderizar via Seletor de Quadrantes fixos (proibido drag-and-drop livre) |
 | **Editor Drag-and-Drop / Layout Livre** | 🚫 PROIBIDO | JAMAIS gerar JS para movimentação livre de elementos |
-| **Colaboradores (Editor / Visualizador)** | 🚫 FORA DO MVP (Roadmap Pós-MVP) | No MVP, apenas o criador (`usuario_id`) acessa seu projeto. NÃO criar tabelas/lógica de colaboradores agora. |
+| **Colaboradores (Editor / Visualizador)** | 🚫 FORA DO MVP (Roadmap Pós-MVP) | No MVP, apenas o criador (`usuario_id`) acessa seu deck. NÃO criar tabelas de colaboradores agora. |
 | **Dash (Python/Plotly)** | 🚫 PROIBIDO / DESCARTADO | Usar exclusivamente Chart.js no client-side |
 | **Analytics (Cliques, tempo por slide)** | 🚫 PROIBIDO | JAMAIS criar rotas/tabelas de métricas de uso |
 | **Hierarquia de 7 Papéis (CIT)** | 🚫 PROIBIDO | Manter estritamente `admin=True` e `admin=False` |
@@ -64,8 +68,8 @@ frontend:
 database:
   engine: "PostgreSQL"
   schemas:
-    login: ["usuario", "senha"]
-    apresentacao: ["projeto", "apresentacao", "slide", "template", "campo_preenchido", "slot_flexivel", "ods", "apresentador", "indicador"]
+    login: ["usuario", "senhas"]
+    apresentacao: ["pasta", "apresentacao", "projeto", "slide", "templates", "campo_preenchido", "slot_flexivel", "ods", "apresentador", "indicador"]
 ```
 
 ---
@@ -77,27 +81,30 @@ database:
 ### 3.1. Mapeamento de Entidades SQLAlchemy
 
 **Definições Conceituais das Entidades:**
-- **`Projeto` (Pasta Temática):** Entidade agregadora e pasta temática de um assunto/secretaria (ex: "Saúde 2026"). Possui nome, descrição, imagem de capa e pertence a um dono (`usuario_id`). Delimita o escopo de reuso de arquivos de mídia (imagens/vídeos). Contém **1 ou N Apresentações**.
-- **`Apresentacao` (Arquivo de Slides):** O arquivo de apresentação em si, renderizável em tela cheia. Pertence obrigatoriamente a um `projeto_id`. É composto por **1 ou N Slides** ordenados. Permite que um mesmo projeto tenha múltiplas versões (ex: versão técnica interna vs versão resumida pública).
+- **`Pasta` (apresentacao.pasta):** Diretório pessoal de organização do usuário (`usuario_id`). Agrupa e organiza apresentações.
+- **`Apresentacao` (apresentacao.apresentacao):** O arquivo de apresentação em si, renderizável em tela cheia. Vinculada a uma `pasta_id`. É composta por **1 ou N Slides** ordenados.
+- **`Projeto` (apresentacao.projeto):** Iniciativa Municipal Oficial do CIT de Barueri (ex: *Metaverso*, *Barueri Sem Papel*). Possui foto oficial, resumo, destaques e benefícios ingeridos do Portal SIT. Contém **2 a 3 Slides mestres** que formam o Kit Modular.
+- **`Apresentador` (apresentacao.apresentador):** Catálogo compartilhado de autoridades e secretários com foto recortada, bio e marcos.
 
 ```text
 login.usuario (id, nome, email, admin, status)
      │ 1:1
-login.senha (usuario_id FK, senha_hash)
+login.senhas (usuario_id FK, senha)
      │ 1:N
-apresentacao.projeto (id, usuario_id FK, nome, descricao, capa_url)
+apresentacao.pasta (id, usuario_id FK, nome, descricao, capa_uri)
      │ 1:N
-apresentacao.apresentacao (id, projeto_id FK, nome, categoria_id FK, data_criacao)
+apresentacao.apresentacao (id, pasta_id FK, nome, data_criacao)
      │ 1:N
-apresentacao.slide (id, apresentacao_id FK, ordem INT, template_id FK, alinhamento_texto, estilo_fundo, filtro_fundo, cabecalho_ativo)
+apresentacao.slide (id, apresentacao_id FK [nullable], projeto_id FK [nullable], ordem INT, template_id FK, alinhamento_texto, estilo_fundo, filtro_fundo, cabecalho_ativo)
      │ 1:N
-     ├── apresentacao.template (id PK, nome, codigo, descricao) [Lookup estática dos 8 templates homologados]
+     ├── apresentacao.templates (id PK, nome, codigo, descricao) [10 templates homologados]
      ├── apresentacao.campo_preenchido (id, slide_id FK, chave_campo, tipo_fonte, valor_manual, indicador_id FK, campo_origem_id FK, tamanho_texto, cor_texto, fonte)
      └── apresentacao.slot_flexivel (id, slide_id FK, tipo_elemento, posicao_matriz, config_json)
 
-apresentacao.ods (id PK, numero UNIQUE INT, titulo, descricao, icone_url, cor_hex) [Catálogo estático de apoio aos slots flexíveis]
-apresentacao.apresentador (id PK, criado_por_id FK opcional, nome, cargo, biografia, foto_url, topicos JSON, midias_extras JSON) [Catálogo institucional global de autoridades e palestrantes]
-apresentacao.indicador (id PK, secretaria, nome_metrica, valor_numerico, unidade_medida, data_atualizacao, historico_json JSON) [Mock Engine de dados tratados municipais de Barueri]
+apresentacao.projeto (id PK, slug, nome, secretaria_principal, resumo, foto_url, destaques JSON, beneficios JSON, status_operacional, ods_vinculados JSON)
+apresentacao.ods (id PK, numero UNIQUE INT, titulo, descricao, icone_url, cor_hex)
+apresentacao.apresentador (id PK, criado_por_id FK opcional, nome, cargo, biografia, foto_url, topicos JSON, midias_extras JSON)
+apresentacao.indicador (id PK, secretaria, nome_metrica, valor_numerico, unidade_medida, data_atualizacao, historico_json JSON)
 ```
 
 ### 3.2. Regra das 3 Origens do `CampoPreenchido`
@@ -130,6 +137,11 @@ apresentacao.indicador (id PK, secretaria, nome_metrica, valor_numerico, unidade
 | **`apresentacao`** | `apresentacao` | `id` (PK), `projeto_id` (FK `projeto.id`), `nome`, `categoria_id` (FK opcional), `data_criacao` (TIMESTAMP) | Arquivo de apresentação executável. Contém múltiplos slides ordenados. Pertence a 1 projeto. |
 | **`slide`** | `apresentacao` | `id` (PK), `apresentacao_id` (FK `apresentacao.id`), `template_id` (FK `template.id`), `ordem` (INT), `alinhamento_texto`, `filtro_fundo`, `estilo_fundo`, `cabecalho_ativo` | Página individual. Controla ordenação, enquadramento de plano de fundo e barra de cabeçalho. |
 | **`template`** | `apresentacao` | `id` (PK), `nome`, `codigo` (UNIQUE VARCHAR 50), `descricao` | Tabela de referência/lookup estática com os 8 templates homologados (`capa`, `imagem_texto`, `indicadores`, `grafico`, `mapa`, `video`, `apresentador`, `encerramento`). |
+| **`campo_preenchido`** | `apresentacao` | `id` (PK), `slide_id` (FK `slide.id`), `chave_campo`, `tipo_fonte`, `valor_manual`, `indicador_id` (FK), `campo_origem_id` (FK), `tamanho_texto`, `cor_texto`, `fonte` | Modelo EAV. Armazena conteúdos dos slots, reuso de mídias e formatação tipográfica individual (`tamanho_texto`, `cor_texto`, `fonte`). |
+| **`slot_flexivel`** | `apresentacao` | `id` (PK), `slide_id` (FK `slide.id`), `tipo_elemento`, `posicao_matriz`, `config_json` (JSON) | Elementos sobrepostos (ODS, QR Code gerado em tempo real por URL, logos/bandeiras) ancorados na matriz 3×3. |
+| **`ods`** | `apresentacao` | `id` (PK), `numero` (UNIQUE INT 1-17), `titulo` (VARCHAR 150), `descricao` (TEXT), `icone_url` (VARCHAR 255), `cor_hex` (VARCHAR 10) | Catálogo oficial dos 17 Objetivos de Desenvolvimento Sustentável da ONU. Alimenta os badges dos slots flexíveis. Populada via seed. |
+| **`apresentador`** | `apresentacao` | `id` (PK), `criado_por_id` (FK opcional `usuario.id`), `nome`, `cargo`, `biografia`, `foto_url`, `topicos` (JSON), `midias_extras` (JSON) | Catálogo institucional COMPARTILHADO e GLOBAL de autoridades e secretários de Barueri. Visível para todos no template de Perfil/Bio. |
+| **`indicador`** | `apresentacao` | `id` (PK), `secretaria` (VARCHAR 100), `nome_metrica` (VARCHAR 150), `valor_numerico` (FLOAT), `unidade_medida` (VARCHAR 30), `data_atualizacao`, `historico_json` (JSON) | Mock Engine de indicadores tratados municipais de Barueri para preenchimento dinâmico de cards e gráficos Chart.js. |
 | **`campo_preenchido`** | `apresentacao` | `id` (PK), `slide_id` (FK `slide.id`), `chave_campo`, `tipo_fonte`, `valor_manual`, `indicador_id` (FK), `campo_origem_id` (FK), `tamanho_texto`, `cor_texto`, `fonte` | Modelo EAV. Armazena conteúdos dos slots, reuso de mídias e formatação tipográfica individual (`tamanho_texto`, `cor_texto`, `fonte`). |
 | **`slot_flexivel`** | `apresentacao` | `id` (PK), `slide_id` (FK `slide.id`), `tipo_elemento`, `posicao_matriz`, `config_json` (JSON) | Elementos sobrepostos (ODS, QR Code gerado em tempo real por URL, logos/bandeiras) ancorados na matriz 3×3. |
 | **`ods`** | `apresentacao` | `id` (PK), `numero` (UNIQUE INT 1-17), `titulo` (VARCHAR 150), `descricao` (TEXT), `icone_url` (VARCHAR 255), `cor_hex` (VARCHAR 10) | Catálogo oficial dos 17 Objetivos de Desenvolvimento Sustentável da ONU. Alimenta os badges dos slots flexíveis. Populada via seed. |

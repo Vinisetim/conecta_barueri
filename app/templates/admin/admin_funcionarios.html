@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-Funcionários | Conecta Barueri
+Usuários | Conecta Barueri
 {% endblock %}
 
 {% block extra_css %}
@@ -9,6 +9,40 @@ Funcionários | Conecta Barueri
     rel="stylesheet"
     href="{{ url_for('static', filename='css/admin/funcionarios.css') }}"
 >
+<style>
+    .user-equipe-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background: #eaf2ff;
+        color: #0052ff;
+        margin: 2px 4px 2px 0;
+    }
+    .user-equipes-checklist {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 140px;
+        overflow-y: auto;
+        padding: 10px 12px;
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+        background: #f8fafc;
+    }
+    .user-equipes-checklist label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: #1e293b;
+        cursor: pointer;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -19,8 +53,8 @@ Funcionários | Conecta Barueri
     <header class="funcionarios-header">
 
         <div>
-            <h1>Funcionários</h1>
-            <p>Gerencie os funcionários da plataforma</p>
+            <h1>Usuários</h1>
+            <p>Gerencie os usuários cadastrados na plataforma, seus perfis de acesso e vínculos de equipes</p>
         </div>
 
     </header>
@@ -33,9 +67,9 @@ Funcionários | Conecta Barueri
             <i class="bi bi-search"></i>
 
             <input
-                id="pesquisaFuncionario"
+                id="pesquisaUsuario"
                 type="text"
-                placeholder="Pesquisar funcionário por nome ou e-mail..."
+                placeholder="Pesquisar usuário por nome, e-mail ou equipe..."
             >
 
         </div>
@@ -62,8 +96,8 @@ Funcionários | Conecta Barueri
             id="btnAdicionar"
             class="funcionarios-add"
             type="button"
-            title="Adicionar novo funcionário"
-            aria-label="Adicionar funcionário"
+            title="Adicionar novo usuário"
+            aria-label="Adicionar usuário"
         >
             <i class="bi bi-plus-lg"></i>
         </button>
@@ -80,17 +114,17 @@ Funcionários | Conecta Barueri
                 <thead>
 
                     <tr>
-                        <th>Funcionário</th>
+                        <th>Usuário</th>
                         <th>E-mail</th>
                         <th>Perfil</th>
-                        <th>Projetos / Pastas</th>
+                        <th>Equipes</th>
                         <th>Status</th>
                         <th>Ações</th>
                     </tr>
 
                 </thead>
 
-                <tbody id="funcionariosBody">
+                <tbody id="usuariosBody">
                     {% for u in usuarios[:5] %}
                     <tr>
                         <td>
@@ -109,10 +143,14 @@ Funcionários | Conecta Barueri
                         </td>
 
                         <td>
-                            {% if u.projetos %}
-                                {{ u.projetos|length }} pasta(s): {{ u.projetos[:2] | map(attribute='nome') | join(', ') }}
+                            {% if u.vinculos_equipe %}
+                                {% for v in u.vinculos_equipe %}
+                                    {% if v.equipe %}
+                                    <span class="user-equipe-badge">{{ v.equipe.nome }}</span>
+                                    {% endif %}
+                                {% endfor %}
                             {% else %}
-                                Sem pastas
+                                <span style="color:#94a3b8;">Sem equipe</span>
                             {% endif %}
                         </td>
 
@@ -126,8 +164,8 @@ Funcionários | Conecta Barueri
                             <button
                                 class="func-btn-edit"
                                 type="button"
-                                onclick="editarFuncionario({{ u.id }})"
-                                title="Editar funcionário"
+                                onclick="editarUsuario({{ u.id }})"
+                                title="Editar usuário"
                             >
                                 <i class="bi bi-pencil"></i>
                             </button>
@@ -135,8 +173,8 @@ Funcionários | Conecta Barueri
                             <button
                                 class="func-btn-delete"
                                 type="button"
-                                onclick="excluirFuncionario({{ u.id }})"
-                                title="Excluir funcionário"
+                                onclick="excluirUsuario({{ u.id }})"
+                                title="Excluir usuário"
                             >
                                 <i class="bi bi-trash"></i>
                             </button>
@@ -144,7 +182,7 @@ Funcionários | Conecta Barueri
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6">Nenhum funcionário encontrado.</td>
+                        <td colspan="6">Nenhum usuário encontrado.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -156,11 +194,11 @@ Funcionários | Conecta Barueri
         <!-- PAGINAÇÃO (MÁXIMO 5 POR ABA) -->
         <div class="funcionarios-pagination">
 
-            <span id="contadorFuncionarios">
-                {{ usuarios|length }} funcionário(s) cadastrado(s)
+            <span id="contadorUsuarios">
+                {{ usuarios|length }} usuário(s) cadastrado(s)
             </span>
 
-            <div class="fontes-pages" id="paginacaoFuncionarios">
+            <div class="fontes-pages" id="paginacaoUsuarios">
                 <a href="#" class="active" onclick="return false;">1</a>
             </div>
 
@@ -170,73 +208,80 @@ Funcionários | Conecta Barueri
 
 </section>
 
-<!-- MODAL DE CRIAÇÃO / EDIÇÃO DE FUNCIONÁRIO -->
-<div id="modalFuncionario" class="func-modal-overlay" aria-hidden="true">
+<!-- MODAL DE CRIAÇÃO / EDIÇÃO DE USUÁRIO -->
+<div id="modalUsuario" class="func-modal-overlay" aria-hidden="true">
     <div class="func-modal-box">
         <div class="func-modal-header">
-            <h2 id="modalFuncionarioTitulo">Novo Funcionário</h2>
-            <button type="button" class="func-modal-close" id="btnFecharModalFunc" aria-label="Fechar">
+            <h2 id="modalUsuarioTitulo">Novo Usuário</h2>
+            <button type="button" class="func-modal-close" id="btnFecharModalUser" aria-label="Fechar">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
 
-        <form id="formFuncionario">
-            <input type="hidden" id="funcId" value="">
+        <form id="formUsuario">
+            <input type="hidden" id="userId" value="">
 
             <div class="func-modal-body">
                 <div class="func-form-group">
-                    <label for="funcNome">Nome completo *</label>
+                    <label for="userNome">Nome completo *</label>
                     <input
                         type="text"
-                        id="funcNome"
+                        id="userNome"
                         placeholder="Ex.: Mariana Lima"
                         required
                     >
                 </div>
 
                 <div class="func-form-group">
-                    <label for="funcEmail">E-mail institucional *</label>
+                    <label for="userEmail">E-mail institucional *</label>
                     <input
                         type="email"
-                        id="funcEmail"
+                        id="userEmail"
                         placeholder="Ex.: servidor@barueri.sp.gov.br"
                         required
                     >
                 </div>
 
                 <div class="func-form-group">
-                    <label for="funcSenha" id="labelFuncSenha">Senha de acesso *</label>
+                    <label for="userSenha" id="labelUserSenha">Senha de acesso *</label>
                     <input
                         type="password"
-                        id="funcSenha"
+                        id="userSenha"
                         placeholder="Digite a senha de acesso"
                     >
                 </div>
 
                 <div class="func-form-row">
                     <div class="func-form-group">
-                        <label for="funcPerfil">Perfil no sistema</label>
-                        <select id="funcPerfil">
+                        <label for="userPerfil">Perfil no sistema</label>
+                        <select id="userPerfil">
                             <option value="Editor">Editor</option>
                             <option value="Administrador">Administrador</option>
                         </select>
                     </div>
 
                     <div class="func-form-group">
-                        <label for="funcStatus">Status da conta</label>
-                        <select id="funcStatus">
+                        <label for="userStatus">Status da conta</label>
+                        <select id="userStatus">
                             <option value="Ativo">Ativo</option>
                             <option value="Inativo">Inativo</option>
                         </select>
                     </div>
                 </div>
+
+                <div class="func-form-group">
+                    <label>Equipes vinculadas</label>
+                    <div id="userEquipesChecklist" class="user-equipes-checklist">
+                        <!-- Preenchido dinamicamente com as equipes do banco -->
+                    </div>
+                </div>
             </div>
 
             <div class="func-modal-footer">
-                <button type="button" class="func-btn-cancel" id="btnCancelarModalFunc">
+                <button type="button" class="func-btn-cancel" id="btnCancelarModalUser">
                     Cancelar
                 </button>
-                <button type="submit" class="func-btn-save" id="btnSalvarModalFunc">
+                <button type="submit" class="func-btn-save" id="btnSalvarModalUser">
                     Salvar
                 </button>
             </div>
@@ -245,10 +290,11 @@ Funcionários | Conecta Barueri
 </div>
 
 <script>
-    window.FUNCIONARIOS_DB = {{ (usuarios_json or []) | tojson | safe }};
+    window.USUARIOS_DB = {{ (usuarios_json or []) | tojson | safe }};
+    window.EQUIPES_DISPONIVEIS = {{ (equipes_disponiveis or []) | tojson | safe }};
 </script>
 <script
-    src="{{ url_for('static', filename='js/funcionarios.js') }}"
+    src="{{ url_for('static', filename='js/funcionarios.js') }}?v=2.0"
 ></script>
 
 {% endblock %}

@@ -16,7 +16,7 @@ from app.models import Usuario, Senha
 
 USUARIOS_INICIAIS = [
     {
-        "nome": "Administrador Geral (CIT)",
+        "nome": "Administrador Geral (SIT)",
         "email": "admin@barueri.sp.gov.br",
         "senha_plana": "admin123",
         "admin": True,

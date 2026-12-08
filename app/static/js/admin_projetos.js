@@ -2,39 +2,48 @@
 // ADMIN PROJETOS & APRESENTAÇÕES (GERENCIAMENTO DE PASTAS E ACERVO)
 // ============================================================
 
-// Alternância entre visualização de Pastas e Todas as Apresentações
-function switchView(mode) {
+// Alternância entre visualização de Todas as Apresentações (livre) e por Pastas
+function switchView(mode, updateUrl = true) {
     const secPastas = document.getElementById("sectionPastas");
     const secAps = document.getElementById("sectionApresentacoes");
     const tabPastas = document.getElementById("tabPastas");
     const tabAps = document.getElementById("tabApresentacoes");
+    const moduloFilter = document.getElementById("moduloFilter");
 
-    if (mode === 'apresentacoes') {
-        if (secPastas) secPastas.style.display = 'none';
-        if (secAps) secAps.style.display = 'block';
-        if (tabPastas) tabPastas.classList.remove('active');
-        if (tabAps) tabAps.classList.add('active');
-    } else {
+    if (mode === 'pastas') {
         if (secPastas) secPastas.style.display = 'block';
         if (secAps) secAps.style.display = 'none';
         if (tabPastas) tabPastas.classList.add('active');
         if (tabAps) tabAps.classList.remove('active');
+        if (moduloFilter) moduloFilter.style.display = 'none';
+    } else {
+        if (secPastas) secPastas.style.display = 'none';
+        if (secAps) secAps.style.display = 'block';
+        if (tabPastas) tabPastas.classList.remove('active');
+        if (tabAps) tabAps.classList.add('active');
+        if (moduloFilter) moduloFilter.style.display = '';
+    }
+
+    if (updateUrl && window.history && window.history.replaceState) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', mode === 'pastas' ? 'pastas' : 'apresentacoes');
+        window.history.replaceState(null, '', url.toString());
     }
 }
 window.switchView = switchView;
 
-// Filtro rápido de cards
+// Filtro rápido de cards (funciona tanto em Todas as Apresentações quanto em Pastas)
 window.filterCards = function() {
     const searchInput = document.getElementById("searchInput");
     const moduloFilter = document.getElementById("moduloFilter");
     const statusFilter = document.getElementById("statusFilter");
-    
+
     if (!searchInput) return;
 
     const searchVal = (searchInput.value || "").toLowerCase();
     const moduloVal = moduloFilter ? moduloFilter.value : "";
     const statusVal = statusFilter ? statusFilter.value : "";
-    
+
     const cards = document.querySelectorAll(".ap-card-item");
 
     cards.forEach(card => {
@@ -43,7 +52,7 @@ window.filterCards = function() {
         const status = card.getAttribute("data-status") || "";
 
         const matchesSearch = !searchVal || title.includes(searchVal);
-        const matchesModulo = !moduloVal || modulo === moduloVal;
+        const matchesModulo = !moduloVal || !modulo || modulo === moduloVal;
         const matchesStatus = !statusVal || status === statusVal;
 
         if (matchesSearch && matchesModulo && matchesStatus) {
@@ -55,18 +64,21 @@ window.filterCards = function() {
 };
 
 window.setView = function(viewType) {
-    const grid = document.getElementById("cardsGrid");
+    const grids = [
+        document.getElementById("cardsGrid"),
+        document.getElementById("cardsGridApresentacoes")
+    ].filter(Boolean);
     const gridBtn = document.getElementById("gridBtn");
     const listBtn = document.getElementById("listBtn");
 
-    if (!grid || !gridBtn || !listBtn) return;
+    if (!grids.length || !gridBtn || !listBtn) return;
 
     if (viewType === "list") {
-        grid.classList.add("list-view");
+        grids.forEach(g => g.classList.add("list-view"));
         gridBtn.classList.remove("active");
         listBtn.classList.add("active");
     } else {
-        grid.classList.remove("list-view");
+        grids.forEach(g => g.classList.remove("list-view"));
         gridBtn.classList.add("active");
         listBtn.classList.remove("active");
     }
@@ -81,19 +93,24 @@ window.excluirProjetoBtn = async function(event, btn) {
     const projId = btn.getAttribute("data-proj-id");
     const projNome = btn.getAttribute("data-proj-nome") || "esta pasta";
 
-    if (!confirm(`Atenção! Deseja realmente excluir a pasta "${projNome}" e TODAS as apresentações dentro dela?\n\nEsta ação é irreversível e excluirá definitivamente do banco de dados.`)) {
+    const confirmado = await window.cbConfirm(
+        `Deseja realmente excluir a pasta "${projNome}" e TODAS as apresentações dentro dela?\n\nEsta ação é irreversível e excluirá definitivamente do banco de dados.`,
+        { titulo: "Excluir Pasta", textoConfirmar: "Excluir Pasta", perigoso: true }
+    );
+    if (!confirmado) {
         return;
     }
 
     try {
         btn.disabled = true;
         btn.style.opacity = "0.5";
-        const response = await fetch(`/projetos/deletar/${projId}`, {
+        const response = await fetch(`/pastas/deletar/${projId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
         const res = await response.json();
         if (response.ok && res.status === 'sucesso') {
+            window.cbToast(res.mensagem || "Pasta excluída com sucesso!", "success");
             const card = btn.closest('.ap-card-item');
             if (card) {
                 card.style.transition = "opacity 0.35s ease, transform 0.35s ease";
@@ -107,13 +124,13 @@ window.excluirProjetoBtn = async function(event, btn) {
                 window.location.reload();
             }
         } else {
-            alert(res.mensagem || "Erro ao deletar pasta.");
+            await window.cbAlert(res.mensagem || "Erro ao deletar pasta.", { tipo: "error" });
             btn.disabled = false;
             btn.style.opacity = "1";
         }
     } catch (err) {
         console.error(err);
-        alert("Erro ao conectar ao servidor para deletar pasta.");
+        await window.cbAlert("Erro ao conectar ao servidor para deletar pasta.", { tipo: "error" });
         btn.disabled = false;
         btn.style.opacity = "1";
     }
@@ -127,7 +144,11 @@ window.excluirApresentacaoBtn = async function(event, btn) {
     const apId = btn.getAttribute("data-id");
     const apNome = btn.getAttribute("data-nome") || "esta apresentação";
 
-    if (!confirm(`Atenção! Deseja realmente excluir a apresentação "${apNome}"?\n\nEsta ação é irreversível e apagará todos os seus slides do banco de dados.`)) {
+    const confirmado = await window.cbConfirm(
+        `Deseja realmente excluir a apresentação "${apNome}"?\n\nEsta ação é irreversível e apagará fisicamente todos os seus slides do banco de dados.`,
+        { titulo: "Excluir Apresentação", textoConfirmar: "Excluir Apresentação", perigoso: true }
+    );
+    if (!confirmado) {
         return;
     }
 
@@ -136,36 +157,47 @@ window.excluirApresentacaoBtn = async function(event, btn) {
         btn.style.opacity = "0.5";
         const response = await fetch(`/apresentacao/deletar/${apId}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
         });
         const res = await response.json();
         if (response.ok && res.status === 'sucesso') {
-            const item = btn.closest('.ap-card-item, .pasta-apresentacao-item, .apresentacao-row-item');
-            if (item) {
-                item.style.transition = "opacity 0.35s ease, transform 0.35s ease";
-                item.style.opacity = "0";
-                item.style.transform = "scale(0.85)";
-                setTimeout(() => {
-                    item.remove();
-                    window.location.reload();
-                }, 350);
-            } else {
-                window.location.reload();
+            window.cbToast(res.mensagem || "Apresentação excluída com sucesso!", "success");
+            // Remove imediatamente todas as instâncias visuais desta apresentação nas duas abas (sem esperar reload)
+            document.querySelectorAll(`.btn-delete-apresentacao[data-id="${apId}"]`).forEach(b => {
+                const container = b.closest('.ap-card-item') || b.closest('.pasta-apresentacao-item') || b.closest('.d-flex.align-items-center.justify-content-between');
+                if (container) container.remove();
+            });
+            // Atualiza o contador da aba "Todas as Apresentações (N)"
+            const tabApBtn = document.getElementById("tabApresentacoes");
+            if (tabApBtn) {
+                const restantes = document.querySelectorAll('#gridApresentacoes .ap-card-item').length;
+                tabApBtn.innerHTML = `<i class="bi bi-easel2"></i> Todas as Apresentações (${restantes})`;
             }
         } else {
-            alert(res.mensagem || "Erro ao deletar apresentação.");
+            await window.cbAlert(res.mensagem || "Erro ao deletar apresentação.", { tipo: "error" });
             btn.disabled = false;
             btn.style.opacity = "1";
         }
     } catch (err) {
         console.error(err);
-        alert("Erro ao conectar ao servidor para deletar apresentação.");
+        await window.cbAlert("Erro ao conectar ao servidor para deletar apresentação.", { tipo: "error" });
         btn.disabled = false;
         btn.style.opacity = "1";
     }
 };
 
 document.addEventListener("DOMContentLoaded", function() {
+    // Ativa a aba correta conforme query param (?view=pastas ou padrão apresentacoes)
+    const viewParam = new URLSearchParams(window.location.search).get("view");
+    if (viewParam === "pastas") {
+        switchView("pastas", false);
+    } else if (document.getElementById("tabApresentacoes")) {
+        switchView("apresentacoes", false);
+    }
+
     // Leitura dos dados relacionais serializados
     const rawData = document.getElementById("dadosProjetosEApresentacoes");
     let projetosMap = {};
@@ -336,6 +368,12 @@ document.addEventListener("DOMContentLoaded", function() {
                                     </div>
                                 </div>
                                 <div style="display:flex; gap:6px;">
+                                    <a href="/apresentacao/visualizar/${ap.id}" target="_blank" class="btn btn-sm btn-success rounded-3 px-2 d-inline-flex align-items-center gap-1" style="background: #10b981; border:none;" title="Apresentar em Modo Tela Cheia">
+                                        <i class="bi bi-play-fill"></i> Apresentar
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-2 text-primary" onclick="copiarLinkPublico(event, '${window.location.origin}/apresentacao/visualizar/${ap.id}')" title="Copiar link público sem login">
+                                        <i class="bi bi-share"></i>
+                                    </button>
                                     <a href="${ap.editar_url}" class="btn btn-sm btn-primary rounded-3 px-3 d-inline-flex align-items-center gap-1" style="background: #0052ff; border:none;">
                                         <i class="bi bi-pencil-square"></i> Editar
                                     </a>
@@ -441,7 +479,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const projCor = btnEditProj.getAttribute('data-proj-cor');
 
             if (formEditarProjeto) {
-                formEditarProjeto.action = `/projetos/editar/${projId}`;
+                formEditarProjeto.action = `/pastas/editar/${projId}`;
             }
             if (inputEditNomeProjeto) inputEditNomeProjeto.value = projNome;
             if (inputEditDescProjeto) inputEditDescProjeto.value = projDesc;

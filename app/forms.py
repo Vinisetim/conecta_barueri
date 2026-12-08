@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm #A classe contém automaticamente a proteção CSRF no formulário
 from wtforms import StringField, PasswordField, SubmitField, BooleanField, SelectField
-from wtforms.validators import DataRequired, Email, Length
+from wtforms.validators import DataRequired, Email, Length, Optional
 
 class LoginForm(FlaskForm):
     """
@@ -45,16 +45,21 @@ class CriarApresentacaoForm(FlaskForm):
         Length(min=3, max=200, message='O nome da apresentação deve ter entre 3 e 200 caracteres.')
     ])
 
-    projeto_id = SelectField('Pasta do Projeto', coerce=int, validators=[
-        DataRequired(message='Selecione uma pasta para salvar sua apresentação.')
+    projeto_id = SelectField('Pasta (Opcional)', coerce=int, validators=[
+        Optional()
     ])
 
     template_inicial = SelectField('Template do Primeiro Slide', choices=[
         ('capa', 'Slide de Capa Oficial'),
+        ('modulos_pilares', 'Módulos e Pilares (Kit CIT)'),
         ('indicadores', 'Indicadores & Métricas'),
-        ('grafico', 'Gráficos com Chart.js'),
+        ('grafico', 'Gráfico Institucional'),
         ('imagem_texto', 'Imagem + Texto'),
-        ('mapa', 'Mapa Interativo'), ('apresentador', 'Apresentador / Perfil de Autoridade'), ('premios_marcos', 'Prêmios e Reconhecimentos'), ('encerramento', 'Slide de Encerramento')
+        ('mapa', 'Mapa Interativo'),
+        ('video', 'Vídeo em Tela Cheia'),
+        ('premios_marcos', 'Prêmios e Reconhecimentos'),
+        ('apresentador', 'Apresentador / Perfil de Autoridade'),
+        ('encerramento', 'Slide de Encerramento')
     ], default='capa')
 
     submit = SubmitField('Criar e Ir para o Editor')

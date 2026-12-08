@@ -447,10 +447,10 @@
 
 /* LIST VIEW */
 .apresentacoes-grid.list-view { grid-template-columns: 1fr; }
-.apresentacoes-grid.list-view .ap-card-item { flex-direction: row; height: 130px; }
-.apresentacoes-grid.list-view .card-thumb { width: 220px; height: 100%; }
-.apresentacoes-grid.list-view .card-body-ap { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
-.apresentacoes-grid.list-view .card-creator { border-top: none; padding-top: 0; margin-bottom: 0; }
+.apresentacoes-grid.list-view .ap-card-item { flex-direction: row; min-height: 130px; height: auto; align-items: stretch; }
+.apresentacoes-grid.list-view .card-thumb { width: 220px; min-height: 130px; height: auto; flex-shrink: 0; }
+.apresentacoes-grid.list-view .card-body-ap { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 10px; flex: 1; min-width: 0; }
+.apresentacoes-grid.list-view .card-creator { border-top: 1px solid var(--border-soft); padding-top: 10px; margin-bottom: 4px; }
 
 /* BIBLIOTECA DE MODELOS RÁPIDOS */
 .templates-rapidos-section {
