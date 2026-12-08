@@ -275,6 +275,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const tplApresentador = document.querySelectorAll(".tpl-apresentador");
     const selectImportarAutoridade = document.getElementById("selectImportarAutoridade");
     const btnSalvarAutoridadeCatalogo = document.getElementById("btnSalvarAutoridadeCatalogo");
+    const inputApresPrefixo = document.getElementById("inputApresPrefixo");
     const inputApresCargo = document.getElementById("inputApresCargo");
     const inputApresSecretaria = document.getElementById("inputApresSecretaria");
     const btnUploadApresFoto = document.getElementById("btnUploadApresFoto");
@@ -1643,6 +1644,17 @@ document.addEventListener("DOMContentLoaded", function() {
                                 ${conqs.slice(0, 6).map(c => `<span style="font-size:2.1px; background:#f8fafc; border-left:1px solid #0052ff; padding:0.8px 1px; color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(normalizarTextoConquista(c))}</span>`).join('')}
                             </div>
                         </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5px; margin-top:2px;">
+                            ${conqs.slice(0, 4).map(c => {
+                                const h = escapeHtml(String(c).split('|')[0].trim());
+                                return `
+                                    <div style="background:#f8fafc; border:0.4px solid #e2e8f0; border-radius:1px; padding:1px 1.5px; line-height:1;">
+                                        <div style="font-size:2.4px; font-weight:800; color:#38b6d8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h}</div>
+                                        <span style="display:inline-block; width:8px; height:1px; background:#2e2a72;"></span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
                     </div>
                     ${odsBadge}
                     ${qrBadge}
@@ -1912,12 +1924,13 @@ document.addEventListener("DOMContentLoaded", function() {
             renderPremiosMarcos(slide);
         }
         if(slide.template === "apresentador") {
-            if (!slide.titulo || slide.titulo === "Capa" || slide.titulo === "Novo Slide" || slide.titulo === "Obrigado!") {
-                slide.titulo = "Jonatas Randal";
+            const titulosGenericos = ["", "Capa", "Novo Slide", "Título", "Obrigado!", "Jonatas Randal", "Prêmios e Reconhecimentos Oficiais", "Visão Geral dos Indicadores", "Principais Indicadores Municipais", "Atendimentos médicos", "Mapa de Indicadores"];
+            if (titulosGenericos.includes((slide.titulo || "").trim())) {
+                slide.titulo = "Randal, Jonatas";
                 inputTitulo.value = slide.titulo;
             }
-            if (!slide.subtitulo || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo")) {
-                slide.subtitulo = "Secretário Municipal de Inovação e Tecnologia de Barueri, liderando projetos de transformação digital, governo sem papel e modernização do atendimento ao cidadão.";
+            if (!slide.subtitulo || slide.subtitulo === "Subtítulo" || slide.subtitulo.startsWith("Apresentação Executiva") || slide.subtitulo === "Subtítulo do novo slide" || slide.subtitulo.startsWith("Juntos construindo") || slide.subtitulo.startsWith("Premiações nacionais") || slide.subtitulo.startsWith("Secretário Municipal de Inovação")) {
+                slide.subtitulo = "Randal, nascido em 7 de setembro de 1977, é advogado e gestor público. Desde 2016 ocupa o cargo de Secretário Municipal de Inovação e Tecnologia (SIT) da Prefeitura de Barueri, utilizando a tecnologia para modernizar os serviços públicos e tornar a cidade referência nacional em Smart Cities e GovTech.";
                 inputSubtitulo.value = slide.subtitulo;
             }
             updatePreviewTexts();
