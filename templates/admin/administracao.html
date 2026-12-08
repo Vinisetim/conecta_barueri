@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/administracao.css') }}">
+<style>
+    .equipe-chip-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background: #eaf2ff;
+        color: #0052ff;
+        margin: 2px 4px 2px 0;
+    }
+    .ods-mini-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        margin: 1px 2px;
+    }
+</style>
+{% endblock %}
+
+{% block title %}Administrador | Conecta Barueri{% endblock %}
+
+{% block content %}
+
+<section class="admin-wrapper">
+
+    <!-- CABEÇALHO -->
+    <div class="admin-header">
+        <div>
+            <h1>Administrador</h1>
+            <p>Governança da plataforma, equipes institucionais e monitoramento da automação do Portal SIT</p>
+        </div>
+    </div>
+
+    <!-- CARDS SUPERIORES (MÉTRICAS HOMOLOGADAS DO POSTGRESQL) -->
+    <section class="admin-stats-grid">
+
+        <article class="admin-stat-card">
+            <div class="stat-main">
+                <div class="stat-icon blue">
+                    <i class="bi bi-people"></i>
+                </div>
+
+                <div>
+                    <span>Usuários</span>
+                    <strong>{{ total_usuarios }}</strong>
+                    <small>{{ usuarios_ativos }} ativo(s) • {{ usuarios_admins }} admin(s)</small>
+                </div>
+            </div>
+
+            <a href="{{ url_for('admin.usuario') }}" class="stat-link">
+                Gerenciar
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </article>
+
+        <article class="admin-stat-card">
+            <div class="stat-main">
+                <div class="stat-icon purple">
+                    <i class="bi bi-easel2"></i>
+                </div>
+
+                <div>
+                    <span>Apresentações</span>
+                    <strong>{{ total_apresentacoes }}</strong>
+                    <small>{{ slides_mes_atual }} slide(s) criados neste mês</small>
+                </div>
+            </div>
+
+            <a href="{{ url_for('apresentacao.apresentacao') }}" class="stat-link">
+                Gerenciar
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </article>
+
+        <article class="admin-stat-card">
+            <div class="stat-main">
+                <div class="stat-icon yellow">
+                    <i class="bi bi-building-check"></i>
+                </div>
+
+                <div>
+                    <span>Projetos da SIT</span>
+                    <strong>{{ total_projetos_cit }}</strong>
+                    <small>{{ total_slides_kit }} slide(s) em kits oficiais</small>
+                </div>
+            </div>
+
+            <a href="{{ url_for('projetos.projetos') }}" class="stat-link">
+                Ver catálogo
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </article>
+
+        <article class="admin-stat-card">
+            <div class="stat-main">
+                <div class="stat-icon green">
+                    <i class="bi bi-database-check"></i>
+                </div>
+
+                <div>
+                    <span>Governança & ODS</span>
+                    <strong>{{ total_ods }}</strong>
+                    <small>{{ total_projetos_cit }} iniciativas • {{ total_ods }} ODS vinculados</small>
+                </div>
+            </div>
+
+            <a href="{{ url_for('admin.fonte_dados') }}" class="stat-link">
+                Ver detalhes
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </article>
+
+    </section>
+
+    <!-- CARDS CENTRAIS REFATORADOS CONFORME PDD -->
+    <section class="admin-feature-grid">
+
+        <!-- GESTÃO ORGANIZACIONAL E EQUIPES -->
+        <article class="admin-feature-card">
+
+            <div class="feature-visual visual-blue">
+                <div class="people-chart">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <div class="people-group">
+                    <i class="bi bi-person-fill"></i>
+                    <i class="bi bi-person-fill main-person"></i>
+                    <i class="bi bi-person-fill"></i>
+                </div>
+            </div>
+
+            <div class="feature-info">
+
+                <div class="feature-title">
+                    <div class="small-card-icon blue">
+                        <i class="bi bi-diagram-3"></i>
+                    </div>
+
+                    <h2>Gestão Organizacional e Equipes</h2>
+                </div>
+
+                <p>Organize servidores em equipes setoriais da Prefeitura de Barueri e acompanhe o acervo municipal.</p>
+
+                <div class="admin-info-list">
+
+                    <div class="admin-info-row">
+                        <div>
+                            <i class="bi bi-people"></i>
+                            <span>Usuários cadastrados</span>
+                        </div>
+
+                        <strong>{{ total_usuarios }} ({{ usuarios_ativos }} ativos)</strong>
+                    </div>
+
+                    <div class="admin-info-row">
+                        <div>
+                            <i class="bi bi-diagram-3"></i>
+                            <span>Equipes de Trabalho Cadastradas</span>
+                        </div>
+
+                        <strong>{{ total_equipes }} equipe(s) • {{ total_membros_equipes }} vínculo(s)</strong>
+                    </div>
+
+                    <div class="admin-info-row">
+                        <div>
+                            <i class="bi bi-collection"></i>
+                            <span>Iniciativas Municipais Catalogadas</span>
+                        </div>
+
+                        <strong>{{ total_projetos_cit }} projetos oficiais</strong>
+                    </div>
+
+                </div>
+
+                <a href="{{ url_for('admin.equipes') }}" class="admin-primary-button">
+                    Gerenciar Equipes
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+
+            </div>
+
+        </article>
+
+        <!-- MONITORAMENTO DE DADOS E AUTOMAÇÃO SIT -->
+        <article class="admin-feature-card">
+
+            <div class="feature-visual visual-green">
+                <div class="data-line">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <div class="database-icon">
+                    <i class="bi bi-database-fill"></i>
+                </div>
+            </div>
+
+            <div class="feature-info">
+
+                <div class="feature-title">
+                    <div class="small-card-icon green">
+                        <i class="bi bi-database"></i>
+                    </div>
+
+                    <h2>Monitoramento de Dados</h2>
+                </div>
+
+                <p>Acompanhe a automação de ingestão do Portal SIT, os templates homologados, selos ODS e logos oficiais.</p>
+
+                <div class="admin-info-list">
+
+                    <div class="admin-info-row success">
+                        <div>
+                            <i class="bi bi-arrow-repeat"></i>
+                            <span>Última sincronização do Portal SIT</span>
+                        </div>
+
+                        <strong>
+                            {% if ultimo_log_sit and ultimo_log_sit.executado_em %}
+                                {{ ultimo_log_sit.executado_em.strftime('%d/%m/%Y às %H:%M') }}
+                            {% else %}
+                                Sem registros
+                            {% endif %}
+                        </strong>
+                    </div>
+
+                    <div class="admin-info-row">
+                        <div>
+                            <i class="bi bi-layers"></i>
+                            <span>Catálogo Institucional</span>
+                        </div>
+
+                        <strong>{{ total_templates }} Templates Homologados • {{ total_ods }} ODS</strong>
+                    </div>
+
+                    <div class="admin-info-row">
+                        <div>
+                            <i class="bi bi-patch-check"></i>
+                            <span>Identidade Visual Municipal</span>
+                        </div>
+
+                        <strong>{{ total_logos }} Logos e Selos Oficiais Ativos</strong>
+                    </div>
+
+                </div>
+
+                <a href="{{ url_for('admin.fonte_dados') }}" class="admin-outline-button">
+                    Ver Detalhes do Acervo
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+
+            </div>
+
+        </article>
+
+    </section>
+
+    <!-- TABELA 1: USUÁRIOS CADASTRADOS (COM COLUNA EQUIPES) -->
+    <section class="admin-table-card" style="margin-bottom: 24px;">
+
+        <div class="table-title-row">
+            <h2>Usuários cadastrados ({{ total_usuarios }})</h2>
+            <a href="{{ url_for('admin.usuario') }}">Ver todos</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="admin-table">
+
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>E-mail</th>
+                        <th>Perfil</th>
+                        <th>Equipes</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% set cores_avatar = ['blue', 'purple', 'yellow', 'green', 'pink'] %}
+                    {% for u in usuarios %}
+                    {% set cor_classe = cores_avatar[loop.index0 % (cores_avatar|length)] %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <span class="user-avatar {{ cor_classe }}">{{ u.iniciais }}</span>
+                                <strong>{{ u.nome }}</strong>
+                            </div>
+                        </td>
+
+                        <td>{{ u.email }}</td>
+
+                        <td>
+                            {% if u.admin %}
+                            <span class="role-badge admin">Administrador</span>
+                            {% else %}
+                            <span class="role-badge editor">Editor</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if u.vinculos_equipe %}
+                                {% for v in u.vinculos_equipe %}
+                                    {% if v.equipe %}
+                                    <span class="equipe-chip-badge">{{ v.equipe.nome }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <span style="color: #94a3b8; font-size: 0.85rem;">Sem equipe</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if u.status %}
+                            <span class="role-badge viewer">Ativo</span>
+                            {% else %}
+                            <span class="role-badge inactive">Inativo</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="{{ url_for('admin.usuario') }}" class="action-button" title="Gerenciar usuário">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6">Nenhum usuário cadastrado no banco de dados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+    <!-- TABELA 2: ÚLTIMOS PROJETOS INGERIDOS / ATUALIZADOS PELA AUTOMAÇÃO SIT -->
+    <section class="admin-table-card">
+
+        <div class="table-title-row">
+            <h2>Últimos Projetos Ingeridos do Portal SIT ({{ total_projetos_cit }} no total)</h2>
+            <a href="{{ url_for('admin.fonte_dados') }}#tab-automacao">Ver histórico da automação</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="admin-table">
+
+                <thead>
+                    <tr>
+                        <th>Iniciativa (Projeto)</th>
+                        <th>Secretaria Responsável</th>
+                        <th>ODS Vinculados</th>
+                        <th>Slides no Kit</th>
+                        <th>Data de Ingestão</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for proj in ultimos_projetos_sit %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <span class="user-avatar blue">
+                                    <i class="bi bi-building-check"></i>
+                                </span>
+                                <strong>{{ proj.nome }}</strong>
+                            </div>
+                        </td>
+
+                        <td>{{ proj.secretaria }}</td>
+
+                        <td>
+                            {% if proj.ods_vinculados %}
+                                {% for num in proj.ods_vinculados[:4] %}
+                                    <span class="ods-mini-pill">ODS {{ num }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span style="color: #94a3b8; font-size: 0.85rem;">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="role-badge editor">{{ proj.qtd_slides }} slide(s)</span>
+                        </td>
+
+                        <td>{{ proj.criado_em }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5">Nenhum projeto ingerido no banco de dados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+</section>
+
+{% endblock %}

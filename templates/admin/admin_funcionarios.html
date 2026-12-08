@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}
+Usuários | Conecta Barueri
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/admin/funcionarios.css') }}"
+>
+<style>
+    .user-equipe-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background: #eaf2ff;
+        color: #0052ff;
+        margin: 2px 4px 2px 0;
+    }
+    .user-equipes-checklist {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 140px;
+        overflow-y: auto;
+        padding: 10px 12px;
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+        background: #f8fafc;
+    }
+    .user-equipes-checklist label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: #1e293b;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="funcionarios-page">
+
+    <!-- CABEÇALHO -->
+    <header class="funcionarios-header">
+
+        <div>
+            <h1>Usuários</h1>
+            <p>Gerencie os usuários cadastrados na plataforma, seus perfis de acesso e vínculos de equipes</p>
+        </div>
+
+    </header>
+
+    <!-- FILTROS -->
+    <section class="funcionarios-filters">
+
+        <div class="funcionarios-search">
+
+            <i class="bi bi-search"></i>
+
+            <input
+                id="pesquisaUsuario"
+                type="text"
+                placeholder="Pesquisar usuário por nome, e-mail ou equipe..."
+            >
+
+        </div>
+
+        <select
+            id="filtroPerfil"
+            class="funcionarios-select"
+        >
+            <option value="Todos os perfis">Todos os perfis</option>
+            <option value="Administrador">Administrador</option>
+            <option value="Editor">Editor</option>
+        </select>
+
+        <select
+            id="filtroStatus"
+            class="funcionarios-select"
+        >
+            <option value="Todos os status">Todos os status</option>
+            <option value="Ativo">Ativo</option>
+            <option value="Inativo">Inativo</option>
+        </select>
+
+        <button
+            id="btnAdicionar"
+            class="funcionarios-add"
+            type="button"
+            title="Adicionar novo usuário"
+            aria-label="Adicionar usuário"
+        >
+            <i class="bi bi-plus-lg"></i>
+        </button>
+
+    </section>
+
+    <!-- TABELA -->
+    <section class="funcionarios-card">
+
+        <div class="funcionarios-table-wrap">
+
+            <table class="funcionarios-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Usuário</th>
+                        <th>E-mail</th>
+                        <th>Perfil</th>
+                        <th>Equipes</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="usuariosBody">
+                    {% for u in usuarios[:5] %}
+                    <tr>
+                        <td>
+                            <div class="func-user-cell">
+                                <span class="func-user-avatar">{{ u.iniciais }}</span>
+                                <strong>{{ u.nome }}</strong>
+                            </div>
+                        </td>
+
+                        <td>{{ u.email }}</td>
+
+                        <td>
+                            <span class="funcionarios-badge {{ 'perfil-admin' if u.admin else 'perfil-editor' }}">
+                                {{ 'Administrador' if u.admin else 'Editor' }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if u.vinculos_equipe %}
+                                {% for v in u.vinculos_equipe %}
+                                    {% if v.equipe %}
+                                    <span class="user-equipe-badge">{{ v.equipe.nome }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <span style="color:#94a3b8;">Sem equipe</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="funcionarios-badge {{ 'status-ativo' if u.status else 'status-inativo' }}">
+                                {{ 'Ativo' if u.status else 'Inativo' }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <button
+                                class="func-btn-edit"
+                                type="button"
+                                onclick="editarUsuario({{ u.id }})"
+                                title="Editar usuário"
+                            >
+                                <i class="bi bi-pencil"></i>
+                            </button>
+
+                            <button
+                                class="func-btn-delete"
+                                type="button"
+                                onclick="excluirUsuario({{ u.id }})"
+                                title="Excluir usuário"
+                            >
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6">Nenhum usuário encontrado.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- PAGINAÇÃO (MÁXIMO 5 POR ABA) -->
+        <div class="funcionarios-pagination">
+
+            <span id="contadorUsuarios">
+                {{ usuarios|length }} usuário(s) cadastrado(s)
+            </span>
+
+            <div class="fontes-pages" id="paginacaoUsuarios">
+                <a href="#" class="active" onclick="return false;">1</a>
+            </div>
+
+        </div>
+
+    </section>
+
+</section>
+
+<!-- MODAL DE CRIAÇÃO / EDIÇÃO DE USUÁRIO -->
+<div id="modalUsuario" class="func-modal-overlay" aria-hidden="true">
+    <div class="func-modal-box">
+        <div class="func-modal-header">
+            <h2 id="modalUsuarioTitulo">Novo Usuário</h2>
+            <button type="button" class="func-modal-close" id="btnFecharModalUser" aria-label="Fechar">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <form id="formUsuario">
+            <input type="hidden" id="userId" value="">
+
+            <div class="func-modal-body">
+                <div class="func-form-group">
+                    <label for="userNome">Nome completo *</label>
+                    <input
+                        type="text"
+                        id="userNome"
+                        placeholder="Ex.: Mariana Lima"
+                        required
+                    >
+                </div>
+
+                <div class="func-form-group">
+                    <label for="userEmail">E-mail institucional *</label>
+                    <input
+                        type="email"
+                        id="userEmail"
+                        placeholder="Ex.: servidor@barueri.sp.gov.br"
+                        required
+                    >
+                </div>
+
+                <div class="func-form-group">
+                    <label for="userSenha" id="labelUserSenha">Senha de acesso *</label>
+                    <input
+                        type="password"
+                        id="userSenha"
+                        placeholder="Digite a senha de acesso"
+                    >
+                </div>
+
+                <div class="func-form-row">
+                    <div class="func-form-group">
+                        <label for="userPerfil">Perfil no sistema</label>
+                        <select id="userPerfil">
+                            <option value="Editor">Editor</option>
+                            <option value="Administrador">Administrador</option>
+                        </select>
+                    </div>
+
+                    <div class="func-form-group">
+                        <label for="userStatus">Status da conta</label>
+                        <select id="userStatus">
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="func-form-group">
+                    <label>Equipes vinculadas</label>
+                    <div id="userEquipesChecklist" class="user-equipes-checklist">
+                        <!-- Preenchido dinamicamente com as equipes do banco -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="func-modal-footer">
+                <button type="button" class="func-btn-cancel" id="btnCancelarModalUser">
+                    Cancelar
+                </button>
+                <button type="submit" class="func-btn-save" id="btnSalvarModalUser">
+                    Salvar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    window.USUARIOS_DB = {{ (usuarios_json or []) | tojson | safe }};
+    window.EQUIPES_DISPONIVEIS = {{ (equipes_disponiveis or []) | tojson | safe }};
+</script>
+<script
+    src="{{ url_for('static', filename='js/funcionarios.js') }}?v=2.0"
+></script>
+
+{% endblock %}

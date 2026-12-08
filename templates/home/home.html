@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Conecta Barueri{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/home/home.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section class="home-wrapper">
+
+    <!-- HERO -->
+    <div class="hero-grid">
+
+        <div class="hero-copy">
+
+            <h1>
+                Conecta <span>Barueri</span>
+            </h1>
+
+            <p>
+                Plataforma integrada de dados da cidade e apresentações dinâmicas
+                para uma gestão mais inteligente, acessível e transparente.
+            </p>
+
+            <div class="hero-actions">
+
+                <a href="{{ url_for('apresentacao.apresentacao') }}" class="btn-primary-home">
+                    <i class="bi bi-easel2"></i>
+                    Minhas Apresentações
+                </a>
+
+                <a href="{{ url_for('projetos.projetos') }}" class="btn-outline-home">
+                    <i class="bi bi-folder2-open"></i>
+                    Explorar Projetos
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="map-card">
+            <img
+                src="{{ url_for('static', filename='img/mapa-barueri.jpeg') }}"
+                alt="Mapa de Barueri"
+                class="map-image"
+            >
+        </div>
+
+    </div>
+
+    <!-- ACESSOS -->
+    <section class="quick-access">
+
+        <div class="section-header">
+
+            <div>
+                <span class="section-kicker">Acesso rápido</span>
+                <h2>Acesse o que você precisa</h2>
+            </div>
+
+
+
+        </div>
+
+        <div class="access-grid">
+
+            <a href="{{ url_for('apresentacao.apresentacao') }}" class="access-card">
+
+                <div class="card-icon">
+                    <i class="bi bi-display"></i>
+                </div>
+
+                <h3>Apresentação</h3>
+
+                <p>
+                    Criação, organização e apresentação dos seus decks em tela cheia.
+                </p>
+
+                <span class="card-arrow">
+                    <i class="bi bi-arrow-right"></i>
+                </span>
+
+            </a>
+
+            <a href="{{ url_for('projetos.projetos') }}" class="access-card">
+
+                <div class="card-icon">
+                    <i class="bi bi-folder2-open"></i>
+                </div>
+
+                <h3>Projetos</h3>
+
+                <p>
+                    {% if current_user.is_authenticated and current_user.admin %}
+                    Catálogo oficial das iniciativas da SIT com kits de slides editáveis.
+                    {% else %}
+                    Catálogo oficial das iniciativas da SIT prontos para consulta e uso nas suas apresentações.
+                    {% endif %}
+                </p>
+
+                <span class="card-arrow">
+                    <i class="bi bi-arrow-right"></i>
+                </span>
+
+            </a>
+
+            <a href="{{ url_for('app.minhas_equipes') }}" class="access-card">
+
+                <div class="card-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+
+                <h3>Minhas Equipes</h3>
+
+                <p>
+                    Consulte os grupos de trabalho, secretarias e integrantes das suas equipes.
+                </p>
+
+                <span class="card-arrow">
+                    <i class="bi bi-arrow-right"></i>
+                </span>
+
+            </a>
+
+        </div>
+
+    </section>
+
+</section>
+
+{% endblock %}

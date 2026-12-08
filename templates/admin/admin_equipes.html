@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/equipes.css') }}">
+<style>
+    .eq-cover-solid {
+        width: 100%;
+        height: 116px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .eq-cover-solid i {
+        font-size: 2.6rem;
+        color: rgba(255, 255, 255, 0.92);
+    }
+    .eq-card-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+    .eq-icon-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .eq-icon-btn:hover {
+        background: #eaf2ff;
+        color: #0052ff;
+        border-color: #bfdbfe;
+    }
+    .eq-icon-btn.danger:hover {
+        background: #fee2e2;
+        color: #dc2626;
+        border-color: #fecaca;
+    }
+    .eq-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: #eaf2ff;
+        color: #0052ff;
+    }
+</style>
+{% endblock %}
+
+{% block title %}Equipes | Administração Conecta Barueri{% endblock %}
+
+{% block content %}
+
+<section class="equipes-page">
+
+    <!-- VISÃO 1: LISTAGEM DE EQUIPES (100% POSTGRESQL) -->
+    <div id="equipesListView">
+        <div class="equipes-header">
+            <div>
+                <h1>Equipes</h1>
+                <p>Crie e gerencie as equipes institucionais da Prefeitura de Barueri e seus respectivos integrantes</p>
+            </div>
+
+            <button id="btnNovaEquipe" class="equipes-new-btn" type="button">
+                <i class="bi bi-plus-lg"></i>
+                Nova equipe
+            </button>
+        </div>
+
+        <section class="equipes-card">
+            <div class="projects-grid" id="projectsGrid">
+                <!-- Renderizado dinamicamente a partir do PostgreSQL pelo admin_equipes.js -->
+            </div>
+        </section>
+    </div>
+
+    <!-- VISÃO 2: DETALHES DA EQUIPE E GESTÃO DE MEMBROS -->
+    <div id="equipeDetalheView" class="equipe-detalhe-view">
+
+        <div class="equipe-detalhe-topbar">
+            <button type="button" id="btnVoltarEquipes" class="btn-back-equipes">
+                <i class="bi bi-arrow-left"></i>
+                Voltar para Equipes
+            </button>
+        </div>
+
+        <div class="equipe-hero-card">
+            <div id="detalheEquipeCover" class="equipe-hero-cover"></div>
+
+            <div class="equipe-hero-body">
+                <div class="equipe-hero-left">
+                    <div id="detalheEquipeAvatar" class="equipe-hero-avatar">EQ</div>
+                    <div class="equipe-hero-info">
+                        <h2 id="detalheEquipeNome">Equipe</h2>
+                        <div class="equipe-hero-meta">
+                            <span>
+                                <i class="bi bi-building"></i>
+                                <span id="detalheEquipeSecretaria">Secretaria</span>
+                            </span>
+                            <span>•</span>
+                            <span>
+                                <i class="bi bi-calendar3"></i>
+                                <span id="detalheEquipeData">Criada em —</span>
+                            </span>
+                            <span>•</span>
+                            <span>
+                                <i class="bi bi-people-fill text-primary"></i>
+                                <strong id="detalheEquipeQtdMembros">0 membro(s)</strong>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="equipe-hero-actions">
+                    <button type="button" id="btnAbrirModalMembro" class="equipes-new-btn">
+                        <i class="bi bi-person-plus-fill"></i>
+                        Adicionar membro
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <section class="equipe-membros-card">
+            <div class="equipe-membros-toolbar">
+                <h3>
+                    <i class="bi bi-people text-primary"></i>
+                    Membros da Equipe
+                </h3>
+
+                <div class="equipe-membros-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="text"
+                        id="pesquisaMembroEquipe"
+                        placeholder="Pesquisar membro por nome ou e-mail..."
+                    >
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="equipe-membros-table">
+                    <thead>
+                        <tr>
+                            <th>Usuário</th>
+                            <th>E-mail</th>
+                            <th>Função na Equipe</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaMembrosEquipeBody">
+                        <!-- Preenchido via JS com membros do banco -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+</section>
+
+<!-- MODAL 1: CRIAR / EDITAR EQUIPE -->
+<div id="modalNovaEquipe" class="equipes-modal-overlay">
+    <div class="equipes-modal">
+        <div class="modal-header-eq">
+            <h2 id="modalEquipeTitulo">Nova Equipe</h2>
+            <button type="button" class="btn-close-modal" id="btnCloseModal"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body-eq">
+            <input type="hidden" id="inputEquipeId" value="">
+            <div class="form-group-eq">
+                <label for="inputNomeEquipe">Nome da Equipe *</label>
+                <input type="text" id="inputNomeEquipe" placeholder="Ex: Secretaria de Inovação e Tecnologia (SIT)">
+            </div>
+            <div class="form-group-eq">
+                <label for="inputSecretariaEquipe">Secretaria / Departamento</label>
+                <input type="text" id="inputSecretariaEquipe" placeholder="Ex: Secretaria de Inovação e Tecnologia">
+            </div>
+            <div class="form-group-eq">
+                <label for="inputDescricaoEquipe">Descrição</label>
+                <input type="text" id="inputDescricaoEquipe" placeholder="Ex: Responsável pelas apresentações executivas e kits do setor">
+            </div>
+            <div class="form-group-eq">
+                <label for="inputCorEquipe">Cor Institucional do Card</label>
+                <input type="color" id="inputCorEquipe" value="#0052ff" style="width: 100%; height: 42px; padding: 3px; cursor: pointer;">
+            </div>
+            <div class="form-group-eq" id="grupoMembrosIniciais">
+                <label>Membros Iniciais da Equipe</label>
+                <div id="listaCheckMembrosNovaEquipe" class="membros-checkbox-list">
+                    <!-- Preenchido com os usuários reais do banco de dados -->
+                </div>
+                <small>Selecione os usuários cadastrados que integrarão esta equipe.</small>
+            </div>
+        </div>
+        <div class="modal-footer-eq">
+            <button type="button" class="btn-cancel-eq" id="btnCancelModal">Cancelar</button>
+            <button type="button" class="btn-save-eq" id="btnSaveEquipe">Salvar Equipe</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: ADICIONAR MEMBRO À EQUIPE ATUAL -->
+<div id="modalAdicionarMembro" class="equipes-modal-overlay">
+    <div class="equipes-modal">
+        <div class="modal-header-eq">
+            <h2>Adicionar Usuário à Equipe</h2>
+            <button type="button" class="btn-close-modal" id="btnCloseModalMembro"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body-eq">
+            <div class="form-group-eq">
+                <label for="selectUsuarioBanco">Selecionar usuário cadastrado *</label>
+                <select id="selectUsuarioBanco">
+                    <option value="">-- Escolha um usuário --</option>
+                </select>
+                <small>Somente usuários ativos cadastrados na plataforma podem ser vinculados a equipes.</small>
+            </div>
+
+            <div class="form-group-eq">
+                <label for="selectFuncaoMembro">Função na Equipe</label>
+                <select id="selectFuncaoMembro">
+                    <option value="Editor">Editor</option>
+                    <option value="Líder da Equipe">Líder da Equipe</option>
+                    <option value="Administrador">Administrador</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer-eq">
+            <button type="button" class="btn-cancel-eq" id="btnCancelModalMembro">Cancelar</button>
+            <button type="button" class="btn-save-eq" id="btnSalvarNovoMembro">Adicionar à Equipe</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.USUARIOS_BANCO = {{ (usuarios_json or []) | tojson | safe }};
+    window.EQUIPES_BANCO = {{ (equipes_json or []) | tojson | safe }};
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin_equipes.js') }}?v=3.0"></script>
+{% endblock %}

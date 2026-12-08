@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+
+{% block title %}Projetos da SIT | Conecta Barueri{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/apresentacao/apresentacao.css') }}">
+<style>
+    .cit-stats-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .cit-stat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #ffffff;
+        border: 1px solid #e6ebf5;
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-size: 0.85rem;
+        color: #475467;
+        font-weight: 600;
+    }
+    .cit-stat-pill strong {
+        color: #07194f;
+        font-weight: 800;
+    }
+
+    /* Capa com imagem oficial do Portal SIT antes de entrar na apresentação */
+    .cit-cover-wrap {
+        position: relative;
+        width: 100%;
+        height: 185px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #0c2e4e 0%, #0052ff 120%);
+        flex-shrink: 0;
+    }
+    .apresentacoes-grid.list-view .cit-cover-wrap {
+        width: 260px;
+        height: auto;
+        min-height: 175px;
+    }
+    .cit-cover-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.35s ease;
+    }
+    .cit-project-card:hover .cit-cover-img {
+        transform: scale(1.04);
+    }
+    .cit-cover-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(12, 46, 78, 0.25) 0%, rgba(12, 46, 78, 0.78) 100%);
+        pointer-events: none;
+    }
+    .cit-cover-fallback {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: rgba(255, 255, 255, 0.9);
+        background: linear-gradient(135deg, #0c2e4e 0%, #0052ff 130%);
+        text-align: center;
+        padding: 16px;
+    }
+    .cit-cover-fallback i {
+        font-size: 2.4rem;
+    }
+    .cit-cover-badges-top {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        z-index: 2;
+    }
+    .cit-badge-slides {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(12, 46, 78, 0.82);
+        backdrop-filter: blur(6px);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+    .cit-badge-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(3, 153, 103, 0.92);
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 700;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .cit-cover-sec-bottom {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 10px;
+        z-index: 2;
+        color: #ffffff;
+        font-size: 0.76rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .cit-card-resumo {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 0.86rem;
+        color: #475467;
+        line-height: 1.48;
+        margin: 0 0 12px 0;
+        min-height: 3.8em;
+    }
+    .cit-ods-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 14px;
+    }
+    .cit-ods-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    /* Paginação */
+    .cit-pagination-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+        padding: 16px 20px;
+        background: #ffffff;
+        border: 1px solid #e6ebf5;
+        border-radius: 12px;
+    }
+    .cit-page-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .cit-page-btn {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #475467;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .cit-page-btn:hover {
+        background: #eff6ff;
+        color: #0052ff;
+        border-color: #bfdbfe;
+    }
+    .cit-page-btn.active {
+        background: #0052ff;
+        color: #ffffff;
+        border-color: #0052ff;
+    }
+
+    /* Modal Prévia do Kit de 3 Slides */
+    .cit-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(7, 25, 79, 0.58);
+        backdrop-filter: blur(4px);
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .cit-modal-overlay.open {
+        display: flex;
+    }
+    .cit-modal-box {
+        background: #ffffff;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 820px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(7, 25, 79, 0.25);
+    }
+    .cit-modal-hero {
+        position: relative;
+        height: 200px;
+        background: linear-gradient(135deg, #0c2e4e 0%, #0052ff 130%);
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+    .cit-modal-hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cit-modal-hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(12, 46, 78, 0.35) 0%, rgba(12, 46, 78, 0.88) 100%);
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #ffffff;
+    }
+    .cit-modal-close {
+        align-self: flex-end;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+    .cit-modal-close:hover {
+        background: rgba(255, 255, 255, 0.35);
+    }
+    .cit-modal-body {
+        padding: 20px 24px;
+        overflow-y: auto;
+        flex: 1;
+    }
+    .cit-kit-slides-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+    }
+    .cit-kit-slide-mini {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px;
+        background: #f8fafd;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .cit-modal-footer {
+        padding: 14px 24px;
+        border-top: 1px solid #e6ebf5;
+        background: #f8fafc;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="apresentacao-container">
+
+    <!-- CABEÇALHO DO CATÁLOGO DE PROJETOS DO CIT -->
+    <div class="page-header-ap">
+        <div class="page-title-wrap">
+            <h1>Projetos da SIT</h1>
+            {% if is_admin %}
+            <p>Catálogo oficial das iniciativas municipais carregadas do Portal SIT. Visualize a capa oficial e edite os 3 slides do kit de cada projeto.</p>
+            {% else %}
+            <p>Catálogo oficial das iniciativas municipais carregadas do Portal SIT. Consulte os kits oficiais ou importe um projeto para a sua apresentação.</p>
+            {% endif %}
+        </div>
+
+        <div class="page-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
+            {% if is_admin %}
+            <button type="button" id="btnSincronizarPortalCit" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3" style="background: #fff; font-weight: 600;">
+                <i class="bi bi-arrow-repeat"></i>
+                <span>Sincronizar com o Portal</span>
+            </button>
+            {% endif %}
+            <a href="{{ url_for('apresentacao.apresentacao') }}" class="btn-nova-apresentacao">
+                <i class="bi bi-easel2"></i>
+                <span>Minhas Apresentações</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- RESUMO RÁPIDO DO ACERVO -->
+    <div class="cit-stats-strip">
+        <div class="cit-stat-pill">
+            <i class="bi bi-building-check text-primary"></i>
+            <span>Iniciativas Catalogadas: <strong id="citTotalProjetos">{{ total_projetos }}</strong></span>
+        </div>
+        <div class="cit-stat-pill">
+            <i class="bi bi-layers text-primary"></i>
+            <span>{% if is_admin %}Slides Editáveis em Kits{% else %}Slides em Kits Oficiais{% endif %}: <strong id="citTotalSlides">{{ total_slides_kits }}</strong></span>
+        </div>
+        <div class="cit-stat-pill">
+            <i class="bi bi-clock-history text-success"></i>
+            <span>Última Sincronização:
+                <strong id="citUltimaSync">
+                    {% if ultimo_log_sit and ultimo_log_sit.executado_em %}
+                        {{ ultimo_log_sit.executado_em.strftime('%d/%m/%Y às %H:%M') }}
+                    {% else %}
+                        Sincronizado
+                    {% endif %}
+                </strong>
+            </span>
+        </div>
+    </div>
+
+    <div id="citSyncAlert" style="display:none; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; font-size: 0.9rem;"></div>
+
+    <!-- BARRA DE BUSCA E FILTROS -->
+    <div class="filters-bar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input
+                type="text"
+                id="citSearchInput"
+                placeholder="Buscar projeto por nome, resumo ou secretaria..."
+            >
+        </div>
+
+        <select class="filter-select" id="citSecretariaFilter">
+            <option value="">Todas as Secretarias</option>
+            {% for sec in secretarias %}
+                <option value="{{ sec }}">{{ sec }}</option>
+            {% endfor %}
+        </select>
+
+        <select class="filter-select" id="citOdsFilter">
+            <option value="">Todos os ODS</option>
+            {% for o in ods_catalogo %}
+                <option value="{{ o.numero }}">ODS {{ o.numero }} — {{ o.titulo }}</option>
+            {% endfor %}
+        </select>
+
+        <div class="view-toggle">
+            <button class="view-btn active" id="citGridBtn" type="button" title="Visualização em Grade">
+                <i class="bi bi-grid"></i>
+            </button>
+            <button class="view-btn" id="citListBtn" type="button" title="Visualização em Lista">
+                <i class="bi bi-list-ul"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- VITRINE DE PROJETOS (RENDERIZADA PELO catalogo_projetos.js COM IMAGENS OFICIAIS DO PORTAL) -->
+    <div class="apresentacoes-grid" id="citProjectsGrid">
+        <!-- Preenchido dinamicamente com paginação fluida -->
+    </div>
+
+    <!-- PAGINAÇÃO -->
+    <div class="cit-pagination-bar">
+        <span id="citCounterInfo" style="font-size: 0.88rem; color: #475467; font-weight: 600;">
+            Carregando projetos...
+        </span>
+        <div class="cit-page-btns" id="citPaginationBtns"></div>
+    </div>
+
+</div>
+
+<!-- MODAL DE PRÉVIA DO PROJETO E DOS 3 SLIDES DO KIT -->
+<div id="modalPreviewKitProjeto" class="cit-modal-overlay" aria-hidden="true">
+    <div class="cit-modal-box">
+        <div class="cit-modal-hero">
+            <img id="modalKitFoto" src="" alt="Capa do Projeto">
+            <div class="cit-modal-hero-overlay">
+                <button type="button" class="cit-modal-close" id="btnFecharModalKit" aria-label="Fechar">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+                <div>
+                    <span id="modalKitSecretaria" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; opacity: 0.9;"></span>
+                    <h2 id="modalKitTitulo" style="margin: 4px 0 0; font-size: 1.5rem; font-weight: 800;">Projeto</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="cit-modal-body">
+            <p id="modalKitResumo" style="margin: 0 0 12px; color: #334155; font-size: 0.94rem; line-height: 1.55;"></p>
+            <div id="modalKitOds" class="cit-ods-row"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 16px; border-top: 1px solid #e6ebf5; padding-top: 16px;">
+                <h3 style="margin:0; font-size: 1rem; color: #07194f; font-weight: 800;">
+                    <i class="bi bi-layers text-primary me-1"></i> {% if is_admin %}Slides Editáveis do Kit{% else %}Slides do Kit Oficial{% endif %}
+                </h3>
+                <span id="modalKitSlideCount" style="font-size: 0.8rem; color: #64748b; font-weight: 700;"></span>
+            </div>
+
+            <div id="modalKitSlidesContainer" class="cit-kit-slides-grid">
+                <!-- Slides carregados via /api/projetos-cit/<id>/slides -->
+            </div>
+        </div>
+
+        <div class="cit-modal-footer">
+            <button type="button" class="btn btn-light rounded-3 text-secondary" id="btnFecharModalKitRodape">Fechar</button>
+            <div style="display:flex; gap: 8px; flex-wrap: wrap;">
+                <a href="#" id="modalKitBtnVisualizar" target="_blank" class="btn btn-success d-inline-flex align-items-center gap-2 rounded-3" style="font-weight: 600;">
+                    <i class="bi bi-play-fill"></i> Apresentar Kit
+                </a>
+                <button type="button" id="modalKitBtnUsar" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 rounded-3" style="font-weight: 600;">
+                    <i class="bi bi-copy"></i> Usar Kit em Nova Apresentação
+                </button>
+                {% if is_admin %}
+                <a href="#" id="modalKitBtnEditar" class="btn btn-primary d-inline-flex align-items-center gap-2 rounded-3" style="background: #0052ff; border: none; font-weight: 600;">
+                    <i class="bi bi-pencil-square"></i> Editar Kit Oficial
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="dadosCatalogoProjetosCit" type="application/json">
+{{ {
+    "projetos": projetos_cit,
+    "ods": ods_catalogo,
+    "isAdmin": is_admin
+} | tojson | safe }}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/catalogo_projetos.js') }}?v=1.2"></script>
+{% endblock %}

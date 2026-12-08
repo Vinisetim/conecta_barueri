@@ -1,0 +1,798 @@
+{% extends "base.html" %}
+
+{% block title %}
+Fontes de Dados e Governança | Conecta Barueri
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/fontes.css') }}">
+{% for f in fontes_padrao %}
+{% if f.url_stylesheet %}
+<link rel="stylesheet" href="{{ f.url_stylesheet }}">
+{% endif %}
+{% endfor %}
+<style>
+    .gov-tabs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid #e6ebf5;
+        padding-bottom: 14px;
+    }
+    .gov-tab-btn {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #475467;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .gov-tab-btn:hover {
+        background: #f8fafc;
+        color: #07194f;
+    }
+    .gov-tab-btn.active {
+        background: #0052ff;
+        color: #ffffff;
+        border-color: #0052ff;
+        box-shadow: 0 6px 16px rgba(0, 82, 255, 0.2);
+    }
+    .gov-tab-panel {
+        display: none;
+    }
+    .gov-tab-panel.active {
+        display: block;
+    }
+
+    /* Aba 1: Grid ODS */
+    .ods-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 16px;
+    }
+    .ods-card {
+        background: #ffffff;
+        border: 1px solid #e8edf5;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ods-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    }
+    .ods-card-top {
+        padding: 14px 16px;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .ods-card-num {
+        font-size: 1.5rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+    .ods-card-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: rgba(255, 255, 255, 0.16);
+    }
+    .ods-card-body {
+        padding: 14px 16px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .ods-card-body h3 {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #07194f;
+    }
+    .ods-card-body p {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #64748b;
+        line-height: 1.4;
+    }
+    .ods-proj-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #0f172a;
+        font-size: 0.78rem;
+        font-weight: 700;
+        width: fit-content;
+    }
+
+    /* Aba 2: Logos */
+    .logos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 16px;
+    }
+    .logo-card {
+        background: #ffffff;
+        border: 1px solid #e8edf5;
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .logo-preview-box {
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-size: 1.7rem;
+        overflow: hidden;
+    }
+    .logo-preview-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 4px;
+    }
+
+    /* Aba 3: Automação SIT */
+    .sit-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .sit-kpi-box {
+        background: #f8fafd;
+        border: 1px solid #e6ebf5;
+        border-radius: 12px;
+        padding: 16px;
+    }
+    .sit-kpi-box span {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .sit-kpi-box strong {
+        font-size: 1.35rem;
+        color: #07194f;
+        font-weight: 800;
+    }
+    .sit-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .sit-status-badge.ok {
+        background: #dcfce7;
+        color: #15803d;
+    }
+    .sit-status-badge.warn {
+        background: #fef3c7;
+        color: #b45309;
+    }
+    .sit-status-badge.err {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    /* Botões de ação nos cards ODS e Logos */
+    .gov-card-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid #dbe4f0;
+        background: #f8fafc;
+        color: #0C2E4E;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+    .gov-card-action-btn:hover {
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #0052ff;
+    }
+    .gov-card-action-btn.danger {
+        color: #dc2626;
+        border-color: #fecaca;
+        background: #fef2f2;
+    }
+    .gov-card-action-btn.danger:hover {
+        background: #fee2e2;
+    }
+
+    /* Aba 3: Padrões Visuais (Cores & Tipografia) */
+    .padroes-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 20px;
+    }
+    .padroes-box {
+        background: #ffffff;
+        border: 1px solid #e6ebf5;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .cores-padrao-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 10px;
+    }
+    .cor-padrao-chip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fbfcfe;
+    }
+    .cor-padrao-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(15, 23, 42, 0.16);
+        flex-shrink: 0;
+    }
+    .fonte-padrao-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fbfcfe;
+    }
+    .gov-modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(12, 46, 78, 0.52);
+        backdrop-filter: blur(3px);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .gov-modal-box {
+        background: #ffffff;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 480px;
+        padding: 24px;
+        box-shadow: 0 22px 54px rgba(12, 46, 78, 0.24);
+        border: 1px solid #e6ebf5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="fontes-page">
+
+    <div class="fontes-header">
+        <div>
+            <h1>Fontes de Dados e Governança</h1>
+            <p>Gerencie ODS, logos e selos, padrões visuais de Barueri (cores e tipografia) e a automação do Portal SIT</p>
+        </div>
+
+        <button id="btnSincronizarSitAgora" class="fontes-new-btn" type="button">
+            <i class="bi bi-arrow-repeat"></i>
+            Sincronizar Portal SIT
+        </button>
+    </div>
+
+    <!-- NAVEGAÇÃO EM 4 ABAS OPERACIONAIS -->
+    <div class="gov-tabs-bar" role="tablist">
+        <button type="button" class="gov-tab-btn active" data-tab="tab-ods">
+            <i class="bi bi-globe-americas"></i>
+            <span>1. ODS (<span id="countOdsTab">{{ ods_lista|length }}</span>)</span>
+        </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-logos">
+            <i class="bi bi-patch-check-fill"></i>
+            <span>2. Logos e Selos (<span id="countLogosTab">{{ logos_institucionais|length }}</span>)</span>
+        </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-padroes">
+            <i class="bi bi-palette-fill"></i>
+            <span>3. Padrões Visuais</span>
+        </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-icones">
+            <i class="bi bi-stars"></i>
+            <span>4. Ícones (<span id="countIconesTab">{{ icones_padrao|length }}</span>)</span>
+        </button>
+        <button type="button" class="gov-tab-btn" data-tab="tab-automacao">
+            <i class="bi bi-cpu-fill"></i>
+            <span>5. Automação SIT ({{ total_projetos_cit }})</span>
+        </button>
+    </div>
+
+    <!-- ABA 1: CATÁLOGO DOS 17 ODS DA ONU -->
+    <div id="tab-ods" class="gov-tab-panel active">
+        <section class="fontes-card">
+            <div style="margin-bottom: 18px;">
+                <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                    Objetivos de Desenvolvimento Sustentável (ONU BR)
+                </h2>
+                <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                    Edite a URL da imagem de cada ODS. O editor de slides e a exibição pública passam a carregar automaticamente a imagem cadastrada aqui.
+                </p>
+            </div>
+
+            <div class="ods-grid" id="odsCardsGrid">
+                {% for o in ods_lista %}
+                <article class="ods-card" data-ods-id="{{ o.id }}">
+                    <div class="ods-card-top" style="background: {{ o.cor_hex }};">
+                        <div>
+                            <div style="font-size: 0.72rem; font-weight: 700; opacity: 0.9; text-transform: uppercase;">ONU • Agenda 2030</div>
+                            <div class="ods-card-num">ODS {{ o.numero }}</div>
+                        </div>
+                        <img
+                            id="odsThumbImg_{{ o.id }}"
+                            src="{{ o.icone_url or '' }}"
+                            alt="ODS {{ o.numero }}"
+                            class="ods-card-icon"
+                            loading="lazy"
+                            style="{{ '' if o.icone_url else 'display:none;' }}"
+                            onerror="this.style.display='none'"
+                        >
+                    </div>
+                    <div class="ods-card-body">
+                        <div>
+                            <h3>{{ o.titulo }}</h3>
+                            <p style="margin-top: 6px;">{{ o.descricao or '' }}</p>
+                        </div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid #f1f5f9;">
+                            <span class="ods-proj-count">
+                                <i class="bi bi-building-check text-primary"></i>
+                                {{ o.total_projetos }} projeto(s)
+                            </span>
+                            <button
+                                type="button"
+                                class="gov-card-action-btn btn-editar-ods-img"
+                                data-ods-id="{{ o.id }}"
+                                data-ods-num="{{ o.numero }}"
+                                data-ods-titulo="{{ o.titulo }}"
+                                data-ods-url="{{ o.icone_url or '' }}"
+                            >
+                                <i class="bi bi-image"></i> Editar Imagem
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                {% else %}
+                <p style="color: #64748b;">Nenhum ODS cadastrado.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- ABA 2: LOGOS, BRASÕES E SELOS INSTITUCIONAIS -->
+    <div id="tab-logos" class="gov-tab-panel">
+        <section class="fontes-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom: 18px;">
+                <div>
+                    <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                        Logos e Selos Institucionais
+                    </h2>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                        Cadastre ou atualize a URL da imagem de cada brasão/selo. Todos os slides do editor consomem automaticamente este catálogo.
+                    </p>
+                </div>
+                <button type="button" id="btnNovoLogoInst" class="fontes-new-btn" style="padding:8px 16px; font-size:0.86rem;">
+                    <i class="bi bi-plus-lg"></i> Novo Logo / Selo
+                </button>
+            </div>
+
+            <div class="logos-grid" id="logosCardsGrid">
+                {% for logo in logos_institucionais %}
+                <article class="logo-card" data-logo-id="{{ logo.id }}">
+                    <div class="logo-preview-box" style="background: {{ logo.cor }};" id="logoPreviewBox_{{ logo.id }}">
+                        {% if logo.imagem_url %}
+                        <img src="{{ logo.imagem_url }}" alt="{{ logo.nome }}" onerror="this.style.display='none'">
+                        {% else %}
+                        <i class="bi {{ logo.icone }}"></i>
+                        {% endif %}
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                            <span style="font-size:0.74rem; font-weight:700; color:#0052ff; text-transform:uppercase;">{{ logo.categoria }}</span>
+                            <span class="sit-status-badge ok"><i class="bi bi-check-circle-fill"></i> Ativo</span>
+                        </div>
+                        <h3 style="margin:0 0 6px; font-size:0.98rem; color:#07194f; font-weight:700;">{{ logo.nome }}</h3>
+                        <p style="margin:0 0 10px; font-size:0.82rem; color:#64748b; line-height:1.4;">{{ logo.uso }}</p>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button
+                                type="button"
+                                class="gov-card-action-btn btn-editar-logo"
+                                data-logo-id="{{ logo.id }}"
+                                data-logo-nome="{{ logo.nome }}"
+                                data-logo-categoria="{{ logo.categoria }}"
+                                data-logo-uso="{{ logo.uso }}"
+                                data-logo-url="{{ logo.imagem_url or '' }}"
+                            >
+                                <i class="bi bi-link-45deg"></i> Editar URL
+                            </button>
+                            <button
+                                type="button"
+                                class="gov-card-action-btn danger btn-excluir-logo"
+                                data-logo-id="{{ logo.id }}"
+                                data-logo-nome="{{ logo.nome }}"
+                            >
+                                <i class="bi bi-trash"></i> Excluir
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- ABA 3: PADRÕES VISUAIS (CORES OFICIAIS DE BARUERI & TIPOGRAFIA) -->
+    <div id="tab-padroes" class="gov-tab-panel">
+        <div class="padroes-two-col">
+            <!-- CORES PADRÃO DO SISTEMA -->
+            <section class="padroes-box">
+                <div>
+                    <h2 style="margin:0 0 4px; font-size:1.15rem; color:#07194f; font-weight:800;">
+                        <i class="bi bi-palette2 text-primary me-1"></i> Paleta de Cores Padrão (Barueri)
+                    </h2>
+                    <p style="margin:0; font-size:0.86rem; color:#64748b;">
+                        Cores disponíveis nos seletores de texto, fundo e destaques em todos os slides do editor.
+                    </p>
+                </div>
+
+                <form id="formAdicionarCorPadrao" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:12px; background:#f8fafd; border:1px solid #e6ebf5; border-radius:12px;">
+                    <input type="color" id="inputNovaCorHex" value="#0C2E4E" title="Selecionar cor" style="width:40px; height:38px; border:1px solid #cbd5e1; border-radius:8px; cursor:pointer; padding:2px; background:#fff;">
+                    <input type="text" id="inputNovaCorNome" class="form-control" placeholder="Nome da cor (ex: Azul Barueri)" style="flex:1; min-width:160px; font-size:0.86rem; border-radius:8px;" required>
+                    <button type="submit" class="fontes-new-btn" style="padding:8px 14px; font-size:0.84rem;">
+                        <i class="bi bi-plus-lg"></i> Adicionar
+                    </button>
+                </form>
+
+                <div class="cores-padrao-grid" id="listaCoresPadrao">
+                    {% for c in cores_padrao %}
+                    <div class="cor-padrao-chip" data-cor-id="{{ c.id }}">
+                        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                            <span class="cor-padrao-dot" style="background: {{ c.hex_valor }};"></span>
+                            <div style="min-width:0;">
+                                <div style="font-size:0.84rem; font-weight:700; color:#0C2E4E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.nome }}</div>
+                                <small style="font-size:0.74rem; color:#64748b; font-family:monospace;">{{ c.hex_valor }}</small>
+                            </div>
+                        </div>
+                        <button type="button" class="gov-card-action-btn danger btn-remover-cor" data-cor-id="{{ c.id }}" data-cor-nome="{{ c.nome }}" title="Remover cor" style="padding:4px 7px;">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- TIPOGRAFIA PADRÃO DO SISTEMA -->
+            <section class="padroes-box">
+                <div>
+                    <h2 style="margin:0 0 4px; font-size:1.15rem; color:#07194f; font-weight:800;">
+                        <i class="bi bi-fonts text-primary me-1"></i> Tipografia Oficial (Fontes)
+                    </h2>
+                    <p style="margin:0; font-size:0.86rem; color:#64748b;">
+                        Adicione fontes via URL CSS (ex: Google Fonts) para liberar no seletor de fontes dos campos de texto do editor.
+                    </p>
+                </div>
+
+                <form id="formAdicionarFontePadrao" style="display:flex; flex-direction:column; gap:8px; padding:12px; background:#f8fafd; border:1px solid #e6ebf5; border-radius:12px;">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <input type="text" id="inputNovaFonteNome" class="form-control" placeholder="Nome da Fonte (ex: Poppins)" style="flex:1; min-width:150px; font-size:0.86rem; border-radius:8px;" required>
+                        <button type="submit" class="fontes-new-btn" style="padding:8px 14px; font-size:0.84rem;">
+                            <i class="bi bi-plus-lg"></i> Adicionar Fonte
+                        </button>
+                    </div>
+                    <input type="url" id="inputNovaFonteUrl" class="form-control" placeholder="URL da folha de estilo CSS (ex: https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap)" style="font-size:0.82rem; border-radius:8px;">
+                </form>
+
+                <div id="listaFontesPadrao" style="display:flex; flex-direction:column; gap:10px;">
+                    {% for f in fontes_padrao %}
+                    <div class="fonte-padrao-item" data-fonte-id="{{ f.id }}">
+                        <div style="min-width:0; flex:1;">
+                            <div style="font-family: {{ f.familia_css }}; font-size:1.05rem; font-weight:700; color:#0C2E4E;">
+                                {{ f.nome }} <span style="font-weight:400; font-size:0.82rem; color:#64748b;">— Aa Bb Cc 123</span>
+                            </div>
+                            <div style="font-size:0.74rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;" title="{{ f.url_stylesheet }}">
+                                {{ f.url_stylesheet or 'Fonte padrão do sistema' }}
+                            </div>
+                        </div>
+                        <button type="button" class="gov-card-action-btn danger btn-remover-fonte" data-fonte-id="{{ f.id }}" data-fonte-nome="{{ f.nome }}" title="Remover fonte">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- ABA 4: BIBLIOTECA DE ÍCONES E SELOS DO SISTEMA -->
+    <div id="tab-icones" class="gov-tab-panel">
+        <section class="fontes-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+                <div>
+                    <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                        Biblioteca de Ícones e Selos do Sistema
+                    </h2>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                        Gerencie ícones vetoriais ou selos/troféus por URL de imagem. Eles ficam disponíveis no Editor de Slides (ex: Prêmios e Reconhecimentos).
+                    </p>
+                </div>
+                <button type="button" id="btnNovoIconePadrao" class="fontes-new-btn" style="padding: 9px 16px; font-size: 0.86rem;">
+                    <i class="bi bi-plus-lg"></i> Adicionar Ícone
+                </button>
+            </div>
+
+            <div class="logos-grid" id="iconesGrid">
+                {% for ic in icones_padrao %}
+                <article class="logo-card icone-card" data-icone-id="{{ ic.id }}">
+                    <div class="logo-preview-box" style="background: #f8fafc; min-height: 76px;">
+                        {% if ic.imagem_url %}
+                        <img src="{{ ic.imagem_url }}" alt="{{ ic.nome }}" style="max-height:56px; max-width:90%; object-fit:contain;">
+                        {% else %}
+                        <i class="bi {{ ic.classe_css or 'bi-award-fill' }}" style="font-size:2.1rem; color: {{ ic.cor or '#0C2E4E' }};"></i>
+                        {% endif %}
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <strong style="font-size:0.92rem; color:#0C2E4E;">{{ ic.nome }}</strong>
+                        <span style="font-size:0.7rem; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:999px;">{{ ic.categoria }}</span>
+                    </div>
+                    <div style="font-size:0.74rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ ic.imagem_url or ic.classe_css }}">
+                        {{ ic.imagem_url if ic.imagem_url else ('Ícone vetorial: ' ~ (ic.classe_css or '')) }}
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:auto;">
+                        <button type="button" class="gov-card-action-btn btn-editar-icone"
+                            data-icone-id="{{ ic.id }}"
+                            data-icone-nome="{{ ic.nome }}"
+                            data-icone-categoria="{{ ic.categoria }}"
+                            data-icone-classe="{{ ic.classe_css or '' }}"
+                            data-icone-url="{{ ic.imagem_url or '' }}"
+                            data-icone-cor="{{ ic.cor or '#0C2E4E' }}"
+                            style="flex:1; justify-content:center;">
+                            <i class="bi bi-pencil-square"></i> Editar
+                        </button>
+                        <button type="button" class="gov-card-action-btn danger btn-excluir-icone" data-icone-id="{{ ic.id }}" data-icone-nome="{{ ic.nome }}" title="Excluir ícone">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- ABA 5: AUTOMAÇÃO E INGESTÃO DE PROJETOS (PORTAL SIT) -->
+    <div id="tab-automacao" class="gov-tab-panel">
+        <section class="fontes-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+                <div>
+                    <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: #07194f; font-weight: 800;">
+                        Automação de Ingestão — Portal SIT Barueri
+                    </h2>
+                    <p style="margin: 0; color: #64748b; font-size: 0.9rem;">
+                        Sincronização automática semanal via GitHub Actions (domingos às 05h00).
+                    </p>
+                </div>
+                <span class="sit-status-badge ok" style="font-size:0.85rem; padding:6px 12px;">
+                    <i class="bi bi-check-circle-fill"></i> Em Operação / Saudável
+                </span>
+            </div>
+
+            <div class="sit-summary-grid">
+                <div class="sit-kpi-box">
+                    <span>Iniciativas Ingeridas</span>
+                    <strong>{{ total_projetos_cit }} projetos</strong>
+                </div>
+                <div class="sit-kpi-box">
+                    <span>Slides Mestres de Kits</span>
+                    <strong>{{ total_slides_kit }} slides</strong>
+                </div>
+                <div class="sit-kpi-box">
+                    <span>Frequência Agendada</span>
+                    <strong>Semanal (Cron)</strong>
+                </div>
+                <div class="sit-kpi-box">
+                    <span>Última Execução</span>
+                    <strong id="sitUltimaExecucao" style="font-size: 1.05rem;">
+                        {% if ultimo_log and ultimo_log.executado_em %}
+                            {{ ultimo_log.executado_em.strftime('%d/%m/%Y às %H:%M') }}
+                        {% else %}
+                            Sem registros
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+
+            <div id="sitSyncFeedback" style="display:none; padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:0.9rem; font-weight:600;"></div>
+
+            <h3 style="margin: 0 0 12px; font-size: 1rem; color: #07194f; font-weight: 700;">
+                Histórico das Últimas Execuções
+            </h3>
+
+            <div class="fontes-table-wrap">
+                <table class="fontes-table">
+                    <thead>
+                        <tr>
+                            <th>Data / Hora</th>
+                            <th>Origem</th>
+                            <th>Status</th>
+                            <th>Projetos / Slides</th>
+                            <th>Duração</th>
+                            <th>Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historicoSitBody">
+                        {% for item in historico_sit %}
+                        <tr>
+                            <td><strong>{{ item.executado_em.strftime('%d/%m/%Y às %H:%M') if item.executado_em else '—' }}</strong></td>
+                            <td>
+                                {% if item.origem == 'github_actions' %}
+                                    GitHub Actions (Cron)
+                                {% else %}
+                                    Acionamento Manual (Admin)
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.status == 'sucesso' %}
+                                    <span class="sit-status-badge ok">Sucesso</span>
+                                {% elif item.status == 'parcial' %}
+                                    <span class="sit-status-badge warn">Parcial</span>
+                                {% else %}
+                                    <span class="sit-status-badge err">Erro</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.projetos_processados }} proj. / {{ item.slides_gerados }} slides</td>
+                            <td>{{ '%.2f'|format(item.duracao_segundos or 0) }} s</td>
+                            <td style="max-width: 360px; font-size: 0.84rem; color: #475467;">{{ item.mensagem }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:#64748b;">Nenhuma execução registrada ainda.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+</section>
+
+<!-- MODAL EDITAR URL DA IMAGEM DA ODS -->
+<div id="modalEditarOdsImg" class="gov-modal-backdrop">
+    <div class="gov-modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 id="modalOdsTitulo" style="margin:0; font-size:1.08rem; font-weight:800; color:#0C2E4E;">Editar Imagem da ODS</h3>
+            <button type="button" class="btn-close-gov-modal" style="border:none; background:transparent; color:#64748b; font-size:1.2rem; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <input type="hidden" id="editOdsId">
+        <div style="margin-bottom:14px;">
+            <label for="editOdsUrlInput" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">URL da Imagem da ODS</label>
+            <input type="url" id="editOdsUrlInput" class="form-control" placeholder="https://..." style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div id="editOdsPreviewBox" style="display:none; text-align:center; margin-bottom:16px; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+            <img id="editOdsPreviewImg" src="" alt="Preview ODS" style="max-height:76px; max-width:100%; border-radius:8px; object-fit:contain;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn-close-gov-modal gov-card-action-btn" style="padding:8px 14px;">Cancelar</button>
+            <button type="button" id="btnSalvarOdsUrl" class="fontes-new-btn" style="padding:8px 18px; font-size:0.86rem;">Salvar URL</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CRIAR / EDITAR LOGO OU SELO INSTITUCIONAL -->
+<div id="modalLogoInst" class="gov-modal-backdrop">
+    <div class="gov-modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 id="modalLogoTitulo" style="margin:0; font-size:1.08rem; font-weight:800; color:#0C2E4E;">Logo / Selo Institucional</h3>
+            <button type="button" class="btn-close-gov-modal" style="border:none; background:transparent; color:#64748b; font-size:1.2rem; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <input type="hidden" id="editLogoId">
+        <div style="margin-bottom:12px;">
+            <label for="editLogoNome" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Nome</label>
+            <input type="text" id="editLogoNome" class="form-control" placeholder="Ex: Secretaria de Educação" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="margin-bottom:12px;">
+            <label for="editLogoCategoria" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Categoria</label>
+            <input type="text" id="editLogoCategoria" class="form-control" placeholder="Ex: Brasão Municipal, Selo Institucional" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="margin-bottom:12px;">
+            <label for="editLogoUrl" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">URL da Imagem</label>
+            <input type="text" id="editLogoUrl" class="form-control" placeholder="https://... ou /static/img/..." style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="margin-bottom:16px;">
+            <label for="editLogoUso" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Descrição de Uso (Opcional)</label>
+            <input type="text" id="editLogoUso" class="form-control" placeholder="Ex: Cabeçalho e rodapé de apresentações" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn-close-gov-modal gov-card-action-btn" style="padding:8px 14px;">Cancelar</button>
+            <button type="button" id="btnSalvarLogoInst" class="fontes-new-btn" style="padding:8px 18px; font-size:0.86rem;">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CRIAR / EDITAR ÍCONE DA BIBLIOTECA -->
+<div id="modalIconePadrao" class="gov-modal-backdrop">
+    <div class="gov-modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 id="modalIconeTitulo" style="margin:0; font-size:1.08rem; font-weight:800; color:#0C2E4E;">Ícone / Selo da Biblioteca</h3>
+            <button type="button" class="btn-close-gov-modal" style="border:none; background:transparent; color:#64748b; font-size:1.2rem; cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <input type="hidden" id="editIconeId">
+        <div style="margin-bottom:12px;">
+            <label for="editIconeNome" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Nome do Ícone / Selo</label>
+            <input type="text" id="editIconeNome" class="form-control" placeholder="Ex: Troféu Smart Cities" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 110px; gap:10px; margin-bottom:12px;">
+            <div>
+                <label for="editIconeCategoria" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Categoria</label>
+                <input type="text" id="editIconeCategoria" class="form-control" placeholder="Prêmios e Selos" value="Prêmios e Selos" style="border-radius:10px; font-size:0.86rem;">
+            </div>
+            <div>
+                <label for="editIconeCor" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Cor Padrão</label>
+                <input type="color" id="editIconeCor" class="form-control form-control-color w-100" value="#0C2E4E" style="border-radius:10px; height:38px;">
+            </div>
+        </div>
+        <div style="margin-bottom:12px;">
+            <label for="editIconeUrl" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">URL da Imagem / SVG / PNG (Prioritário)</label>
+            <input type="text" id="editIconeUrl" class="form-control" placeholder="https://... ou /static/img/..." style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="margin-bottom:16px;">
+            <label for="editIconeClasse" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:4px;">Ou Classe Bootstrap Icon (Opcional)</label>
+            <input type="text" id="editIconeClasse" class="form-control" placeholder="Ex: bi-trophy-fill, bi-award-fill, bi-star-fill" style="border-radius:10px; font-size:0.86rem;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn-close-gov-modal gov-card-action-btn" style="padding:8px 14px;">Cancelar</button>
+            <button type="button" id="btnSalvarIconePadrao" class="fontes-new-btn" style="padding:8px 18px; font-size:0.86rem;">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/fontes.js') }}?v=3.1"></script>
+
+{% endblock %}
