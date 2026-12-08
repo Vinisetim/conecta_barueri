@@ -1,0 +1,484 @@
+/* =========================================================
+   TELA: FONTES DE DADOS
+   CSS isolado da página.
+   Não altera sidebar, topbar, footer, main-area ou layout global.
+========================================================= */
+
+/* ==============================
+   CONTAINER GERAL
+================================= */
+
+.fontes-page {
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+}
+
+/* ==============================
+   CABEÇALHO
+================================= */
+
+.fontes-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.fontes-header h1 {
+    margin: 0 0 8px;
+    color: #07194f;
+    font-size: 2.2rem;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.fontes-header p {
+    margin: 0;
+    color: #667085;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+/* ==============================
+   BOTÃO NOVA FONTE
+================================= */
+
+.fontes-new-btn {
+    min-width: 170px;
+    height: 48px;
+    padding: 0 20px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: #0d6efd;
+    color: #ffffff;
+    text-decoration: none;
+
+    font-size: 0.95rem;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fontes-new-btn:hover {
+    background-color: #0b5ed7;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(13, 110, 253, 0.2);
+}
+
+.fontes-new-btn i {
+    font-size: 1.15rem;
+}
+
+/* ==============================
+   CARD PRINCIPAL
+================================= */
+
+.fontes-card {
+    width: 100%;
+    background-color: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+}
+
+.fontes-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* ==============================
+   TABELA
+================================= */
+
+.fontes-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fontes-table thead th {
+    padding: 16px;
+    color: #475467;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid #edf1f7;
+}
+
+.fontes-table tbody tr {
+    border-bottom: 1px solid #edf1f7;
+    transition: background 0.15s ease;
+}
+
+.fontes-table tbody tr:hover {
+    background: #fafcff;
+}
+
+.fontes-table tbody td {
+    padding: 16px;
+    color: #344054;
+    font-size: 0.88rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.fontes-table tbody td:first-child strong {
+    color: #07194f;
+    font-weight: 800;
+}
+
+.fontes-table tbody td:nth-child(2) {
+    max-width: 380px;
+    line-height: 1.45;
+    color: #384563;
+}
+
+.fontes-table tbody td:nth-child(4) {
+    white-space: nowrap;
+}
+
+.fontes-table tbody td:last-child {
+    text-align: right;
+}
+
+/* ==============================
+   STATUS
+================================= */
+
+.fontes-status {
+    min-width: 104px;
+    height: 30px;
+    padding: 0 14px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 999px;
+
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.fontes-status.success {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.fontes-status.error {
+    background-color: #ffe4e6;
+    color: #dc3545;
+}
+
+/* ==============================
+   BOTÃO DE AÇÕES
+================================= */
+
+.fontes-action {
+    width: 36px;
+    height: 36px;
+
+    border: none;
+    border-radius: 10px;
+
+    background-color: transparent;
+    color: #1d2947;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.fontes-action i {
+    font-size: 1.25rem;
+}
+
+.fontes-action:hover {
+    background-color: #f2f6ff;
+    color: #0d6efd;
+    transform: translateY(-1px);
+}
+
+/* ==============================
+   PAGINAÇÃO
+================================= */
+
+.fontes-pagination {
+    margin-top: 38px;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 42px;
+
+    color: #26324f;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.fontes-pages {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.fontes-pages a {
+    width: 34px;
+    height: 34px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    color: #26324f;
+    text-decoration: none;
+
+    font-size: 0.95rem;
+    font-weight: 800;
+
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.fontes-pages a.active {
+    background-color: #eaf2ff;
+    color: #0d6efd;
+}
+
+.fontes-pages a:hover {
+    background-color: #f2f6ff;
+    color: #0d6efd;
+    transform: translateY(-1px);
+}
+
+/* ==============================
+   RESPONSIVIDADE DA TELA
+   Não interfere na sidebar/nav.
+================================= */
+
+@media (max-width: 1100px) {
+    .fontes-table {
+        min-width: 880px;
+    }
+}
+
+@media (max-width: 780px) {
+    .fontes-header {
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: 28px;
+    }
+
+    .fontes-header h1 {
+        font-size: 2rem;
+    }
+
+    .fontes-new-btn {
+        width: 100%;
+    }
+
+    .fontes-card {
+        padding: 24px 20px;
+    }
+
+    .fontes-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .fontes-pages {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 520px) {
+    .fontes-header h1 {
+        font-size: 1.75rem;
+    }
+
+    .fontes-card {
+        border-radius: 10px;
+    }
+}
+
+.fonte-edit,
+.fonte-delete {
+
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+
+    font-size: 1rem;
+
+    margin-right: 10px;
+}
+
+.fonte-edit {
+    color: #0d6efd;
+}
+
+.fonte-delete {
+    color: #dc3545;
+}
+
+.fonte-edit:hover,
+.fonte-delete:hover {
+    transform: scale(1.1);
+}
+
+.fontes-pagination-info {
+    color: #26324f;
+    font-weight: 700;
+}
+
+
+/* ==============================
+   MODAL DE NOVA / EDITAR FONTE
+================================= */
+
+.fonte-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 25, 79, 0.45);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 20px;
+}
+
+.fonte-modal-overlay.open {
+    display: flex;
+}
+
+.fonte-modal-box {
+    width: 100%;
+    max-width: 480px;
+    background: #ffffff;
+    border: 1px solid #e6ebf5;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(7, 25, 79, 0.18);
+    overflow: hidden;
+}
+
+.fonte-modal-header {
+    padding: 20px 26px;
+    border-bottom: 1px solid #e6ebf5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fonte-modal-header h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #07194f;
+}
+
+.fonte-modal-close {
+    border: none;
+    background: transparent;
+    color: #667085;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.fonte-modal-body {
+    padding: 22px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.fonte-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fonte-form-group label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #07194f;
+}
+
+.fonte-form-group input,
+.fonte-form-group select {
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #dfe5ef;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #07194f;
+    outline: none;
+}
+
+.fonte-form-group input:focus,
+.fonte-form-group select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+
+.fonte-modal-footer {
+    padding: 16px 26px;
+    background: #f8fbff;
+    border-top: 1px solid #e6ebf5;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.fonte-btn-cancel {
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #dfe5ef;
+    background: #ffffff;
+    color: #344054;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.fonte-btn-save {
+    height: 42px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: none;
+    background: #0d6efd;
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(13, 110, 253, 0.22);
+}
+
+.fonte-btn-save:hover {
+    background: #075bd8;
+}

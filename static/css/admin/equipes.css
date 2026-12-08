@@ -1,0 +1,768 @@
+/* =========================================================
+   TELA: EQUIPES E VISUALIZAÇÃO DE MEMBROS
+   CSS isolado para a página de equipes
+========================================================= */
+
+.equipes-page {
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+}
+
+/* ==============================
+   CABEÇALHO
+================================= */
+
+.equipes-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.equipes-header h1 {
+    margin: 0 0 8px;
+    color: #07194f;
+    font-size: 2.2rem;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.equipes-header p {
+    margin: 0;
+    color: #667085;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+/* ==============================
+   BOTÃO NOVA EQUIPE
+================================= */
+
+.equipes-new-btn {
+    min-width: 170px;
+    height: 48px;
+    padding: 0 20px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: #0d6efd;
+    color: #ffffff;
+    text-decoration: none;
+
+    font-size: 0.95rem;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.equipes-new-btn:hover {
+    background-color: #0b5ed7;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(13, 110, 253, 0.2);
+}
+
+.equipes-new-btn i {
+    font-size: 1.15rem;
+}
+
+/* ==============================
+   CARD PRINCIPAL E GRID
+================================= */
+
+.equipes-card {
+    width: 100%;
+    background-color: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.03);
+}
+
+.projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+/* ==============================
+   CARDS DE EQUIPES
+================================= */
+
+.project-card {
+    background: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+}
+
+.project-card:hover {
+    box-shadow: 0 12px 28px rgba(13, 110, 253, 0.1);
+    border-color: #bfd6ff;
+    transform: translateY(-3px);
+}
+
+.card-thumb {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+.card-thumb.saude { background: linear-gradient(135deg, #0a1628 0%, #1a3a6e 60%, #0052ff 100%); }
+
+.card-members-pill {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(7, 25, 79, 0.72);
+    backdrop-filter: blur(6px);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    z-index: 2;
+}
+
+.thumb-mock {
+    width: 90%;
+    height: 90%;
+    opacity: 0.55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.thumb-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 60px;
+}
+
+.thumb-bar {
+    width: 12px;
+    border-radius: 3px 3px 0 0;
+    background: rgba(255,255,255,.8);
+}
+
+.thumb-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 7px solid rgba(255,255,255,.7);
+    margin-right: 10px;
+}
+
+.card-body-proj {
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.card-creator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: #f8fbff;
+    border: 1px solid #edf1f7;
+}
+
+.creator-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.creator-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.creator-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111c44;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+}
+
+.creator-date {
+    font-size: 11px;
+    color: #667085;
+}
+
+.creator-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-delete-equipe {
+    background: transparent;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.btn-delete-equipe:hover {
+    background-color: #ffe4e6;
+}
+
+.card-footer-members {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0d6efd;
+}
+
+.card-avatars-stack {
+    display: flex;
+    align-items: center;
+}
+
+.stack-mini-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #eaf2ff;
+    color: #0d6efd;
+    border: 2px solid #ffffff;
+    font-size: 0.62rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: -6px;
+}
+
+.stack-mini-avatar:first-child {
+    margin-left: 0;
+}
+
+/* =========================================================
+   TELA DE DETALHES DA EQUIPE E SEUS MEMBROS
+========================================================= */
+
+.equipe-detalhe-view {
+    display: none;
+    animation: fadeInEquipe 0.25s ease;
+}
+
+.equipe-detalhe-view.active {
+    display: block;
+}
+
+@keyframes fadeInEquipe {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.equipe-detalhe-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.btn-back-equipes {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #dfe5ef;
+    background: #ffffff;
+    color: #07194f;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-back-equipes:hover {
+    border-color: #0d6efd;
+    color: #0d6efd;
+    background: #f8fbff;
+}
+
+/* Banner / Hero da Equipe Selecionada */
+.equipe-hero-card {
+    background: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.04);
+    margin-bottom: 24px;
+}
+
+.equipe-hero-cover {
+    height: 130px;
+    background: linear-gradient(135deg, #0a1628 0%, #1a3a6e 60%, #0052ff 100%);
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.equipe-hero-body {
+    padding: 20px 28px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.equipe-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.equipe-hero-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: #0d6efd;
+    color: #ffffff;
+    font-size: 1.4rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 22px rgba(13, 110, 253, 0.25);
+    flex-shrink: 0;
+}
+
+.equipe-hero-info h2 {
+    margin: 0 0 6px;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #07194f;
+    letter-spacing: -0.03em;
+}
+
+.equipe-hero-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.88rem;
+    color: #667085;
+    font-weight: 600;
+}
+
+.equipe-hero-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.equipe-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Card da Tabela de Membros da Equipe */
+.equipe-membros-card {
+    background: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.04);
+}
+
+.equipe-membros-toolbar {
+    padding: 20px 28px;
+    border-bottom: 1px solid #e8edf5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.equipe-membros-toolbar h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #07194f;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.equipe-membros-search {
+    position: relative;
+    min-width: 280px;
+}
+
+.equipe-membros-search i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #667085;
+}
+
+.equipe-membros-search input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px 0 40px;
+    border: 1px solid #dfe5ef;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #07194f;
+    outline: none;
+}
+
+.equipe-membros-search input:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+
+.equipe-membros-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.equipe-membros-table thead th {
+    padding: 16px 28px;
+    background: #f8fbff;
+    color: #475467;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+}
+
+.equipe-membros-table tbody tr {
+    border-top: 1px solid #e8edf5;
+    transition: background 0.15s ease;
+}
+
+.equipe-membros-table tbody tr:hover {
+    background: #f8fbff;
+}
+
+.equipe-membros-table tbody td {
+    padding: 18px 28px;
+    color: #26324f;
+    font-size: 0.92rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.membro-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.membro-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #eaf2ff;
+    color: #0d6efd;
+    font-size: 0.8rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.membro-user-cell strong {
+    color: #07194f;
+    font-weight: 800;
+}
+
+.membro-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+.membro-badge.lider {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.membro-badge.admin {
+    background: #f0eaff;
+    color: #7c3aed;
+}
+
+.membro-badge.editor {
+    background: #eaf2ff;
+    color: #0d6efd;
+}
+
+.membro-badge.ativo {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.membro-badge.inativo {
+    background: #ffe4e6;
+    color: #dc3545;
+}
+
+.btn-remove-membro {
+    border: none;
+    background: transparent;
+    color: #dc3545;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+}
+
+.btn-remove-membro:hover {
+    background: #ffe4e6;
+}
+
+/* Lista de seleção de membros no modal */
+.membros-checkbox-list {
+    max-height: 185px;
+    overflow-y: auto;
+    border: 1px solid #dfe5ef;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #f8fbff;
+}
+
+.membro-check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e8edf5;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.membro-check-item:hover {
+    border-color: #0d6efd;
+}
+
+.membro-check-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #0d6efd;
+}
+
+/* ==============================
+   MODAL NOVA EQUIPE E NOVO MEMBRO
+================================= */
+.equipes-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    padding: 16px;
+}
+
+.equipes-modal-overlay.show {
+    display: flex;
+    opacity: 1;
+}
+
+.equipes-modal {
+    background: #ffffff;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 14px;
+    box-shadow: 0 14px 35px rgba(15, 23, 42, 0.1);
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.equipes-modal-overlay.show .equipes-modal {
+    transform: translateY(0);
+}
+
+.modal-header-eq {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e8edf5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-header-eq h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: #07194f;
+    font-weight: 800;
+}
+
+.btn-close-modal {
+    background: transparent;
+    border: none;
+    font-size: 1.2rem;
+    color: #667085;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.btn-close-modal:hover {
+    color: #dc3545;
+}
+
+.modal-body-eq {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.form-group-eq {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group-eq label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #344054;
+}
+
+.form-group-eq input[type="text"],
+.form-group-eq input[type="email"],
+.form-group-eq input[type="file"],
+.form-group-eq select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #dfe5ef;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    color: #344054;
+    background: #ffffff;
+}
+
+.form-group-eq input:focus,
+.form-group-eq select:focus {
+    border-color: #0d6efd;
+}
+
+.form-group-eq small {
+    font-size: 0.8rem;
+    color: #98a2b3;
+}
+
+.modal-footer-eq {
+    padding: 16px 24px;
+    border-top: 1px solid #e8edf5;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    background: #fcfdff;
+}
+
+.btn-cancel-eq,
+.btn-save-eq {
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-cancel-eq {
+    background: #ffffff;
+    border: 1px solid #dfe5ef;
+    color: #475467;
+}
+
+.btn-cancel-eq:hover {
+    background: #f8fbff;
+    color: #344054;
+}
+
+.btn-save-eq {
+    background: #0d6efd;
+    border: none;
+    color: #ffffff;
+}
+
+.btn-save-eq:hover {
+    background: #0b5ed7;
+}
+
+/* Para ajustar a imagem de fundo injetada via style="background-image" */
+.card-thumb-bg {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
