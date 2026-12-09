@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <rect width="120" height="120" rx="10" fill="#19486A"/>
+  <text x="12" y="42" fill="#ffffff" font-family="Montserrat, Arial, sans-serif" font-size="34" font-weight="900">17</text>
+  <text x="108" y="24" text-anchor="end" fill="rgba(255,255,255,0.85)" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="800">ODS</text>
+  <line x1="12" y1="54" x2="108" y2="54" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+  <text x="12" y="76" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="800">PARCERIAS E DE</text>
+  <text x="12" y="92" fill="rgba(255,255,255,0.92)" font-family="Inter, Arial, sans-serif" font-size="9.5" font-weight="700">MEIOS</text>
+</svg>

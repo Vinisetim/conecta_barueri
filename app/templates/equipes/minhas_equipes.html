@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/equipes.css') }}">
+<style>
+    .me-badge-funcao {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: #eaf2ff;
+        color: #0052ff;
+    }
+    .me-badge-voce {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: #dcfce7;
+        color: #15803d;
+    }
+    .me-secretaria-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.82rem;
+        color: #64748b;
+        margin-top: 4px;
+    }
+    .me-empty-box {
+        text-align: center;
+        padding: 56px 24px;
+        background: #ffffff;
+        border: 1px dashed #cbd5e1;
+        border-radius: 16px;
+    }
+    .me-empty-box i {
+        font-size: 3rem;
+        color: #94a3b8;
+        display: block;
+        margin-bottom: 12px;
+    }
+    .me-card-cover-solid {
+        width: 100%;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+    .me-card-cover-solid i {
+        font-size: 2.8rem;
+        color: rgba(255, 255, 255, 0.92);
+    }
+</style>
+{% endblock %}
+
+{% block title %}Minhas Equipes | Conecta Barueri{% endblock %}
+
+{% block content %}
+<section class="equipes-page">
+
+    <!-- VISÃO 1: LISTAGEM DAS MINHAS EQUIPES -->
+    <div id="minhasEquipesListView">
+        <div class="equipes-header">
+            <div>
+                <h1>Minhas Equipes</h1>
+                <p>Consulte os grupos de trabalho e secretarias dos quais você participa na Prefeitura de Barueri</p>
+            </div>
+
+            {% if is_admin %}
+            <a href="{{ url_for('admin.equipes') }}" class="equipes-new-btn" style="text-decoration: none;">
+                <i class="bi bi-gear-fill"></i>
+                Gerenciar Equipes (Admin)
+            </a>
+            {% endif %}
+        </div>
+
+        {% if equipes %}
+        <section class="equipes-card">
+            <div class="projects-grid">
+                {% for eq in equipes %}
+                <article class="project-card" onclick="abrirDetalheMinhaEquipe({{ eq.id }})" style="cursor: pointer;">
+                    {% if eq.capa_url %}
+                    <div class="project-image" style="background-image: url('{{ eq.capa_url }}'); background-size: cover; background-position: center; height: 120px;"></div>
+                    {% else %}
+                    <div class="me-card-cover-solid" style="background: linear-gradient(135deg, {{ eq.cor }} 0%, #0c2e4e 140%);">
+                        <i class="bi bi-diagram-3-fill"></i>
+                    </div>
+                    {% endif %}
+
+                    <div class="project-content" style="padding: 18px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <span class="me-badge-funcao">
+                                <i class="bi bi-person-badge"></i> {{ eq.minha_funcao }}
+                            </span>
+                            <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
+                                <i class="bi bi-people-fill text-primary"></i> {{ eq.total_membros }} membro(s)
+                            </span>
+                        </div>
+
+                        <h3 style="margin: 0 0 6px; font-size: 1.15rem; color: #07194f; font-weight: 700;">{{ eq.nome }}</h3>
+                        <div class="me-secretaria-tag">
+                            <i class="bi bi-building"></i>
+                            <span>{{ eq.secretaria }}</span>
+                        </div>
+                        <p style="margin: 10px 0 14px; font-size: 0.88rem; color: #475467; line-height: 1.45;">
+                            {{ eq.descricao }}
+                        </p>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #edf1f7;">
+                            <small style="color: #64748b;">
+                                <i class="bi bi-calendar3 me-1"></i> Desde {{ eq.criado_em }}
+                            </small>
+                            <span style="color: #0052ff; font-size: 0.85rem; font-weight: 700;">
+                                Ver membros <i class="bi bi-arrow-right"></i>
+                            </span>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% else %}
+        <div class="me-empty-box">
+            <i class="bi bi-diagram-3"></i>
+            <h3 style="margin: 0 0 8px; color: #07194f; font-weight: 700;">Você ainda não integra nenhuma equipe</h3>
+            <p style="margin: 0; color: #64748b; max-width: 520px; margin-inline: auto;">
+                A criação e o vínculo de servidores às equipes são gerenciados pelos Administradores da plataforma.
+            </p>
+            {% if is_admin %}
+            <div style="margin-top: 20px;">
+                <a href="{{ url_for('admin.equipes') }}" class="equipes-new-btn" style="text-decoration: none; display: inline-flex;">
+                    <i class="bi bi-plus-lg"></i> Criar primeira equipe no Admin
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- VISÃO 2: DETALHES DA EQUIPE SELECIONADA (SOMENTE CONSULTA) -->
+    <div id="minhaEquipeDetalheView" class="equipe-detalhe-view">
+        <div class="equipe-detalhe-topbar">
+            <button type="button" id="btnVoltarMinhasEquipes" class="btn-back-equipes" onclick="voltarMinhasEquipes()">
+                <i class="bi bi-arrow-left"></i>
+                Voltar para Minhas Equipes
+            </button>
+        </div>
+
+        <div class="equipe-hero-card">
+            <div id="meDetalheCover" class="equipe-hero-cover"></div>
+            <div class="equipe-hero-body">
+                <div class="equipe-hero-left">
+                    <div id="meDetalheAvatar" class="equipe-hero-avatar">EQ</div>
+                    <div class="equipe-hero-info">
+                        <h2 id="meDetalheNome">Equipe</h2>
+                        <div class="equipe-hero-meta">
+                            <span>
+                                <i class="bi bi-building"></i>
+                                <span id="meDetalheSecretaria">Secretaria</span>
+                            </span>
+                            <span>•</span>
+                            <span>
+                                <i class="bi bi-people-fill text-primary"></i>
+                                <strong id="meDetalheQtd">0 membro(s)</strong>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="equipe-hero-actions" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span id="meDetalheMinhaFuncao" class="me-badge-funcao" style="font-size: 0.88rem; padding: 8px 14px;">Editor</span>
+                    <button type="button" id="btnMeAbrirAddMembro" class="equipes-new-btn" style="display:none; padding: 8px 15px; font-size: 0.86rem;" onclick="abrirModalAddMembroMinhaEquipe()">
+                        <i class="bi bi-person-plus-fill"></i> Adicionar Membro
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <section class="equipe-membros-card">
+            <div class="equipe-membros-toolbar">
+                <h3>
+                    <i class="bi bi-people text-primary"></i>
+                    Integrantes e Contatos de Trabalho
+                </h3>
+                <div class="equipe-membros-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="mePesquisaMembro" placeholder="Filtrar membro por nome ou e-mail..." oninput="filtrarMembrosMinhaEquipe()">
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="equipe-membros-table">
+                    <thead>
+                        <tr>
+                            <th>Membro</th>
+                            <th>E-mail Institucional</th>
+                            <th>Função na Equipe</th>
+                            <th>Status</th>
+                            <th id="meColAcoesHeader" style="display:none; text-align:right;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="meTabelaMembrosBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL ADICIONAR MEMBRO (DISPONÍVEL PARA LÍDERES DA EQUIPE) -->
+    <div id="modalMeAddMembro" style="display:none; position:fixed; inset:0; background:rgba(12,46,78,0.52); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#ffffff; border-radius:16px; width:100%; max-width:460px; padding:24px; box-shadow:0 20px 50px rgba(12,46,78,0.22); border:1px solid #e6ebf5;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.12rem; font-weight:800; color:#0C2E4E;">
+                    <i class="bi bi-person-plus-fill text-primary me-1"></i> Adicionar Membro à Equipe
+                </h3>
+                <button type="button" onclick="fecharModalAddMembroMinhaEquipe()" style="border:none; background:transparent; color:#64748b; font-size:1.25rem; cursor:pointer;">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <p id="meModalSubtitulo" style="margin:0 0 16px; font-size:0.86rem; color:#64748b;">
+                Selecione um servidor cadastrado para ingressar nesta equipe.
+            </p>
+            <div style="margin-bottom:14px;">
+                <label for="meSelectNovoMembro" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">Servidor</label>
+                <select id="meSelectNovoMembro" class="form-select" style="border-radius:10px; font-size:0.88rem;"></select>
+            </div>
+            <div style="margin-bottom:20px;">
+                <label for="meSelectFuncaoMembro" style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">Função na Equipe</label>
+                <select id="meSelectFuncaoMembro" class="form-select" style="border-radius:10px; font-size:0.88rem;">
+                    <option value="Editor">Editor</option>
+                    <option value="Líder da Equipe">Líder da Equipe</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" onclick="fecharModalAddMembroMinhaEquipe()" style="padding:8px 16px; border-radius:10px; border:1px solid #cbd5e1; background:#ffffff; color:#475569; font-weight:700; font-size:0.86rem; cursor:pointer;">Cancelar</button>
+                <button type="button" id="btnMeConfirmarAddMembro" onclick="confirmarAddMembroMinhaEquipe()" class="equipes-new-btn" style="padding:8px 18px; font-size:0.86rem;">
+                    <i class="bi bi-check-lg"></i> Adicionar
+                </button>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+<script>
+    const MINHAS_EQUIPES_DATA = {{ (equipes_json or []) | tojson | safe }};
+    let equipeSelecionadaAtual = null;
+
+    function escapeHtmlMe(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function abrirDetalheMinhaEquipe(equipeId) {
+        const eq = MINHAS_EQUIPES_DATA.find(e => Number(e.id) === Number(equipeId));
+        if (!eq) return;
+        equipeSelecionadaAtual = eq;
+
+        document.getElementById('minhasEquipesListView').style.display = 'none';
+        const det = document.getElementById('minhaEquipeDetalheView');
+        det.classList.add('active');
+        det.style.display = 'block';
+
+        const cover = document.getElementById('meDetalheCover');
+        if (eq.capa_url) {
+            cover.style.background = `url('${eq.capa_url}') center/cover no-repeat`;
+        } else {
+            cover.style.background = `linear-gradient(135deg, ${eq.cor || '#0052ff'} 0%, #0c2e4e 140%)`;
+        }
+
+        const partes = (eq.nome || 'EQ').trim().split(/\s+/);
+        const sigla = partes.length >= 2 ? (partes[0][0] + partes[1][0]).toUpperCase() : (eq.nome || 'EQ').slice(0, 2).toUpperCase();
+        document.getElementById('meDetalheAvatar').textContent = sigla;
+        document.getElementById('meDetalheNome').textContent = eq.nome;
+        document.getElementById('meDetalheSecretaria').textContent = eq.secretaria || 'Prefeitura Municipal de Barueri';
+        document.getElementById('meDetalheQtd').textContent = `${eq.total_membros} membro(s)`;
+        document.getElementById('meDetalheMinhaFuncao').innerHTML = `<i class="bi bi-person-badge"></i> Sua função: ${escapeHtmlMe(eq.minha_funcao)}`;
+
+        const btnAdd = document.getElementById('btnMeAbrirAddMembro');
+        const colAcoes = document.getElementById('meColAcoesHeader');
+        if (btnAdd) btnAdd.style.display = eq.sou_lider ? 'inline-flex' : 'none';
+        if (colAcoes) colAcoes.style.display = eq.sou_lider ? 'table-cell' : 'none';
+
+        const inputBusca = document.getElementById('mePesquisaMembro');
+        if (inputBusca) inputBusca.value = '';
+        renderizarMembrosMinhaEquipe(eq.membros || []);
+    }
+
+    function voltarMinhasEquipes() {
+        const det = document.getElementById('minhaEquipeDetalheView');
+        det.classList.remove('active');
+        det.style.display = 'none';
+        document.getElementById('minhasEquipesListView').style.display = 'block';
+    }
+
+    function filtrarMembrosMinhaEquipe() {
+        if (!equipeSelecionadaAtual) return;
+        const termo = (document.getElementById('mePesquisaMembro')?.value || '').trim().toLowerCase();
+        const filtrados = (equipeSelecionadaAtual.membros || []).filter(m =>
+            (m.nome || '').toLowerCase().includes(termo) ||
+            (m.email || '').toLowerCase().includes(termo)
+        );
+        renderizarMembrosMinhaEquipe(filtrados);
+    }
+
+    function renderizarMembrosMinhaEquipe(lista) {
+        const tbody = document.getElementById('meTabelaMembrosBody');
+        if (!tbody) return;
+        const souLider = !!(equipeSelecionadaAtual && equipeSelecionadaAtual.sou_lider);
+        const cols = souLider ? 5 : 4;
+        if (!lista.length) {
+            tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center; padding: 20px; color:#64748b;">Nenhum membro encontrado.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = lista.map(m => `
+            <tr>
+                <td>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="width:34px; height:34px; border-radius:50%; background:#eaf2ff; color:#0052ff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem;">
+                            ${escapeHtmlMe(m.iniciais)}
+                        </span>
+                        <strong>${escapeHtmlMe(m.nome)}</strong>
+                        ${m.eh_voce ? '<span class="me-badge-voce">Você</span>' : ''}
+                    </div>
+                </td>
+                <td>${escapeHtmlMe(m.email)}</td>
+                <td><span class="me-badge-funcao">${escapeHtmlMe(m.funcao)}</span></td>
+                <td>
+                    <span style="display:inline-block; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; ${m.status === 'Ativo' ? 'background:#dcfce7; color:#15803d;' : 'background:#fee2e2; color:#b91c1c;'}">
+                        ${escapeHtmlMe(m.status)}
+                    </span>
+                </td>
+                ${souLider ? `
+                <td style="text-align:right;">
+                    ${m.eh_voce ? '<span style="font-size:0.76rem; color:#94a3b8;">—</span>' : `
+                        <button type="button" onclick="removerMembroMinhaEquipe(${m.id}, '${escapeHtmlMe(m.nome).replace(/'/g, "\\'")}')" style="border:1px solid #fecaca; background:#fef2f2; color:#dc2626; border-radius:8px; padding:4px 10px; font-size:0.78rem; font-weight:700; cursor:pointer;" title="Remover da equipe">
+                            <i class="bi bi-person-dash"></i> Remover
+                        </button>
+                    `}
+                </td>` : ''}
+            </tr>
+        `).join('');
+    }
+
+    async function abrirModalAddMembroMinhaEquipe() {
+        if (!equipeSelecionadaAtual || !equipeSelecionadaAtual.sou_lider) return;
+        const modal = document.getElementById('modalMeAddMembro');
+        const sel = document.getElementById('meSelectNovoMembro');
+        const btnConfirm = document.getElementById('btnMeConfirmarAddMembro');
+        const sub = document.getElementById('meModalSubtitulo');
+        if (sub) sub.textContent = `Adicione um servidor cadastrado à equipe "${equipeSelecionadaAtual.nome}".`;
+        if (sel) sel.innerHTML = '<option value="">Carregando usuários disponíveis...</option>';
+        if (btnConfirm) btnConfirm.disabled = true;
+        if (modal) modal.style.display = 'flex';
+
+        try {
+            const resp = await fetch(`/minhas-equipes/${equipeSelecionadaAtual.id}/usuarios-disponiveis`);
+            const data = await resp.json();
+            if (!resp.ok || data.status !== 'sucesso') {
+                fecharModalAddMembroMinhaEquipe();
+                window.cbToast?.(data.mensagem || 'Não foi possível carregar usuários.', 'error');
+                return;
+            }
+            const lista = data.usuarios || [];
+            if (!lista.length) {
+                sel.innerHTML = '<option value="">Todos os usuários ativos já integram esta equipe</option>';
+                if (btnConfirm) btnConfirm.disabled = true;
+            } else {
+                sel.innerHTML = lista.map(u => `<option value="${u.id}">${escapeHtmlMe(u.nome)} (${escapeHtmlMe(u.email)})</option>`).join('');
+                if (btnConfirm) btnConfirm.disabled = false;
+            }
+        } catch (err) {
+            fecharModalAddMembroMinhaEquipe();
+            window.cbToast?.('Erro de comunicação ao buscar usuários.', 'error');
+        }
+    }
+
+    function fecharModalAddMembroMinhaEquipe() {
+        const modal = document.getElementById('modalMeAddMembro');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function atualizarEstadoEquipeLocal(equipeAtualizada) {
+        if (!equipeAtualizada) return;
+        const idx = MINHAS_EQUIPES_DATA.findIndex(e => Number(e.id) === Number(equipeAtualizada.id));
+        if (idx >= 0) MINHAS_EQUIPES_DATA[idx] = equipeAtualizada;
+        equipeSelecionadaAtual = equipeAtualizada;
+        document.getElementById('meDetalheQtd').textContent = `${equipeAtualizada.total_membros} membro(s)`;
+        filtrarMembrosMinhaEquipe();
+    }
+
+    async function confirmarAddMembroMinhaEquipe() {
+        if (!equipeSelecionadaAtual) return;
+        const usuarioId = document.getElementById('meSelectNovoMembro')?.value;
+        const funcao = document.getElementById('meSelectFuncaoMembro')?.value || 'Editor';
+        if (!usuarioId) return;
+
+        const btn = document.getElementById('btnMeConfirmarAddMembro');
+        if (btn) btn.disabled = true;
+        try {
+            const resp = await fetch(`/minhas-equipes/${equipeSelecionadaAtual.id}/membros`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ usuario_id: Number(usuarioId), funcao })
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== 'sucesso') {
+                window.cbToast?.(data.mensagem || 'Erro ao adicionar membro.', 'error');
+                return;
+            }
+            atualizarEstadoEquipeLocal(data.equipe);
+            fecharModalAddMembroMinhaEquipe();
+            window.cbToast?.(data.mensagem || 'Membro adicionado com sucesso!', 'success');
+        } catch (err) {
+            window.cbToast?.('Erro de comunicação ao adicionar membro.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function removerMembroMinhaEquipe(usuarioId, nomeMembro) {
+        if (!equipeSelecionadaAtual || !equipeSelecionadaAtual.sou_lider) return;
+        const ok = await window.cbConfirm(
+            `Deseja remover "${nomeMembro}" da equipe "${equipeSelecionadaAtual.nome}"?`,
+            { titulo: 'Remover Membro', confirmarTexto: 'Remover', tipo: 'danger' }
+        );
+        if (!ok) return;
+
+        try {
+            const resp = await fetch(`/minhas-equipes/${equipeSelecionadaAtual.id}/membros/${usuarioId}/remover`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.status !== 'sucesso') {
+                window.cbToast?.(data.mensagem || 'Erro ao remover membro.', 'error');
+                return;
+            }
+            atualizarEstadoEquipeLocal(data.equipe);
+            window.cbToast?.(data.mensagem || 'Membro removido da equipe.', 'success');
+        } catch (err) {
+            window.cbToast?.('Erro de comunicação ao remover membro.', 'error');
+        }
+    }
+</script>
+{% endblock %}

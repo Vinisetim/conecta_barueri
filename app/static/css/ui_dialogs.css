@@ -1,0 +1,197 @@
+/* ============================================================================
+   CONECTA BARUERI — SISTEMA GLOBAL DE DIÁLOGOS E TOASTS INSTITUCIONAIS (DRY)
+   Carregado uma única vez em base.html para toda a plataforma.
+   ============================================================================ */
+
+.cb-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 25, 79, 0.56);
+    backdrop-filter: blur(4px);
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.cb-dialog-overlay.open {
+    opacity: 1;
+}
+
+.cb-dialog-box {
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    border: 1px solid #e6ebf5;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(7, 25, 79, 0.24);
+    overflow: hidden;
+    transform: translateY(10px) scale(0.97);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: 'Inter', sans-serif;
+}
+
+.cb-dialog-overlay.open .cb-dialog-box {
+    transform: translateY(0) scale(1);
+}
+
+.cb-dialog-header {
+    padding: 20px 22px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cb-dialog-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.cb-dialog-icon.info { background: #eaf2ff; color: #0052ff; }
+.cb-dialog-icon.success { background: #dcfce7; color: #039967; }
+.cb-dialog-icon.warning { background: #fef3c7; color: #d97706; }
+.cb-dialog-icon.error,
+.cb-dialog-icon.danger { background: #fee2e2; color: #dc2626; }
+
+.cb-dialog-title {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #07194f;
+    line-height: 1.25;
+}
+
+.cb-dialog-body {
+    padding: 4px 22px 18px;
+    font-size: 0.92rem;
+    color: #475467;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.cb-dialog-input {
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: #0f172a;
+    background: #f8fafc;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cb-dialog-input:focus {
+    border-color: #0052ff;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(0, 82, 255, 0.14);
+}
+
+.cb-dialog-footer {
+    padding: 14px 22px;
+    background: #f8fafd;
+    border-top: 1px solid #edf1f7;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cb-dialog-btn {
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+}
+
+.cb-dialog-btn.secondary {
+    background: #ffffff;
+    color: #475467;
+    border: 1px solid #d0d5dd;
+}
+
+.cb-dialog-btn.secondary:hover {
+    background: #f1f5f9;
+    color: #07194f;
+}
+
+.cb-dialog-btn.primary {
+    background: #0052ff;
+    color: #ffffff;
+}
+
+.cb-dialog-btn.primary:hover {
+    background: #0041cc;
+}
+
+.cb-dialog-btn.danger {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.cb-dialog-btn.danger:hover {
+    background: #b91c1c;
+}
+
+/* TOASTS FLUTUANTES */
+.cb-toast-stack {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 100001;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 390px;
+    width: calc(100vw - 40px);
+    pointer-events: none;
+}
+
+.cb-toast-item {
+    pointer-events: auto;
+    background: #ffffff;
+    border: 1px solid #e6ebf5;
+    border-left: 4px solid #0052ff;
+    border-radius: 12px;
+    padding: 13px 16px;
+    box-shadow: 0 12px 32px rgba(7, 25, 79, 0.16);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0f172a;
+    opacity: 0;
+    transform: translateX(18px);
+    transition: all 0.22s ease;
+}
+
+.cb-toast-item.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.cb-toast-item.success { border-left-color: #039967; }
+.cb-toast-item.success i { color: #039967; }
+.cb-toast-item.error { border-left-color: #dc2626; }
+.cb-toast-item.error i { color: #dc2626; }
+.cb-toast-item.warning { border-left-color: #d97706; }
+.cb-toast-item.warning i { color: #d97706; }
+.cb-toast-item.info { border-left-color: #0052ff; }
+.cb-toast-item.info i { color: #0052ff; }
